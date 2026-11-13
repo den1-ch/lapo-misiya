@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sky_bg_mid"
+    android:splitMotionEvents="false">
+
+    <!-- Ігровий простір (Небо, хмаринки, місток, машинка та острівець) -->
+    <FrameLayout
+        android:id="@+id/playgroundContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="74dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_sky_scene"
+        android:clipChildren="false"
+        android:splitMotionEvents="false">
+
+        <!-- Декоративні хмаринки -->
+        <ImageView
+            android:layout_width="84dp"
+            android:layout_height="56dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="28dp"
+            android:alpha="0.85"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_cloud" />
+
+        <ImageView
+            android:layout_width="104dp"
+            android:layout_height="68dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="48dp"
+            android:layout_marginEnd="28dp"
+            android:alpha="0.75"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_cloud" />
+
+        <!-- Бульбашка візуалізації тягнення звуку: «М-м-м...» -->
+        <TextView
+            android:id="@+id/tvSoundBubble"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="24dp"
+            android:alpha="0"
+            android:background="@drawable/bg_listen_pill"
+            android:elevation="6dp"
+            android:paddingStart="22dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="10dp"
+            android:text="«М-м-м…»"
+            android:textColor="@color/text_navy"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <!-- Дорога-місток по центру -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_gravity="center_vertical"
+            android:background="@drawable/bg_road_bridge">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_gravity="center_vertical"
+                android:background="#99FFFFFF" />
+        </FrameLayout>
+
+        <!-- Острівець-фініш справа з голосною буквою -->
+        <LinearLayout
+            android:id="@+id/targetIslandView"
+            android:layout_width="108dp"
+            android:layout_height="136dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_island_badge"
+            android:elevation="8dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTargetLetter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="А"
+                android:textColor="@color/white"
+                android:textSize="62sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Машинка-цуценя зліва з приголосною буквою (Тягнеться пальчиком) -->
+        <LinearLayout
+            android:id="@+id/carView"
+            android:layout_width="122dp"
+            android:layout_height="142dp"
+            android:layout_gravity="center_vertical|start"
+            android:layout_marginStart="16dp"
+            android:background="@drawable/bg_car_badge"
+            android:elevation="12dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <ImageView
+                android:layout_width="64dp"
+                android:layout_height="52dp"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_puppy_car" />
+
+            <TextView
+                android:id="@+id/tvCarLetter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-4dp"
+                android:text="М"
+                android:textColor="@color/white"
+                android:textSize="54sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+    </FrameLayout>
+
+    <!-- Верхні компактні плаваючі кнопки без зайвого хедера -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginEnd="16dp">
+
+        <!-- Додому -->
+        <ImageButton
+            android:id="@+id/btnHome"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="start|center_vertical"
+            android:background="@drawable/bg_floating_pill"
+            android:contentDescription="@string/app_name"
+            android:elevation="6dp"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            app:srcCompat="@drawable/ic_home" />
+
+        <!-- Послухати склад (По центру вгорі) -->
+        <LinearLayout
+            android:id="@+id/btnListen"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_listen_pill"
+            android:clickable="true"
+            android:elevation="6dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_speaker" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/btn_listen"
+                android:textColor="@color/text_navy"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Зірочки -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:layout_gravity="end|center_vertical"
+            android:background="@drawable/bg_floating_pill"
+            android:elevation="6dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="16dp">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_star" />
+
+            <TextView
+                android:id="@+id/tvStars"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="0"
+                android:textColor="@color/paw_amber_dark"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Модальне вікно перемоги при злитті складу -->
+    <FrameLayout
+        android:id="@+id/winOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/overlay_scrim"
+        android:clickable="true"
+        android:elevation="20dp"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <com.airbnb.lottie.LottieAnimationView
+            android:id="@+id/lottieBurst"
+            android:layout_width="320dp"
+            android:layout_height="320dp"
+            android:layout_gravity="center"
+            app:lottie_loop="false"
+            app:lottie_rawRes="@raw/confetti" />
+
+        <LinearLayout
+            android:id="@+id/winCard"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_modal_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="26dp">
+
+            <ImageView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_star" />
+
+            <TextView
+                android:id="@+id/tvWinSyllable"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="МА"
+                android:textColor="@color/paw_blue"
+                android:textSize="72sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvWinSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:text="«М» + «А» = МА!"
+                android:textColor="@color/text_slate"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnReplay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="56dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_floating_pill"
+                    android:gravity="center"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:text="🔄"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/btnNextSyllable"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_primary"
+                    android:gravity="center"
+                    android:text="@string/btn_next"
+                    android:textColor="@color/white"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Салют конфеті поверх усього екрана -->
+    <com.reading.pawreading.ui.view.ConfettiView
+        android:id="@+id/confettiView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="30dp"
+        android:visibility="gone" />
+
+</FrameLayout>
