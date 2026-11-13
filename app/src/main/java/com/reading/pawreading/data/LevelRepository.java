@@ -1,0 +1,124 @@
+package com.reading.pawreading.data;
+
+import com.reading.pawreading.R;
+import com.reading.pawreading.data.model.SyllableTask;
+import com.reading.pawreading.data.model.WordTask;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Репозиторій усіх рівнів гри:
+ * - Етап 1: Склади для гри «Місток-Потягушка»
+ * - Етап 2: 4 раунди слів зростаючої складності для гри «Конструктор слів»
+ * - Карта чистих українських фонем (звуків літер)
+ */
+public class LevelRepository {
+
+    private static final Map<String, Integer> PHONEME_MAP = new HashMap<>();
+
+    static {
+        // Голосні
+        PHONEME_MAP.put("А", R.raw.snd_a);
+        PHONEME_MAP.put("О", R.raw.snd_o);
+        PHONEME_MAP.put("У", R.raw.snd_u);
+        PHONEME_MAP.put("І", R.raw.snd_i);
+        PHONEME_MAP.put("И", R.raw.snd_y);
+        PHONEME_MAP.put("Е", R.raw.snd_e);
+
+        // Приголосні
+        PHONEME_MAP.put("М", R.raw.snd_m);
+        PHONEME_MAP.put("Б", R.raw.snd_b);
+        PHONEME_MAP.put("Д", R.raw.snd_d);
+        PHONEME_MAP.put("К", R.raw.snd_k);
+        PHONEME_MAP.put("Т", R.raw.snd_t);
+        PHONEME_MAP.put("П", R.raw.snd_p);
+        PHONEME_MAP.put("С", R.raw.snd_s);
+        PHONEME_MAP.put("Ж", R.raw.snd_zh);
+        PHONEME_MAP.put("Л", R.raw.snd_l);
+        PHONEME_MAP.put("Р", R.raw.snd_r);
+        PHONEME_MAP.put("В", R.raw.snd_v);
+        PHONEME_MAP.put("Ш", R.raw.snd_sh);
+        PHONEME_MAP.put("Н", R.raw.snd_n);
+        PHONEME_MAP.put("З", R.raw.snd_z);
+
+        // Магічні літери Раунду 4
+        PHONEME_MAP.put("Ї", R.raw.snd_yi);
+        PHONEME_MAP.put("Ґ", R.raw.snd_g_hard);
+        PHONEME_MAP.put("Я", R.raw.snd_ya);
+    }
+
+    public static int getPhonemeSoundRes(String letter) {
+        Integer res = PHONEME_MAP.get(letter);
+        return res != null ? res : R.raw.snd_pop;
+    }
+
+    /**
+     * Завдання для Механіки 1: Злиття звуків у склади.
+     */
+    public static List<SyllableTask> getSyllableTasks() {
+        return Arrays.asList(
+                new SyllableTask("М", "А", "МА", R.raw.snd_m_loop, R.raw.snd_a, R.raw.snd_ma),
+                new SyllableTask("Б", "А", "БА", R.raw.snd_b_loop, R.raw.snd_a, R.raw.snd_ba),
+                new SyllableTask("Д", "А", "ДА", R.raw.snd_d_loop, R.raw.snd_a, R.raw.snd_da),
+                new SyllableTask("К", "О", "КО", R.raw.snd_k_loop, R.raw.snd_o, R.raw.snd_ko),
+                new SyllableTask("Т", "О", "ТО", R.raw.snd_t_loop, R.raw.snd_o, R.raw.snd_to),
+                new SyllableTask("С", "У", "СУ", R.raw.snd_s_loop, R.raw.snd_u, R.raw.snd_su),
+                new SyllableTask("Р", "І", "РІ", R.raw.snd_r_loop, R.raw.snd_i, R.raw.snd_ri),
+                new SyllableTask("Л", "І", "ЛІ", R.raw.snd_l_loop, R.raw.snd_i, R.raw.snd_li)
+        );
+    }
+
+    /**
+     * Повертає слова для обраного раунду (1..4).
+     */
+    public static List<WordTask> getWordsForRound(int roundNumber) {
+        List<WordTask> result = new ArrayList<>();
+        for (WordTask task : getAllWordTasks()) {
+            if (task.getRoundNumber() == roundNumber) {
+                result.add(task);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Усі 4 раунди слів відповідно до педагогічного плану.
+     */
+    public static List<WordTask> getAllWordTasks() {
+        return Arrays.asList(
+                // Раунд 1: Стартові слова з 3 літер (CVC)
+                new WordTask(1, "КІТ", "О", R.drawable.img_cat, R.raw.word_kit),
+                new WordTask(1, "ПЕС", "А", R.drawable.img_dog, R.raw.word_pes),
+                new WordTask(1, "МАК", "У", R.drawable.img_poppy, R.raw.word_mak),
+                new WordTask(1, "ДІМ", "О", R.drawable.img_house, R.raw.word_dim),
+                new WordTask(1, "ЖУК", "І", R.drawable.img_beetle, R.raw.word_zhuk),
+                new WordTask(1, "СИР", "А", R.drawable.img_cheese, R.raw.word_syr),
+                new WordTask(1, "МЕД", "У", R.drawable.img_honey, R.raw.word_med),
+                new WordTask(1, "ЛІС", "О", R.drawable.img_forest, R.raw.word_lis),
+
+                // Раунд 2: Прості 4-літерні слова з повторюваними складами
+                new WordTask(2, "МАМА", "О", R.drawable.img_family, R.raw.word_mama),
+                new WordTask(2, "ТАТО", "У", R.drawable.img_family, R.raw.word_tato),
+                new WordTask(2, "БАБА", "І", R.drawable.img_family, R.raw.word_baba),
+                new WordTask(2, "ДІДО", "А", R.drawable.img_family, R.raw.word_dido),
+                new WordTask(2, "КАША", "О", R.drawable.img_porridge, R.raw.word_kasha),
+
+                // Раунд 3: 4-літерні слова з різними відкритими складами
+                new WordTask(3, "РИБА", "О", R.drawable.img_fish, R.raw.word_ryba),
+                new WordTask(3, "СОВА", "У", R.drawable.img_owl, R.raw.word_sova),
+                new WordTask(3, "ЖАБА", "І", R.drawable.img_frog, R.raw.word_zhaba),
+                new WordTask(3, "ВОДА", "И", R.drawable.img_water, R.raw.word_voda),
+                new WordTask(3, "КОЛО", "А", R.drawable.img_wheel, R.raw.word_kolo),
+
+                // Раунд 4: Магічні українські літери (Ї, Ґ, Я)
+                new WordTask(4, "ЇЖАК", "О", R.drawable.img_hedgehog, R.raw.word_yizhak),
+                new WordTask(4, "ПОЇЗД", "А", R.drawable.img_train, R.raw.word_poyizd),
+                new WordTask(4, "ҐАВА", "У", R.drawable.img_crow, R.raw.word_gava),
+                new WordTask(4, "ЯМА", "І", R.drawable.img_pit, R.raw.word_yama)
+        );
+    }
+}
