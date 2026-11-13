@@ -18,7 +18,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 
@@ -39,7 +38,7 @@ import java.util.List;
  * так і просте натискання на правильну літеру.
  * Після збору слова літери по черзі підсвічуються зліва направо, а тінь перетворюється на кольорового героя!
  */
-public class WordBuilderActivity extends AppCompatActivity {
+public class WordBuilderActivity extends BaseChildActivity {
 
     private static final int[] TILE_DRAWABLES = {
             R.drawable.bg_tile_blue,

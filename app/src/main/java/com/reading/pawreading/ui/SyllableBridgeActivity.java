@@ -8,8 +8,6 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.airbnb.lottie.LottieAnimationView;
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
@@ -26,7 +24,7 @@ import java.util.Locale;
  * Поки дитина тягне машинку з літерою М до острівця з літерою А, лунає безперервне «М-м-м...»,
  * а в момент контакту з острівцем лунає злитий склад «МА!» та святкове конфеті.
  */
-public class SyllableBridgeActivity extends AppCompatActivity {
+public class SyllableBridgeActivity extends BaseChildActivity {
 
     private View carView;
     private View targetIslandView;
