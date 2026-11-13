@@ -16,19 +16,19 @@
 ## 🗺️ Фази розробки (Roadmap)
 
 ### Фаза 1: Підготовка ресурсів та налаштування проекту (Setup & Assets)
-- [ ] **Ініціалізація проекту в Android Studio:**
+- [x] **Ініціалізація проекту в Android Studio:**
   - Мова: Java.
   - Min SDK: API 24 (Android 7.0+), Target SDK: API 34+.
   - Підключення залежностей: `androidx.constraintlayout`, `com.airbnb.android:lottie`.
-- [ ] **Шрифт:**
+- [x] **Шрифт:**
   - Додавання округлого шрифту для читання: `Nunito-Bold.ttf` або `Comfortaa.ttf` у `res/font/`.
-- [ ] **Аудіо-база (MVP пакет):**
+- [x] **Аудіо-база (MVP пакет):**
   - Зациклені звуки тягнення: `snd_m_loop.ogg`, `snd_s_loop.ogg`, `snd_r_loop.ogg`.
   - Короткі голосні: `snd_a.ogg`, `snd_o.ogg`, `snd_u.ogg`, `snd_i.ogg`.
   - Злиті склади: `snd_ma.ogg`, `snd_sa.ogg`, `snd_ro.ogg` тощо.
   - Озвучка слів: `word_kit.ogg`, `word_mak.ogg`, `word_dim.ogg`.
   - Ефекти: `snd_pop.ogg`, `snd_success.ogg`.
-- [ ] **Графічні ассети:**
+- [x] **Графічні ассети:**
   - Машинка-цуценя, острівець-фініш, рамки для літер.
   - Lottie JSON анімації: конфеті, зірочки.
 

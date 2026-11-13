@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bluey & Paw Patrol Cheerful Palette -->
+    <color name="sky_bg_top">#7DD3FC</color>
+    <color name="sky_bg_mid">#BAE6FD</color>
+    <color name="meadow_bg_bottom">#A7F3D0</color>
+    <color name="warm_cream_bottom">#FEF3C7</color>
+
+    <color name="paw_blue">#2563EB</color>
+    <color name="paw_blue_light">#60A5FA</color>
+    <color name="paw_blue_dark">#1D4ED8</color>
+
+    <color name="paw_amber">#F59E0B</color>
+    <color name="paw_amber_light">#FBBF24</color>
+    <color name="paw_amber_dark">#B45309</color>
+
+    <color name="paw_coral">#F43F5E</color>
+    <color name="paw_coral_light">#FB7185</color>
+    <color name="paw_coral_dark">#BE123C</color>
+
+    <color name="paw_emerald">#10B981</color>
+    <color name="paw_emerald_light">#34D399</color>
+    <color name="paw_emerald_dark">#047857</color>
+
+    <color name="paw_purple">#8B5CF6</color>
+    <color name="paw_purple_light">#A78BFA</color>
+    <color name="paw_purple_dark">#6D28D9</color>
+
+    <color name="text_navy">#0C4A6E</color>
+    <color name="text_slate">#334155</color>
+    <color name="white">#FFFFFF</color>
+    <color name="white_translucent">#E6FFFFFF</color>
+    <color name="overlay_scrim">#800C4A6E</color>
+    <color name="silhouette_shadow">#94A3B8</color>
+    <color name="road_asphalt">#334155</color>
+    <color name="slot_bg">#F0F9FF</color>
+    <color name="slot_border">#38BDF8</color>
+</resources>

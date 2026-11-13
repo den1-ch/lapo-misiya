@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Лапо-Місія</string>
+    <string name="menu_subtitle">Обери гру!</string>
+    <string name="game_syllables_title">Місток\nзі складів</string>
+    <string name="game_syllables_badge">МА</string>
+    <string name="game_words_title">Склади\nслово</string>
+    <string name="game_words_badge">КІТ</string>
+    <string name="btn_listen">Послухай</string>
+    <string name="btn_next">Далі! 🚀</string>
+    <string name="btn_replay">Ще раз</string>
+    <string name="who_is_hiding">?</string>
+    <string name="syllable_friends_fmt">«%1$s» + «%2$s» = %3$s!</string>
+    <string name="dragging_sound_fmt">«%1$s-%2$s-%2$s…»</string>
+</resources>
