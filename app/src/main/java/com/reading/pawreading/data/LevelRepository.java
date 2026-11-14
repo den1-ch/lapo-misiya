@@ -1,6 +1,7 @@
 package com.reading.pawreading.data;
 
 import com.reading.pawreading.R;
+import com.reading.pawreading.data.model.BalloonTask;
 import com.reading.pawreading.data.model.SyllableTask;
 import com.reading.pawreading.data.model.WordTask;
 
@@ -119,6 +120,24 @@ public class LevelRepository {
                 new WordTask(4, "ПОЇЗД", "А", R.drawable.img_train, R.raw.word_poyizd),
                 new WordTask(4, "ҐАВА", "У", R.drawable.img_crow, R.raw.word_gava),
                 new WordTask(4, "ЯМА", "І", R.drawable.img_pit, R.raw.word_yama)
+        );
+    }
+
+    /**
+     * Завдання для Міні-гри «Повітряні кульки» (впізнавання складів та коротких слів на слух).
+     */
+    public static List<BalloonTask> getBalloonTasks() {
+        return Arrays.asList(
+                new BalloonTask("МА", R.raw.snd_ma, "КО", R.raw.snd_ko, "СУ", R.raw.snd_su),
+                new BalloonTask("БА", R.raw.snd_ba, "ТО", R.raw.snd_to, "ЛІ", R.raw.snd_li),
+                new BalloonTask("КО", R.raw.snd_ko, "МА", R.raw.snd_ma, "РІ", R.raw.snd_ri),
+                new BalloonTask("ША", R.raw.snd_sha, "ВА", R.raw.snd_va, "ДО", R.raw.snd_do),
+                new BalloonTask("РИ", R.raw.snd_ry, "СО", R.raw.snd_so, "БА", R.raw.snd_ba),
+                new BalloonTask("ЖА", R.raw.snd_zha, "ЛО", R.raw.snd_lo, "ТА", R.raw.snd_ta),
+                new BalloonTask("КІТ", R.raw.word_kit, "МАК", R.raw.word_mak, "ЖУК", R.raw.word_zhuk),
+                new BalloonTask("ПЕС", R.raw.word_pes, "ДІМ", R.raw.word_dim, "СИР", R.raw.word_syr),
+                new BalloonTask("МАМА", R.raw.word_mama, "ТАТО", R.raw.word_tato, "КАША", R.raw.word_kasha),
+                new BalloonTask("СОВА", R.raw.word_sova, "РИБА", R.raw.word_ryba, "ЖАБА", R.raw.word_zhaba)
         );
     }
 }
