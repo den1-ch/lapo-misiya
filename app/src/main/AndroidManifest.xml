@@ -25,7 +25,27 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".ui.BalloonPopActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.SyllableTrainActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ui.WordBuilderActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.StickerBookActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.ParentDashboardActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
 

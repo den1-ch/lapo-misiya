@@ -3,6 +3,7 @@ package com.reading.pawreading.data;
 import com.reading.pawreading.R;
 import com.reading.pawreading.data.model.BalloonTask;
 import com.reading.pawreading.data.model.SyllableTask;
+import com.reading.pawreading.data.model.SyllableTrainTask;
 import com.reading.pawreading.data.model.WordTask;
 
 import java.util.ArrayList;
@@ -138,6 +139,47 @@ public class LevelRepository {
                 new BalloonTask("ПЕС", R.raw.word_pes, "ДІМ", R.raw.word_dim, "СИР", R.raw.word_syr),
                 new BalloonTask("МАМА", R.raw.word_mama, "ТАТО", R.raw.word_tato, "КАША", R.raw.word_kasha),
                 new BalloonTask("СОВА", R.raw.word_sova, "РИБА", R.raw.word_ryba, "ЖАБА", R.raw.word_zhaba)
+        );
+    }
+
+    /**
+     * Завдання для Міні-гри «Складовий потяг» (читання 2-складових слів вагончиками).
+     */
+    public static List<SyllableTrainTask> getTrainTasks() {
+        return Arrays.asList(
+                new SyllableTrainTask("РИ", R.raw.snd_ry, "БА", R.raw.snd_ba,
+                        "КО", R.raw.snd_ko, "ША", R.raw.snd_sha,
+                        "РИБА", R.drawable.img_fish, R.raw.word_ryba),
+                new SyllableTrainTask("СО", R.raw.snd_so, "ВА", R.raw.snd_va,
+                        "МА", R.raw.snd_ma, "ЛО", R.raw.snd_lo,
+                        "СОВА", R.drawable.img_owl, R.raw.word_sova),
+                new SyllableTrainTask("ЖА", R.raw.snd_zha, "БА", R.raw.snd_ba,
+                        "ТО", R.raw.snd_to, "СУ", R.raw.snd_su,
+                        "ЖАБА", R.drawable.img_frog, R.raw.word_zhaba),
+                new SyllableTrainTask("КА", R.raw.snd_ka, "ША", R.raw.snd_sha,
+                        "ВА", R.raw.snd_va, "ДО", R.raw.snd_do,
+                        "КАША", R.drawable.img_porridge, R.raw.word_kasha),
+                new SyllableTrainTask("МА", R.raw.snd_ma, "МА", R.raw.snd_ma,
+                        "КО", R.raw.snd_ko, "РИ", R.raw.snd_ry,
+                        "МАМА", R.drawable.img_family, R.raw.word_mama),
+                new SyllableTrainTask("ТА", R.raw.snd_ta, "ТО", R.raw.snd_to,
+                        "БА", R.raw.snd_ba, "ЛІ", R.raw.snd_li,
+                        "ТАТО", R.drawable.img_family, R.raw.word_tato),
+                new SyllableTrainTask("ВО", R.raw.snd_vo, "ДА", R.raw.snd_da,
+                        "ША", R.raw.snd_sha, "СУ", R.raw.snd_su,
+                        "ВОДА", R.drawable.img_water, R.raw.word_voda),
+                new SyllableTrainTask("КО", R.raw.snd_ko, "ЛО", R.raw.snd_lo,
+                        "БА", R.raw.snd_ba, "МА", R.raw.snd_ma,
+                        "КОЛО", R.drawable.img_wheel, R.raw.word_kolo),
+                new SyllableTrainTask("БА", R.raw.snd_ba, "БА", R.raw.snd_ba,
+                        "ТО", R.raw.snd_to, "ВА", R.raw.snd_va,
+                        "БАБА", R.drawable.img_family, R.raw.word_baba),
+                new SyllableTrainTask("ДІ", R.raw.snd_di, "ДО", R.raw.snd_do,
+                        "МА", R.raw.snd_ma, "ША", R.raw.snd_sha,
+                        "ДІДО", R.drawable.img_family, R.raw.word_dido),
+                new SyllableTrainTask("ҐА", R.raw.snd_ga, "ВА", R.raw.snd_va,
+                        "КО", R.raw.snd_ko, "ЛО", R.raw.snd_lo,
+                        "ҐАВА", R.drawable.img_crow, R.raw.word_gava)
         );
     }
 }
