@@ -1,8 +1,10 @@
 package com.reading.pawreading.ui;
 
 import android.animation.ObjectAnimator;
+import android.content.Intent;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,7 +21,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
-import androidx.core.content.res.ResourcesCompat;
 
 import com.airbnb.lottie.LottieAnimationView;
 import com.reading.pawreading.R;
@@ -115,6 +116,9 @@ public class WordBuilderActivity extends BaseChildActivity {
         ImageButton btnHome = findViewById(R.id.btnHome);
         btnHome.setOnClickListener(v -> {
             soundManager.playSound(R.raw.snd_pop);
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
             finish();
         });
 
@@ -231,7 +235,7 @@ public class WordBuilderActivity extends BaseChildActivity {
             slot.setText("_");
             slot.setTextColor(ContextCompat.getColor(this, R.color.slot_border));
             slot.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
-            slot.setTypeface(ResourcesCompat.getFont(this, R.font.nunito_bold));
+            slot.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
 
             slotsContainer.addView(slot);
             slotViews.add(slot);
@@ -262,7 +266,7 @@ public class WordBuilderActivity extends BaseChildActivity {
             tile.setText(letter);
             tile.setTextColor(ContextCompat.getColor(this, R.color.white));
             tile.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
-            tile.setTypeface(ResourcesCompat.getFont(this, R.font.nunito_bold));
+            tile.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
             tile.setElevation(dpToPx(4));
 
             // Особливий блиск для магічних літер Ї / Ґ / Я
