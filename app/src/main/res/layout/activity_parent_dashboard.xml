@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_menu_gradient"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <!-- Верхня панель із кнопкою повернення -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btnHome"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_floating_pill"
+            android:contentDescription="@string/app_name"
+            android:elevation="4dp"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            app:srcCompat="@drawable/ic_home" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:text="@string/parent_dashboard_title"
+            android:textColor="@color/text_navy"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="14dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Зведена картка прогресу -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_showcase_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:id="@+id/tvSummaryStats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/paw_blue_dark"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/parent_mastered_label"
+                    android:textColor="@color/paw_emerald_dark"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvMasteredList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/parent_empty_stats"
+                    android:textColor="@color/text_slate"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/parent_practice_label"
+                    android:textColor="@color/paw_amber_dark"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPracticeList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/parent_empty_stats"
+                    android:textColor="@color/text_slate"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <!-- Налаштування активних раундів -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_showcase_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/parent_rounds_label"
+                    android:textColor="@color/text_navy"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <CheckBox
+                    android:id="@+id/cbRound1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Раунд 1: Прості слова з 3 літер (КІТ, МАК, ДІМ)"
+                    android:textColor="@color/text_slate"
+                    android:textSize="15sp" />
+
+                <CheckBox
+                    android:id="@+id/cbRound2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Раунд 2: Відкриті склади (МАМА, ТАТО, КАША)"
+                    android:textColor="@color/text_slate"
+                    android:textSize="15sp" />
+
+                <CheckBox
+                    android:id="@+id/cbRound3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Раунд 3: Різні склади (РИБА, СОВА, ЖАБА)"
+                    android:textColor="@color/text_slate"
+                    android:textSize="15sp" />
+
+                <CheckBox
+                    android:id="@+id/cbRound4"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Раунд 4: Магічні літери Ї, Ґ, Я (ЇЖАК, ПОЇЗД)"
+                    android:textColor="@color/text_slate"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/btnResetProgress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card_coral"
+                    android:gravity="center"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:text="@string/parent_reset_btn"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>

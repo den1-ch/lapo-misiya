@@ -79,7 +79,7 @@
         </LinearLayout>
 
         <!-- Картка з таємничою тінню персонажа та слотами для слова -->
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -87,65 +87,84 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:elevation="4dp"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="14dp">
 
-            <!-- Сцена для ілюстрації (спочатку силует-тінь, потім оживає кольорами) -->
-            <FrameLayout
-                android:id="@+id/characterStage"
-                android:layout_width="196dp"
-                android:layout_height="196dp"
-                android:background="@drawable/bg_character_stage"
-                android:clipChildren="false">
+            <!-- Живий помічник-цуценя у куточку картки -->
+            <ImageView
+                android:id="@+id/ivPuppyHelper"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_gravity="top|start"
+                android:background="@drawable/bg_floating_pill"
+                android:elevation="4dp"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                app:srcCompat="@drawable/ic_puppy_mascot" />
 
-                <com.airbnb.lottie.LottieAnimationView
-                    android:id="@+id/lottieWordGlow"
-                    android:layout_width="196dp"
-                    android:layout_height="196dp"
-                    android:layout_gravity="center"
-                    android:visibility="gone"
-                    app:lottie_loop="false"
-                    app:lottie_rawRes="@raw/confetti" />
-
-                <ImageView
-                    android:id="@+id/ivCharacter"
-                    android:layout_width="148dp"
-                    android:layout_height="148dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    app:srcCompat="@drawable/img_cat" />
-
-                <TextView
-                    android:id="@+id/tvCharacterBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:layout_marginBottom="8dp"
-                    android:background="@drawable/bg_floating_pill"
-                    android:paddingStart="16dp"
-                    android:paddingTop="3dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="3dp"
-                    android:text="@string/who_is_hiding"
-                    android:textColor="@color/text_slate"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-
-            <!-- Динамічні слоти під літери слова: [ _ ] [ _ ] [ _ ] -->
             <LinearLayout
-                android:id="@+id/slotsContainer"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
+                android:layout_height="match_parent"
                 android:clipChildren="false"
+                android:clipToPadding="false"
                 android:gravity="center"
-                android:orientation="horizontal" />
+                android:orientation="vertical">
 
-        </LinearLayout>
+                <!-- Сцена для ілюстрації (спочатку силует-тінь, потім оживає кольорами) -->
+                <FrameLayout
+                    android:id="@+id/characterStage"
+                    android:layout_width="192dp"
+                    android:layout_height="192dp"
+                    android:background="@drawable/bg_character_stage"
+                    android:clipChildren="false">
 
-        <!-- Нижня панель із літерами для перетягування або натискання (або кнопка «Далі!») -->
+                    <com.airbnb.lottie.LottieAnimationView
+                        android:id="@+id/lottieWordGlow"
+                        android:layout_width="192dp"
+                        android:layout_height="192dp"
+                        android:layout_gravity="center"
+                        android:visibility="gone"
+                        app:lottie_loop="false"
+                        app:lottie_rawRes="@raw/confetti" />
+
+                    <ImageView
+                        android:id="@+id/ivCharacter"
+                        android:layout_width="144dp"
+                        android:layout_height="144dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/img_cat" />
+
+                    <TextView
+                        android:id="@+id/tvCharacterBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom|center_horizontal"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_floating_pill"
+                        android:paddingStart="16dp"
+                        android:paddingTop="3dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="3dp"
+                        android:text="@string/who_is_hiding"
+                        android:textColor="@color/text_slate"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <!-- Динамічні слоти під літери слова -->
+                <LinearLayout
+                    android:id="@+id/slotsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:clipChildren="false"
+                    android:gravity="center"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+
+        </FrameLayout>
+
+        <!-- Нижня панель із літерами або кнопкою «Далі!» -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="112dp"
@@ -269,6 +288,14 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:elevation="30dp"
+        android:visibility="gone" />
+
+    <!-- Бонусне свято бульбашок кожні 5 зірочок -->
+    <com.reading.pawreading.ui.view.BubblePartyOverlayView
+        android:id="@+id/bubblePartyView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="40dp"
         android:visibility="gone" />
 
 </FrameLayout>

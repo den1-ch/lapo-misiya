@@ -1,15 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Лапо-Місія</string>
-    <string name="menu_subtitle">Обери гру!</string>
-    <string name="game_syllables_title">Місток\nзі складів</string>
-    <string name="game_syllables_badge">МА</string>
-    <string name="game_words_title">Склади\nслово</string>
-    <string name="game_words_badge">КІТ</string>
+    <string name="menu_subtitle">Обери пригоду!</string>
+
+    <!-- Головне меню (4 ігри + Альбом наклейок) -->
+    <string name="game_syllables_title">Місток складів</string>
+    <string name="game_syllables_badge">М + А = МА</string>
+
+    <string name="game_balloons_title">Повітряні кульки</string>
+    <string name="game_balloons_badge">Лусни МА!</string>
+
+    <string name="game_train_title">Складовий потяг</string>
+    <string name="game_train_badge">РИ + БА</string>
+
+    <string name="game_words_title">Склади слово</string>
+    <string name="game_words_badge">К - І - Т</string>
+
+    <string name="sticker_book_title">Альбом друзів</string>
+    <string name="sticker_progress_fmt">%1$d / %2$d</string>
+
     <string name="btn_listen">Послухай</string>
     <string name="btn_next">Далі! 🚀</string>
     <string name="btn_replay">Ще раз</string>
     <string name="who_is_hiding">?</string>
     <string name="syllable_friends_fmt">«%1$s» + «%2$s» = %3$s!</string>
     <string name="dragging_sound_fmt">«%1$s-%2$s-%2$s…»</string>
+    <string name="balloon_find_fmt">Знайди: %1$s</string>
+    <string name="train_coupled_fmt">%1$s + %2$s = %3$s!</string>
+    <string name="bonus_bubble_title">Свято бульбашок! 🫧</string>
+
+    <!-- Батьківський куточок -->
+    <string name="parent_gate_title">Батьківський куточок 🔒</string>
+    <string name="parent_gate_subtitle">Розв\'яжіть приклад для входу:</string>
+    <string name="parent_dashboard_title">Статистика та налаштування</string>
+    <string name="parent_mastered_label">Читає з першої спроби 🌟:</string>
+    <string name="parent_practice_label">Ще тренуємося 💪:</string>
+    <string name="parent_empty_stats">Поки немає зіграних раундів</string>
+    <string name="parent_rounds_label">Активні раунди у грі «Склади слово»:</string>
+    <string name="parent_reset_btn">Скинути прогрес</string>
 </resources>

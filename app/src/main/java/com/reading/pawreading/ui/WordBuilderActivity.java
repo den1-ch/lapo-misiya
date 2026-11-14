@@ -1,6 +1,7 @@
 package com.reading.pawreading.ui;
 
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
@@ -28,16 +29,18 @@ import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.WordTask;
+import com.reading.pawreading.ui.view.BubblePartyOverlayView;
 import com.reading.pawreading.ui.view.ConfettiView;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Механіка 2: «Конструктор слів» з підтримкою 4 раундів складності.
- * Підтримує як перетягування літери пальчиком у слот (магнітне прилипання),
- * так і просте натискання на правильну літеру.
- * Після збору слова літери по черзі підсвічуються зліва направо, а тінь перетворюється на кольорового героя!
+ * Механіка 2: «Конструктор слів» v2.0:
+ * - 4 раунди складності (з урахуванням батьківських налаштувань)
+ * - Живий помічник-цуценя та м'які авто-підказки (Smart Hints через 6с або після 2 помилок)
+ * - Унікальні живі анімації кожного персонажа при оживленні слова
+ * - Автоматичне відкриття наклейок в «Альбомі друзів» та свято бульбашок кожні 5 зірочок
  */
 public class WordBuilderActivity extends BaseChildActivity {
 
@@ -50,6 +53,7 @@ public class WordBuilderActivity extends BaseChildActivity {
     };
 
     private ImageView ivCharacter;
+    private ImageView ivPuppyHelper;
     private TextView tvCharacterBadge;
     private LinearLayout slotsContainer;
     private LinearLayout lettersPoolContainer;
@@ -57,6 +61,7 @@ public class WordBuilderActivity extends BaseChildActivity {
     private TextView tvStars;
     private LottieAnimationView lottieWordGlow;
     private ConfettiView confettiView;
+    private BubblePartyOverlayView bubblePartyView;
 
     private TextView[] roundPills;
 
@@ -69,10 +74,18 @@ public class WordBuilderActivity extends BaseChildActivity {
     private int currentWordIndex = 0;
 
     private final List<TextView> slotViews = new ArrayList<>();
+    private final List<TextView> tileViews = new ArrayList<>();
     private boolean[] slotFilled;
     private boolean isWordCompleted = false;
     private int activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
     private int touchSlop;
+
+    private int wrongAttemptsForCurrentSlot = 0;
+    private int totalWrongAttemptsInWord = 0;
+    private ObjectAnimator mascotRockAnim;
+    private ObjectAnimator activeHintAnim;
+
+    private final Runnable idleHintRunnable = this::triggerSmartHint;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,12 +96,15 @@ public class WordBuilderActivity extends BaseChildActivity {
         progressManager = new ProgressManager(this);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
+        soundManager.preload(R.raw.prompt_word, R.raw.prompt_hint, R.raw.prompt_bonus);
+
         bindViews();
-        selectRound(1);
+        selectRound(progressManager.getFirstEnabledRound());
     }
 
     private void bindViews() {
         ivCharacter = findViewById(R.id.ivCharacter);
+        ivPuppyHelper = findViewById(R.id.ivPuppyHelper);
         tvCharacterBadge = findViewById(R.id.tvCharacterBadge);
         slotsContainer = findViewById(R.id.slotsContainer);
         lettersPoolContainer = findViewById(R.id.lettersPoolContainer);
@@ -96,8 +112,22 @@ public class WordBuilderActivity extends BaseChildActivity {
         tvStars = findViewById(R.id.tvStars);
         lottieWordGlow = findViewById(R.id.lottieWordGlow);
         confettiView = findViewById(R.id.confettiView);
+        bubblePartyView = findViewById(R.id.bubblePartyView);
 
         tvStars.setText(String.valueOf(progressManager.getStars()));
+
+        mascotRockAnim = ObjectAnimator.ofFloat(ivPuppyHelper, "rotation", -5f, 5f);
+        mascotRockAnim.setDuration(1400);
+        mascotRockAnim.setRepeatCount(ValueAnimator.INFINITE);
+        mascotRockAnim.setRepeatMode(ValueAnimator.REVERSE);
+        mascotRockAnim.start();
+
+        ivPuppyHelper.setOnClickListener(v -> {
+            v.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120)
+                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(150).start())
+                    .start();
+            triggerSmartHint();
+        });
 
         roundPills = new TextView[]{
                 findViewById(R.id.pillRound1),
@@ -107,6 +137,8 @@ public class WordBuilderActivity extends BaseChildActivity {
         };
         for (int i = 0; i < roundPills.length; i++) {
             final int r = i + 1;
+            boolean enabled = progressManager.isRoundEnabled(r);
+            roundPills[i].setVisibility(enabled ? View.VISIBLE : View.GONE);
             roundPills[i].setOnClickListener(v -> {
                 soundManager.playSound(R.raw.snd_pop);
                 selectRound(r);
@@ -123,7 +155,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         });
 
         View btnListen = findViewById(R.id.btnListen);
-        btnListen.setOnClickListener(v -> playCurrentWordPrompt(v));
+        btnListen.setOnClickListener(this::playCurrentWordPrompt);
 
         View characterStage = findViewById(R.id.characterStage);
         characterStage.setOnClickListener(this::playCurrentWordPrompt);
@@ -173,24 +205,37 @@ public class WordBuilderActivity extends BaseChildActivity {
     private void advanceToNextWord() {
         currentWordIndex++;
         if (currentWordIndex >= roundWords.size()) {
-            int nextRound = (currentRound % 4) + 1;
+            int nextRound = findNextEnabledRound(currentRound);
             selectRound(nextRound);
         } else {
             loadCurrentWord();
         }
     }
 
+    private int findNextEnabledRound(int fromRound) {
+        for (int step = 1; step <= 4; step++) {
+            int candidate = ((fromRound - 1 + step) % 4) + 1;
+            if (progressManager.isRoundEnabled(candidate)) {
+                return candidate;
+            }
+        }
+        return 1;
+    }
+
     private void loadCurrentWord() {
         handler.removeCallbacksAndMessages(null);
+        cancelHintAnimation();
         isWordCompleted = false;
         activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
+        wrongAttemptsForCurrentSlot = 0;
+        totalWrongAttemptsInWord = 0;
 
         WordTask task = roundWords.get(currentWordIndex);
         String word = task.getTargetWord();
         int len = word.length();
 
-        // Скидаємо сцену персонажа у загадковий силует-тінь
         lottieWordGlow.setVisibility(View.GONE);
+        ivCharacter.animate().cancel();
         ivCharacter.setImageResource(task.getImageResId());
         ivCharacter.setColorFilter(
                 ContextCompat.getColor(this, R.color.silhouette_shadow),
@@ -198,6 +243,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         );
         ivCharacter.setScaleX(0.95f);
         ivCharacter.setScaleY(0.95f);
+        ivCharacter.setTranslationY(0f);
         ivCharacter.setRotation(0f);
 
         tvCharacterBadge.setText(R.string.who_is_hiding);
@@ -209,6 +255,70 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         buildWordSlots(len);
         buildLetterTiles(task);
+
+        // Озвучуємо загадане слово на старті, щоб дитині було цікаво шукати букви
+        handler.postDelayed(() -> soundManager.playSound(task.getWordAudioResId()), 350L);
+        resetIdleHintTimer();
+    }
+
+    private void resetIdleHintTimer() {
+        handler.removeCallbacks(idleHintRunnable);
+        if (!isWordCompleted) {
+            handler.postDelayed(idleHintRunnable, 6500L);
+        }
+    }
+
+    /**
+     * Розумна м'яка підказка (Ідея 4): підсвічує золотим сяйвом потрібну літеру та цільовий слот.
+     */
+    private void triggerSmartHint() {
+        if (isWordCompleted || roundWords.isEmpty()) return;
+        cancelHintAnimation();
+
+        int nextSlot = -1;
+        for (int i = 0; i < slotFilled.length; i++) {
+            if (!slotFilled[i]) {
+                nextSlot = i;
+                break;
+            }
+        }
+        if (nextSlot < 0) return;
+
+        String neededLetter = String.valueOf(
+                roundWords.get(currentWordIndex).getTargetWord().charAt(nextSlot)
+        );
+
+        // Підморгуємо цільовим слотом
+        TextView targetSlotView = slotViews.get(nextSlot);
+        targetSlotView.animate()
+                .scaleX(1.12f).scaleY(1.12f).setDuration(220)
+                .withEndAction(() -> targetSlotView.animate().scaleX(1f).scaleY(1f).setDuration(220).start())
+                .start();
+
+        // Знаходимо доступну плитку з потрібною буквою
+        for (TextView tile : tileViews) {
+            if (tile.isEnabled() && tile.getVisibility() == View.VISIBLE
+                    && neededLetter.contentEquals(tile.getText())) {
+                tile.setBackgroundResource(R.drawable.bg_tile_hint_glow);
+                activeHintAnim = ObjectAnimator.ofFloat(tile, "rotation", -7f, 7f);
+                activeHintAnim.setDuration(360);
+                activeHintAnim.setRepeatCount(5);
+                activeHintAnim.setRepeatMode(ValueAnimator.REVERSE);
+                activeHintAnim.start();
+                soundManager.playSound(R.raw.prompt_hint);
+                break;
+            }
+        }
+    }
+
+    private void cancelHintAnimation() {
+        if (activeHintAnim != null) {
+            activeHintAnim.cancel();
+            activeHintAnim = null;
+        }
+        for (TextView tile : tileViews) {
+            tile.setRotation(0f);
+        }
     }
 
     private void buildWordSlots(int wordLength) {
@@ -216,7 +326,6 @@ public class WordBuilderActivity extends BaseChildActivity {
         slotViews.clear();
         slotFilled = new boolean[wordLength];
 
-        // Автоматично підбираємо розмір слотів, щоб 3, 4 або 5 літер виглядали пропорційно
         int slotWidthDp = wordLength <= 3 ? 68 : (wordLength == 4 ? 60 : 52);
         int slotHeightDp = wordLength <= 3 ? 78 : (wordLength == 4 ? 70 : 62);
         float textSp = wordLength <= 3 ? 34f : (wordLength == 4 ? 30f : 26f);
@@ -244,6 +353,7 @@ public class WordBuilderActivity extends BaseChildActivity {
 
     private void buildLetterTiles(WordTask task) {
         lettersPoolContainer.removeAllViews();
+        tileViews.clear();
         List<String> letters = task.buildShuffledLettersPool();
         int count = letters.size();
 
@@ -269,13 +379,9 @@ public class WordBuilderActivity extends BaseChildActivity {
             tile.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
             tile.setElevation(dpToPx(4));
 
-            // Особливий блиск для магічних літер Ї / Ґ / Я
-            if ("Ї".equals(letter) || "Ґ".equals(letter) || "Я".equals(letter)) {
-                tile.animate().scaleX(1.06f).scaleY(1.06f).setDuration(400).start();
-            }
-
             attachTileTouchListener(tile, letter);
             lettersPoolContainer.addView(tile);
+            tileViews.add(tile);
         }
     }
 
@@ -291,11 +397,13 @@ public class WordBuilderActivity extends BaseChildActivity {
                     if (activeDragPointerId != MotionEvent.INVALID_POINTER_ID) {
                         return false;
                     }
+                    resetIdleHintTimer();
+                    cancelHintAnimation();
+
                     activeDragPointerId = event.getPointerId(0);
                     startRaw[0] = event.getRawX();
                     startRaw[1] = event.getRawY();
 
-                    // Озвучуємо чистий звук літери одразу при дотику!
                     soundManager.playSound(LevelRepository.getPhonemeSoundRes(letter));
 
                     v.bringToFront();
@@ -326,10 +434,8 @@ public class WordBuilderActivity extends BaseChildActivity {
                     double distance = Math.hypot(totalDx, totalDy);
 
                     if (distance < touchSlop * 1.5) {
-                        // Дитина просто натиснула на літеру — перевіряємо наступний вільний слот
                         handleTileTap((TextView) v, letter);
                     } else {
-                        // Дитина перетягнула літеру пальчиком — шукаємо слот під нею
                         handleTileDrop((TextView) v, letter);
                     }
                     return true;
@@ -354,7 +460,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         if (nextEmptyIdx >= 0 && String.valueOf(targetWord.charAt(nextEmptyIdx)).equals(letter)) {
             lockLetterIntoSlot(tile, nextEmptyIdx, letter);
         } else {
-            animateGentleWrongTile(tile);
+            onWrongLetterPicked(tile);
         }
     }
 
@@ -365,11 +471,10 @@ public class WordBuilderActivity extends BaseChildActivity {
         Rect tileScreenRect = getScreenRect(tile);
         int matchedSlotIdx = -1;
 
-        // Спочатку шукаємо слот, до якого безпосередньо піднесли правильну літеру
         for (int i = 0; i < slotViews.size(); i++) {
             if (slotFilled[i]) continue;
             Rect slotRect = getScreenRect(slotViews.get(i));
-            slotRect.inset(-dpToPx(24), -dpToPx(24)); // Магнітна зона притягання
+            slotRect.inset(-dpToPx(24), -dpToPx(24));
 
             if (Rect.intersects(tileScreenRect, slotRect)) {
                 if (String.valueOf(targetWord.charAt(i)).equals(letter)) {
@@ -382,15 +487,28 @@ public class WordBuilderActivity extends BaseChildActivity {
         if (matchedSlotIdx >= 0) {
             lockLetterIntoSlot(tile, matchedSlotIdx, letter);
         } else {
-            animateGentleWrongTile(tile);
+            onWrongLetterPicked(tile);
+        }
+    }
+
+    private void onWrongLetterPicked(TextView tile) {
+        wrongAttemptsForCurrentSlot++;
+        totalWrongAttemptsInWord++;
+        animateGentleWrongTile(tile);
+
+        if (wrongAttemptsForCurrentSlot >= 2) {
+            wrongAttemptsForCurrentSlot = 0;
+            handler.postDelayed(this::triggerSmartHint, 420L);
+        } else {
+            resetIdleHintTimer();
         }
     }
 
     private void lockLetterIntoSlot(TextView tile, int slotIndex, String letter) {
         slotFilled[slotIndex] = true;
+        wrongAttemptsForCurrentSlot = 0;
         soundManager.playSound(R.raw.snd_snap);
 
-        // Приховуємо використану плитку в нижньому пулі
         tile.setEnabled(false);
         tile.animate()
                 .alpha(0f)
@@ -400,7 +518,6 @@ public class WordBuilderActivity extends BaseChildActivity {
                 .withEndAction(() -> tile.setVisibility(View.INVISIBLE))
                 .start();
 
-        // Заповнюємо слот із приємним пружинним ефектом
         TextView slot = slotViews.get(slotIndex);
         slot.setText(letter);
         slot.setTextColor(ContextCompat.getColor(this, R.color.white));
@@ -415,7 +532,6 @@ public class WordBuilderActivity extends BaseChildActivity {
                 .withEndAction(() -> slot.animate().scaleX(1f).scaleY(1f).setDuration(100).start())
                 .start();
 
-        // Перевіряємо, чи всі слоти заповнені
         boolean allDone = true;
         for (boolean filled : slotFilled) {
             if (!filled) {
@@ -426,7 +542,10 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         if (allDone) {
             isWordCompleted = true;
+            handler.removeCallbacks(idleHintRunnable);
             handler.postDelayed(this::playWordRevivalSequence, 320);
+        } else {
+            resetIdleHintTimer();
         }
     }
 
@@ -451,10 +570,7 @@ public class WordBuilderActivity extends BaseChildActivity {
     }
 
     /**
-     * Фінальне оживлення слова:
-     * 1) Підсвічуємо кожну букву зліва направо та озвучуємо її звук («К... І... Т...»)
-     * 2) Вимовляємо все слово цілком («КІТ!»)
-     * 3) Знімаємо сіру тінь — малюнок оживає яскравими кольорами та підстрибує!
+     * Жива сценка оживлення слова (Ідея 5): унікальна анімація залежно від прочитаного слова!
      */
     private void playWordRevivalSequence() {
         WordTask task = roundWords.get(currentWordIndex);
@@ -468,9 +584,10 @@ public class WordBuilderActivity extends BaseChildActivity {
             handler.postDelayed(() -> {
                 TextView slot = slotViews.get(idx);
                 slot.setBackgroundResource(R.drawable.bg_slot_highlight);
+                float popScale = "Ї".equals(ch) ? 1.28f : 1.18f;
                 slot.animate()
-                        .scaleX(1.18f)
-                        .scaleY(1.18f)
+                        .scaleX(popScale)
+                        .scaleY(popScale)
                         .setDuration(160)
                         .withEndAction(() -> slot.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
                         .start();
@@ -484,11 +601,80 @@ public class WordBuilderActivity extends BaseChildActivity {
                 slot.setBackgroundResource(R.drawable.bg_slot_filled);
             }
 
-            // Звучить ціле слово!
             soundManager.playSound(task.getWordAudioResId());
-
-            // Тінь перетворюється на кольорового анімованого персонажа!
             ivCharacter.clearColorFilter();
+            playUniqueLivingSceneAnimation(word);
+
+            lottieWordGlow.setVisibility(View.VISIBLE);
+            lottieWordGlow.playAnimation();
+
+            tvCharacterBadge.setText(word + "!");
+            tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
+            tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
+
+            // Відкриваємо наклейку в Альбомі друзів та зберігаємо статистику для батьків
+            progressManager.unlockWordSticker(word);
+            progressManager.recordAttemptResult(word, totalWrongAttemptsInWord == 0);
+
+            confettiView.burst();
+            int updatedStars = progressManager.addStar();
+            tvStars.setText(String.valueOf(updatedStars));
+
+            handler.postDelayed(() -> soundManager.playSound(R.raw.snd_success), 420);
+            handler.postDelayed(() -> soundManager.playRandomPraise(), 860);
+
+            if (progressManager.isBubblePartyMilestone(updatedStars)) {
+                handler.postDelayed(() -> bubblePartyView.startBubbleParty(soundManager), 1400);
+            }
+
+            lettersPoolContainer.setVisibility(View.GONE);
+            btnNextWord.setVisibility(View.VISIBLE);
+            btnNextWord.setScaleX(0.6f);
+            btnNextWord.setScaleY(0.6f);
+            btnNextWord.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(300)
+                    .setInterpolator(new OvershootInterpolator())
+                    .start();
+        }, revealDelay);
+    }
+
+    private void playUniqueLivingSceneAnimation(String word) {
+        if ("КОЛО".equals(word)) {
+            // Коло крутиться як весела карусель!
+            ivCharacter.animate()
+                    .scaleX(1.18f).scaleY(1.18f)
+                    .rotationBy(360f)
+                    .setDuration(850)
+                    .setInterpolator(new OvershootInterpolator())
+                    .start();
+        } else if ("ЖАБА".equals(word) || "РИБА".equals(word) || "КІТ".equals(word) || "ПЕС".equals(word)) {
+            // Високий радісний стрибок звірятка!
+            ivCharacter.animate()
+                    .scaleX(1.18f).scaleY(1.18f)
+                    .translationY(-dpToPx(22))
+                    .setDuration(240)
+                    .withEndAction(() -> ivCharacter.animate()
+                            .translationY(0f)
+                            .setDuration(280)
+                            .setInterpolator(new OvershootInterpolator(2.5f))
+                            .start())
+                    .start();
+        } else if ("ПОЇЗД".equals(word) || "ЇЖАК".equals(word)) {
+            // Магічний рух уперед-назад із підморгуванням!
+            ivCharacter.animate()
+                    .scaleX(1.18f).scaleY(1.18f)
+                    .setDuration(280)
+                    .withEndAction(() -> {
+                        ObjectAnimator chug = ObjectAnimator.ofFloat(ivCharacter, "translationX", 0f, dpToPx(14));
+                        chug.setDuration(480);
+                        chug.setInterpolator(new CycleInterpolator(2f));
+                        chug.start();
+                    })
+                    .start();
+        } else {
+            // Тепле розквітання та погойдування (ДІМ, МАК, ЛІС, СІМ'Я...)
             ivCharacter.animate()
                     .scaleX(1.18f)
                     .scaleY(1.18f)
@@ -501,34 +687,7 @@ public class WordBuilderActivity extends BaseChildActivity {
                         wiggle.start();
                     })
                     .start();
-
-            lottieWordGlow.setVisibility(View.VISIBLE);
-            lottieWordGlow.playAnimation();
-
-            tvCharacterBadge.setText(word + "!");
-            tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
-            tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
-
-            // Салют + зірочка + схвалення
-            confettiView.burst();
-            int updatedStars = progressManager.addStar();
-            tvStars.setText(String.valueOf(updatedStars));
-
-            handler.postDelayed(() -> soundManager.playSound(R.raw.snd_success), 420);
-            handler.postDelayed(() -> soundManager.playSound(R.raw.snd_praise), 850);
-
-            // Показуємо велику кнопку переходу до наступного слова
-            lettersPoolContainer.setVisibility(View.GONE);
-            btnNextWord.setVisibility(View.VISIBLE);
-            btnNextWord.setScaleX(0.6f);
-            btnNextWord.setScaleY(0.6f);
-            btnNextWord.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(300)
-                    .setInterpolator(new OvershootInterpolator())
-                    .start();
-        }, revealDelay);
+        }
     }
 
     private Rect getScreenRect(View view) {
@@ -544,6 +703,8 @@ public class WordBuilderActivity extends BaseChildActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (mascotRockAnim != null) mascotRockAnim.cancel();
+        cancelHintAnimation();
         super.onDestroy();
     }
 }
