@@ -9,13 +9,22 @@ import com.reading.pawreading.R;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 /**
  * Керує всіма звуками гри через SoundPool для миттєвого відгуку без затримок.
- * Підтримує короткі фонеми, слова, UI-ефекти та безперервний loop під час перетягування.
+ * Підтримує короткі фонеми, слова, UI-ефекти, варіативну похвалу та безперервний loop.
  */
 public class SoundManager {
+
+    private static final int[] PRAISE_SOUNDS = {
+            R.raw.snd_praise,
+            R.raw.snd_praise_2,
+            R.raw.snd_praise_3,
+            R.raw.snd_praise_4,
+            R.raw.snd_praise_5
+    };
 
     private static SoundManager instance;
 
@@ -24,8 +33,10 @@ public class SoundManager {
     private final Map<Integer, Integer> resToSoundId = new HashMap<>();
     private final Set<Integer> loadedSoundIds = new HashSet<>();
     private final Map<Integer, Boolean> pendingPlayLoop = new HashMap<>();
+    private final Random random = new Random();
 
     private int activeLoopStreamId = 0;
+    private int lastPraiseIndex = -1;
 
     private SoundManager(Context context) {
         this.appContext = context.getApplicationContext();
@@ -36,7 +47,7 @@ public class SoundManager {
                 .build();
 
         this.soundPool = new SoundPool.Builder()
-                .setMaxStreams(6)
+                .setMaxStreams(8)
                 .setAudioAttributes(attributes)
                 .build();
 
@@ -55,13 +66,16 @@ public class SoundManager {
             }
         });
 
-        // Попередньо завантажуємо базові UI-звуки
         preload(
                 R.raw.snd_pop,
                 R.raw.snd_snap,
                 R.raw.snd_wrong,
                 R.raw.snd_success,
-                R.raw.snd_praise
+                R.raw.snd_praise,
+                R.raw.snd_praise_2,
+                R.raw.snd_praise_3,
+                R.raw.snd_praise_4,
+                R.raw.snd_praise_5
         );
     }
 
@@ -95,6 +109,18 @@ public class SoundManager {
         }
     }
 
+    /**
+     * Відтворює випадкову живу фразу похвали, не повторюючи попередню.
+     */
+    public void playRandomPraise() {
+        int nextIdx = random.nextInt(PRAISE_SOUNDS.length);
+        if (nextIdx == lastPraiseIndex) {
+            nextIdx = (nextIdx + 1) % PRAISE_SOUNDS.length;
+        }
+        lastPraiseIndex = nextIdx;
+        playSound(PRAISE_SOUNDS[nextIdx]);
+    }
+
     public void playLoop(int rawResId) {
         if (rawResId == 0) return;
         stopLoop();
@@ -111,7 +137,6 @@ public class SoundManager {
     }
 
     public void stopLoop() {
-        // Скасовуємо відкладені loop-запити, якщо палець вже відпустили
         pendingPlayLoop.entrySet().removeIf(Map.Entry::getValue);
         if (activeLoopStreamId != 0) {
             soundPool.stop(activeLoopStreamId);
