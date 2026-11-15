@@ -1,7 +1,5 @@
 package com.reading.pawreading.ui;
 
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
@@ -10,7 +8,6 @@ import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -22,6 +19,9 @@ import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
+import com.reading.pawreading.ui.util.JuicyTouchHelper;
+import com.reading.pawreading.ui.view.AdventureValleyMapView;
+import com.reading.pawreading.ui.view.ConfettiView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,18 +29,22 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Головний екран пригод «Лапо-Місія» (v2.0):
- * - 4 навчальні міні-ігри («Місток складів», «Повітряні кульки», «Складовий потяг», «Склади слово»)
- * - Інтерактивний «Альбом друзів» із лічильником зібраних наклейок (0 / 22)
- * - Математичний замочок «Батьківський куточок» (4 + 3 = ?) у лівому верхньому куті
+ * Головний екран «Казкова Долина Пригод» із цуценям Тосею (v3.0):
+ * - Панорамна жива мапа AdventureValleyMapView зі зміною часу доби (Ранок / День / Вечір)
+ * - 5 інтерактивних пригодницьких станцій із пружинною фізикою JuicyTouchHelper
+ * - Інтерактивний «Будиночок друзів» із лічильником зібраних наклейок
+ * - Математичний замочок «Батьківський куточок» у лівому верхньому куті
  */
 public class MainActivity extends BaseChildActivity {
 
     private TextView tvMenuStars;
     private TextView tvMenuStickers;
+    private TextView tvAppTitle;
+    private TextView pillTimeOfDay;
+    private AdventureValleyMapView valleyMapView;
+    private ConfettiView menuConfettiView;
     private ProgressManager progressManager;
     private SoundManager soundManager;
-    private ObjectAnimator mascotWiggle;
     private final Random random = new Random();
     private int totalStickersCount;
 
@@ -53,8 +57,13 @@ public class MainActivity extends BaseChildActivity {
         progressManager = new ProgressManager(this);
         totalStickersCount = LevelRepository.getAllWordTasks().size();
 
+        valleyMapView = findViewById(R.id.valleyMapView);
+        menuConfettiView = findViewById(R.id.menuConfettiView);
+        tvAppTitle = findViewById(R.id.tvAppTitle);
+        pillTimeOfDay = findViewById(R.id.pillTimeOfDay);
         tvMenuStars = findViewById(R.id.tvMenuStars);
         tvMenuStickers = findViewById(R.id.tvMenuStickers);
+
         ImageView ivMascotBadge = findViewById(R.id.ivMascotBadge);
         ImageButton btnParentGate = findViewById(R.id.btnParentGate);
         View starsPill = findViewById(R.id.starsPill);
@@ -65,19 +74,37 @@ public class MainActivity extends BaseChildActivity {
         View cardWords = findViewById(R.id.cardWords);
         View cardStickerBook = findViewById(R.id.cardStickerBook);
 
-        // Лагідне похитування цуценяти-маскота
-        mascotWiggle = ObjectAnimator.ofFloat(ivMascotBadge, "rotation", -6f, 6f);
-        mascotWiggle.setDuration(1400);
-        mascotWiggle.setRepeatCount(ValueAnimator.INFINITE);
-        mascotWiggle.setRepeatMode(ValueAnimator.REVERSE);
-        mascotWiggle.setInterpolator(new AccelerateDecelerateInterpolator());
-        mascotWiggle.start();
+        JuicyTouchHelper.attachToAll(btnParentGate, starsPill, pillTimeOfDay);
+        JuicyTouchHelper.attachSubtle(cardSyllables);
+        JuicyTouchHelper.attachSubtle(cardBalloons);
+        JuicyTouchHelper.attachSubtle(cardTrain);
+        JuicyTouchHelper.attachSubtle(cardWords);
+        JuicyTouchHelper.attachSubtle(cardStickerBook);
 
+        syncTimeOfDayHeader();
+
+        // Клік по живій Тосі дарує похвалу, стрибок радості та фонтан зірочок
         ivMascotBadge.setOnClickListener(v -> {
             soundManager.playRandomPraise();
-            v.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(150).start())
-                    .start();
+            mascotCelebrate();
+            JuicyTouchHelper.bounceJoyfully(v);
+            if (menuConfettiView != null) {
+                menuConfettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
+            }
+        });
+
+        // Інтерактивне перемикання атмосфери Долини (Ранок ➔ День ➔ Вечір)
+        pillTimeOfDay.setOnClickListener(v -> {
+            soundManager.playSound(R.raw.snd_pop);
+            valleyMapView.cycleTimeOfDay();
+            syncTimeOfDayHeader();
+            mascotCelebrate();
+            if (menuConfettiView != null) {
+                ConfettiView.Theme theme = valleyMapView.isEveningMode()
+                        ? ConfettiView.Theme.RAINBOW_STARS
+                        : ConfettiView.Theme.DANDELION_PUFFS;
+                menuConfettiView.burstTheme(theme);
+            }
         });
 
         starsPill.setOnClickListener(v -> animateCardLaunch(v, StickerBookActivity.class));
@@ -90,19 +117,23 @@ public class MainActivity extends BaseChildActivity {
         cardStickerBook.setOnClickListener(v -> animateCardLaunch(v, StickerBookActivity.class));
     }
 
+    private void syncTimeOfDayHeader() {
+        if (valleyMapView == null || pillTimeOfDay == null || tvAppTitle == null) return;
+        pillTimeOfDay.setText(valleyMapView.getTimeBadgeLabel());
+        if (valleyMapView.isEveningMode()) {
+            tvAppTitle.setTextColor(Color.WHITE);
+            tvAppTitle.setShadowLayer(8f, 0f, 2f, 0x990F172A);
+        } else {
+            tvAppTitle.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
+            tvAppTitle.setShadowLayer(6f, 0f, 2f, 0x88FFFFFF);
+        }
+    }
+
     private void animateCardLaunch(View card, Class<?> targetActivity) {
         soundManager.playSound(R.raw.snd_pop);
-        card.animate()
-                .scaleX(0.94f)
-                .scaleY(0.94f)
-                .setDuration(90)
-                .withEndAction(() -> card.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(100)
-                        .withEndAction(() -> startActivity(new Intent(this, targetActivity)))
-                        .start())
-                .start();
+        mascotCelebrate();
+        JuicyTouchHelper.bounceJoyfully(card);
+        card.postDelayed(() -> startActivity(new Intent(this, targetActivity)), 130L);
     }
 
     /**
@@ -196,6 +227,7 @@ public class MainActivity extends BaseChildActivity {
             btn.setTextColor(Color.WHITE);
             btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
             btn.setTypeface(roundedBold);
+            JuicyTouchHelper.attach(btn);
 
             btn.setOnClickListener(v -> {
                 dialog.dismiss();
@@ -225,13 +257,5 @@ public class MainActivity extends BaseChildActivity {
                 progressManager.getUnlockedWordsCount(),
                 totalStickersCount
         ));
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (mascotWiggle != null) {
-            mascotWiggle.cancel();
-        }
-        super.onDestroy();
     }
 }
