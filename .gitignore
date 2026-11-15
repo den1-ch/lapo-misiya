@@ -14,3 +14,13 @@ app/build/
 # Keystore files
 *.jks
 *.keystore
+
+# iPad PWA & Capacitor generated artifacts (built from shared-assets/)
+ipad-app/node_modules/
+ipad-app/public/assets/
+ipad-app/public/icons/
+ipad-app/dist/
+ipad-app/.certs/
+ipad-app/ios/
+__pycache__/
+*.pyc

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="grad0" x1="50.0%" y1="0.0%" x2="50.0%" y2="100.0%">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="1.0" />
+      <stop offset="50%" stop-color="#BAE6FD" stop-opacity="1.0" />
+      <stop offset="100%" stop-color="#FEF3C7" stop-opacity="1.0" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="120" height="120" fill="url(#grad0)" />
+</svg>

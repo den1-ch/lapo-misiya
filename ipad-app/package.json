@@ -1,0 +1,27 @@
+{
+  "name": "pawreading-ipad-pwa",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Лапо-Місія v3.0 (Цуценя Тося) — 120Hz ProMotion Offline-First iPadOS 17 PWA (1112×834 pt) + Capacitor iOS ready",
+  "type": "module",
+  "scripts": {
+    "sync:assets": "python3 ../tools/export_assets_for_ios.py",
+    "predev": "python3 ../tools/export_assets_for_ios.py",
+    "dev": "vite --host 0.0.0.0 --port 8080",
+    "prebuild": "python3 ../tools/export_assets_for_ios.py",
+    "build": "tsc --noEmit && vite build",
+    "build:offline": "python3 ../tools/build_ipad_pwa.py",
+    "serve:lan": "python3 ../tools/serve_ipad_pwa.py",
+    "preview": "vite preview --host 0.0.0.0 --port 8080",
+    "cap:sync": "npm run build && npx cap sync ios"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0",
+    "typescript": "^5.6.2",
+    "vite": "^5.4.8"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/ios": "^6.1.0"
+  }
+}

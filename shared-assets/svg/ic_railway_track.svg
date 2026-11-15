@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 24" width="320" height="24">
+  <path d="M8,2 H20 V22 H8 Z" fill="#92400E" />
+  <path d="M34,2 H46 V22 H34 Z" fill="#92400E" />
+  <path d="M60,2 H72 V22 H60 Z" fill="#92400E" />
+  <path d="M86,2 H98 V22 H86 Z" fill="#92400E" />
+  <path d="M112,2 H124 V22 H112 Z" fill="#92400E" />
+  <path d="M138,2 H150 V22 H138 Z" fill="#92400E" />
+  <path d="M164,2 H176 V22 H164 Z" fill="#92400E" />
+  <path d="M190,2 H202 V22 H190 Z" fill="#92400E" />
+  <path d="M216,2 H228 V22 H216 Z" fill="#92400E" />
+  <path d="M242,2 H254 V22 H242 Z" fill="#92400E" />
+  <path d="M268,2 H280 V22 H268 Z" fill="#92400E" />
+  <path d="M294,2 H306 V22 H294 Z" fill="#92400E" />
+  <path d="M0,5 H320 V9 H0 Z" fill="#475569" />
+  <path d="M0,5 H320 V6.8 H0 Z" fill="#CBD5E1" />
+  <path d="M0,15 H320 V19 H0 Z" fill="#475569" />
+  <path d="M0,15 H320 V16.8 H0 Z" fill="#CBD5E1" />
+</svg>

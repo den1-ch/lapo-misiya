@@ -27,6 +27,19 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    // Спільне джерело звуків (shared-assets/res/raw/*.wav) для Android та iPadOS в одному репозиторії
+    sourceSets {
+        main {
+            res.srcDirs = ['src/main/res', '../shared-assets/res']
+        }
+    }
+}
+
+tasks.register('syncSharedSvgToAndroid', Exec) {
+    group = 'pawreading'
+    description = 'Конвертує нові або змінені SVG із shared-assets/svg/ у VectorDrawable XML для Android'
+    commandLine 'python3', "${rootProject.projectDir}/tools/export_assets_for_ios.py", '--sync-svg-to-android'
 }
 
 dependencies {

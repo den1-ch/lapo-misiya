@@ -1,0 +1,38 @@
+{
+  "name": "Лапо-Місія — Цуценя Тося",
+  "short_name": "Лапо-Місія",
+  "description": "Казкова українська гра для читання з Цуценям Тосею (120Hz ProMotion • iPadOS 17)",
+  "lang": "uk-UA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#7DD3FC",
+  "theme_color": "#38BDF8",
+  "icons": [
+    {
+      "src": "icons/apple-touch-icon-167x167.png",
+      "sizes": "167x167",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/apple-touch-icon-180x180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
