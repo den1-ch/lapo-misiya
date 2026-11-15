@@ -42,10 +42,10 @@
                 android:gravity="center"
                 android:orientation="horizontal">
 
-                <ImageView
+                <com.reading.pawreading.ui.view.PuppyMascotView
                     android:id="@+id/ivMascotBadge"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
                     android:importantForAccessibility="no"
                     app:srcCompat="@drawable/ic_puppy_mascot" />
 

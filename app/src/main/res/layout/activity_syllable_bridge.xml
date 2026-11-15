@@ -355,18 +355,18 @@
         app:lottie_loop="false"
         app:lottie_rawRes="@raw/confetti" />
 
-    <!-- 8. Живий помічник-цуценя внизу зліва -->
-    <ImageView
+    <!-- 8. Живий помічник-цуценя Тося внизу зліва -->
+    <com.reading.pawreading.ui.view.PuppyMascotView
         android:id="@+id/ivPuppyHelper"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
         android:layout_gravity="bottom|start"
         android:layout_marginStart="16dp"
         android:layout_marginBottom="16dp"
         android:background="@drawable/bg_floating_pill"
         android:elevation="8dp"
         android:importantForAccessibility="no"
-        android:padding="6dp"
+        android:padding="5dp"
         app:srcCompat="@drawable/ic_puppy_mascot" />
 
     <!-- Кнопки переходу внизу справа (не закривають сцену!) -->
