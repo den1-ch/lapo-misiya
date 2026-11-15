@@ -2,11 +2,13 @@ package com.reading.pawreading.ui;
 
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
@@ -24,6 +26,7 @@ import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.SyllableTask;
+import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.BridgeRiverView;
 import com.reading.pawreading.ui.view.BubblePartyOverlayView;
 import com.reading.pawreading.ui.view.ConfettiView;
@@ -34,11 +37,11 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Перша гра: «Місток складів» (v2.5 Повний редизайн):
- * - Жива казкова річка з хвильками, берегом та дерев'яним містком із веселковими дощечками
- * - Горизонтальний рятувальний пікап цуценяти з обертовими колесами та синім кубиком приголосної
- * - 2 режими: «1 • Місток» (пряме злиття) та «2 • Острови» (вибір потрібної голосної на розвилці)
- * - Магнітне злиття прямо в сцені (без темного попапу!) + жива картинка слова-прикладу (МА -> МАК)
+ * Перша гра: «Місток складів» (v3.0 — Жива Річка Складів із Тосею):
+ * - Інтерактивна річка з жабками на лататті та жовтими качечками (клік створює бризки й звук!)
+ * - Пружний прогин кожної дощечки мосту під колесами пікапа Тосі з музичним дерев'яним постукуванням
+ * - Хмаринки диму у формі ноток і сердечок з вихлопної труби під час руху
+ * - Світловий райдужний промінь «Acoustic Fusion Beam» між приголосною машинки та голосною острова
  */
 public class SyllableBridgeActivity extends BaseChildActivity {
 
@@ -90,19 +93,22 @@ public class SyllableBridgeActivity extends BaseChildActivity {
     private float downRawY = 0f;
     private float carDownX = 0f;
     private float carDownY = 0f;
+    private float lastPuffCarX = 0f;
+    private int lastCrossedPlankIndex = -1;
+    private int exhaustCounter = 0;
     private int activePointerId = MotionEvent.INVALID_POINTER_ID;
     private boolean isMerged = false;
 
     private ObjectAnimator cloudLeftAnim;
     private ObjectAnimator cloudRightAnim;
-    private ObjectAnimator mascotAnim;
 
     private final Runnable nudgeHintRunnable = new Runnable() {
         @Override
         public void run() {
             if (!isMerged && activePointerId == MotionEvent.INVALID_POINTER_ID) {
+                mascotHint();
                 carView.animate()
-                        .x(startCarX + dpToPx(22))
+                        .x(startCarX + dpToPx(24))
                         .setDuration(300)
                         .withEndAction(() -> carView.animate().x(startCarX).setDuration(300).start())
                         .start();
@@ -112,7 +118,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
                         bridgeRiverView.setBridgeState(0f, 0, false);
                     }
                 }, 620L);
-                handler.postDelayed(this, 6500L);
+                handler.postDelayed(this, 5500L);
             }
         }
     };
@@ -134,6 +140,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         playgroundContainer.post(() -> {
             loadCurrentTask(true);
             SyllableTask first = tasks.get(currentTaskIndex);
+            mascotListen(2300L);
             soundManager.playSequence(
                     SoundManager.pauseStep(260L, null),
                     SoundManager.step(R.raw.prompt_bridge, 480L),
@@ -188,29 +195,47 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
         View btnListen = findViewById(R.id.btnListen);
         btnListen.setOnClickListener(v -> {
-            v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(80)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
-                    .start();
+            mascotListen(1400L);
             SyllableTask task = tasks.get(currentTaskIndex);
             soundManager.playSound(task.getSoundResultRes());
         });
 
+        View btnReplay = findViewById(R.id.btnReplay);
+        View btnNext = findViewById(R.id.btnNextSyllable);
+
+        JuicyTouchHelper.attachToAll(
+                pillBridgeMode1, pillBridgeMode2,
+                targetIslandView, secondIslandView,
+                btnReplay, btnNext
+        );
+        JuicyTouchHelper.attachSubtle(mergeResultBanner);
+
         pillBridgeMode1.setOnClickListener(v -> switchBridgeMode(1));
         pillBridgeMode2.setOnClickListener(v -> switchBridgeMode(2));
 
+        // Інтерактивна річка: клік по качечці чи жабці запускає веселий плюскіт води!
+        bridgeRiverView.setOnRiverCritterTapListener((x, y, isDuck) -> {
+            soundManager.playEffectPitched(R.raw.snd_pop, isDuck ? 1.42f : 0.92f, 0.75f);
+            mascotCelebrate();
+            confettiView.burstAt(x, y, ConfettiView.Theme.WATER_SPLASH);
+        });
+
         targetIslandView.setOnClickListener(v -> {
-            bounceSmall(v);
+            JuicyTouchHelper.bounceJoyfully(v);
+            mascotListen(1100L);
             soundManager.playSound(tasks.get(currentTaskIndex).getSoundVowelRes());
         });
 
         secondIslandView.setOnClickListener(v -> {
-            bounceSmall(v);
+            JuicyTouchHelper.bounceJoyfully(v);
+            mascotListen(1100L);
             String dv = tasks.get(currentTaskIndex).getDistractorVowel();
             soundManager.playSound(LevelRepository.getPhonemeSoundRes(dv));
         });
 
         mergeResultBanner.setOnClickListener(v -> {
-            bounceSmall(v);
+            JuicyTouchHelper.bounceJoyfully(v);
+            mascotCelebrate();
             SyllableTask task = tasks.get(currentTaskIndex);
             soundManager.playSequence(
                     SoundManager.step(task.getSoundResultRes(), 340L),
@@ -219,7 +244,8 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         });
 
         ivPuppyHelper.setOnClickListener(v -> {
-            bounceSmall(v);
+            JuicyTouchHelper.bounceJoyfully(v);
+            mascotListen(2200L);
             SyllableTask task = tasks.get(currentTaskIndex);
             soundManager.playSequence(
                     SoundManager.step(R.raw.prompt_bridge, 420L),
@@ -227,20 +253,20 @@ public class SyllableBridgeActivity extends BaseChildActivity {
             );
         });
 
-        View btnReplay = findViewById(R.id.btnReplay);
         btnReplay.setOnClickListener(v -> {
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
             loadCurrentTask(false);
+            mascotListen(1500L);
             soundManager.playVoiceAfterPause(tasks.get(currentTaskIndex).getSoundResultRes(), 380L);
         });
 
-        View btnNext = findViewById(R.id.btnNextSyllable);
         btnNext.setOnClickListener(v -> {
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
             currentTaskIndex = (currentTaskIndex + 1) % tasks.size();
             loadCurrentTask(false);
+            mascotListen(1500L);
             soundManager.playVoiceAfterPause(tasks.get(currentTaskIndex).getSoundResultRes(), 450L);
         });
     }
@@ -264,13 +290,8 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
         bridgeRiverView.setForkMode(mode == 2);
         loadCurrentTask(false);
+        mascotListen(1500L);
         soundManager.playVoiceAfterPause(tasks.get(currentTaskIndex).getSoundResultRes(), 420L);
-    }
-
-    private void bounceSmall(View v) {
-        v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(100)
-                .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(130).start())
-                .start();
     }
 
     private void startAmbientSceneAnimations() {
@@ -290,12 +311,6 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         cloudRightAnim.setRepeatMode(ValueAnimator.REVERSE);
         cloudRightAnim.setInterpolator(new AccelerateDecelerateInterpolator());
         cloudRightAnim.start();
-
-        mascotAnim = ObjectAnimator.ofFloat(ivPuppyHelper, "rotation", -5f, 5f);
-        mascotAnim.setDuration(1300);
-        mascotAnim.setRepeatCount(ValueAnimator.INFINITE);
-        mascotAnim.setRepeatMode(ValueAnimator.REVERSE);
-        mascotAnim.start();
     }
 
     private void preloadAllSyllableAudio() {
@@ -314,6 +329,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
     private void loadCurrentTask(boolean isInitialLayout) {
         isMerged = false;
         hadWrongIslandTry = false;
+        lastCrossedPlankIndex = -1;
         activePointerId = MotionEvent.INVALID_POINTER_ID;
         soundManager.stopLoop();
 
@@ -333,6 +349,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         targetIsOnUpperIsland = random.nextBoolean();
         bridgeRiverView.setForkMode(currentBridgeMode == 2);
         bridgeRiverView.setBridgeState(0f, 0, false);
+        bridgeRiverView.setFusionBeam(false, 0f, 0f, 0f, 0f, 0f);
 
         positionSceneActors(!isInitialLayout);
         scheduleHintNudge();
@@ -340,7 +357,6 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
     private void positionSceneActors(boolean animateCarPop) {
         int sceneW = Math.max(playgroundContainer.getWidth(), dpToPx(360));
-        int carW = carView.getWidth() > 0 ? carView.getWidth() : dpToPx(146);
         int carH = carView.getHeight() > 0 ? carView.getHeight() : dpToPx(104);
         int islandW = targetIslandView.getWidth() > 0 ? targetIslandView.getWidth() : dpToPx(86);
         int islandH = targetIslandView.getHeight() > 0 ? targetIslandView.getHeight() : dpToPx(90);
@@ -401,9 +417,10 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
     private void scheduleHintNudge() {
         handler.removeCallbacks(nudgeHintRunnable);
-        handler.postDelayed(nudgeHintRunnable, 6500L);
+        handler.postDelayed(nudgeHintRunnable, 5000L);
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private void setupTouchControls() {
         carView.setOnTouchListener((view, event) -> {
             if (isMerged) return false;
@@ -417,9 +434,17 @@ public class SyllableBridgeActivity extends BaseChildActivity {
                     downRawY = event.getRawY();
                     carDownX = view.getX();
                     carDownY = view.getY();
+                    lastPuffCarX = carDownX;
+                    lastCrossedPlankIndex = -1;
+
+                    view.performHapticFeedback(
+                            HapticFeedbackConstants.KEYBOARD_TAP,
+                            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+                    );
 
                     SyllableTask task = tasks.get(currentTaskIndex);
                     soundManager.playLoop(task.getSoundConsonantLoopRes());
+                    mascotListen(4000L);
 
                     view.animate().scaleX(1.08f).scaleY(1.08f).setDuration(110).start();
                     tvSoundBubble.animate().alpha(1f).setDuration(140).start();
@@ -434,32 +459,71 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
                     float maxAllowedX = targetIslandView.getX() - view.getWidth() * 0.25f;
                     float clampedX = Math.max(startCarX, Math.min(carDownX + dx, maxAllowedX));
-                    view.setX(clampedX);
 
                     int branch = 0;
+                    float baseCarY = startCarY;
                     if (currentBridgeMode == 2) {
                         float minAllowedY = bridgeRiverView.getUpperIslandCenterY() - view.getHeight() * 0.78f;
                         float maxAllowedY = bridgeRiverView.getLowerIslandCenterY() - view.getHeight() * 0.22f;
-                        float clampedY = Math.max(minAllowedY, Math.min(carDownY + dy, maxAllowedY));
-                        view.setY(clampedY);
+                        baseCarY = Math.max(minAllowedY, Math.min(carDownY + dy, maxAllowedY));
                         if (clampedX - startCarX > dpToPx(24)) {
-                            branch = (clampedY < startCarY - dpToPx(10)) ? -1
-                                    : (clampedY > startCarY + dpToPx(10) ? 1 : 0);
+                            branch = (baseCarY < startCarY - dpToPx(10)) ? -1
+                                    : (baseCarY > startCarY + dpToPx(10) ? 1 : 0);
                         }
                     }
 
-                    // Крутимо колеса пропорційно пройденому шляху та підсвічуємо дощечки мосту!
+                    // 1. Крутимо колеса та оновлюємо прогрес дощечок мосту
                     float distMoved = clampedX - startCarX;
                     float wheelDeg = distMoved * 1.35f;
                     ivWheelRear.setRotation(wheelDeg);
                     ivWheelFront.setRotation(wheelDeg);
 
-                    float rockAngle = (float) Math.sin(distMoved * 0.07f) * 2.4f;
-                    ivPuppyCarSprite.setRotation(rockAngle);
-
                     float dockSpan = Math.max(1f, (targetIslandView.getX() - view.getWidth() * 0.65f) - startCarX);
                     float progress = Math.max(0f, Math.min(1f, distMoved / dockSpan));
                     bridgeRiverView.setBridgeState(progress, branch, false);
+
+                    // 2. Пружний стукіт дерева (clack-clack) при переїзді кожної нової дощечки!
+                    int plankIdx = bridgeRiverView.getActivePlankIndex();
+                    float plankDipY = (plankIdx >= 0) ? (float) Math.abs(Math.sin(distMoved * 0.09f)) * dpToPx(3) : 0f;
+                    view.setX(clampedX);
+                    view.setY(baseCarY + plankDipY);
+
+                    if (plankIdx >= 0 && plankIdx != lastCrossedPlankIndex) {
+                        lastCrossedPlankIndex = plankIdx;
+                        view.performHapticFeedback(
+                                HapticFeedbackConstants.KEYBOARD_TAP,
+                                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+                        );
+                        soundManager.playEffectPitched(R.raw.snd_pop, 0.74f + plankIdx * 0.07f, 0.42f);
+                    }
+
+                    float rockAngle = (float) Math.sin(distMoved * 0.08f) * 2.6f;
+                    ivPuppyCarSprite.setRotation(rockAngle);
+
+                    // 3. Хмаринки диму у формі ноток і сердечок із вихлопної труби!
+                    if (Math.abs(clampedX - lastPuffCarX) >= dpToPx(24)) {
+                        lastPuffCarX = clampedX;
+                        exhaustCounter++;
+                        bridgeRiverView.spawnExhaustPuff(
+                                clampedX + dpToPx(8),
+                                view.getY() + view.getHeight() * 0.68f,
+                                (exhaustCounter % 3 == 0)
+                        );
+                    }
+
+                    // 4. Світловий промінь «Acoustic Fusion Beam» при наближенні до потрібної голосної!
+                    int winningBranch = (currentBridgeMode == 2) ? (targetIsOnUpperIsland ? -1 : 1) : 0;
+                    boolean alignedForFusion = (currentBridgeMode == 1) || (branch == winningBranch);
+                    if (alignedForFusion && progress >= 0.38f) {
+                        float intensity = (progress - 0.38f) / 0.62f;
+                        float beamSx = clampedX + view.getWidth() * 0.92f;
+                        float beamSy = view.getY() + view.getHeight() * 0.54f;
+                        float beamEx = targetIslandView.getX() + targetIslandView.getWidth() * 0.35f;
+                        float beamEy = targetIslandView.getY() + targetIslandView.getHeight() * 0.50f;
+                        bridgeRiverView.setFusionBeam(true, beamSx, beamSy, beamEx, beamEy, intensity);
+                    } else {
+                        bridgeRiverView.setFusionBeam(false, 0f, 0f, 0f, 0f, 0f);
+                    }
 
                     if (checkIslandCollision(view, targetIslandView)) {
                         onSyllableMerged();
@@ -495,9 +559,11 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         soundManager.stopLoop();
         ivPuppyCarSprite.setRotation(0f);
         tvSoundBubble.animate().alpha(0f).setDuration(140).start();
+        mascotIdle();
 
         if (!isMerged) {
             bridgeRiverView.setBridgeState(0f, 0, false);
+            bridgeRiverView.setFusionBeam(false, 0f, 0f, 0f, 0f, 0f);
             carView.animate()
                     .x(startCarX)
                     .y(startCarY)
@@ -518,6 +584,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         soundManager.stopLoop();
         ivPuppyCarSprite.setRotation(0f);
         tvSoundBubble.animate().alpha(0f).setDuration(120).start();
+        mascotEncourage();
 
         ObjectAnimator shake = ObjectAnimator.ofFloat(secondIslandView, "translationX", 0f, dpToPx(8));
         shake.setDuration(280);
@@ -525,6 +592,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         shake.start();
 
         bridgeRiverView.setBridgeState(0f, 0, false);
+        bridgeRiverView.setFusionBeam(false, 0f, 0f, 0f, 0f, 0f);
         carView.animate()
                 .x(startCarX)
                 .y(startCarY)
@@ -534,7 +602,6 @@ public class SyllableBridgeActivity extends BaseChildActivity {
                 .setInterpolator(new OvershootInterpolator(1.1f))
                 .start();
 
-        // Озвучуємо, який склад/звук вийшов помилково, робимо паузу 450мс і нагадуємо потрібний склад!
         SyllableTask task = tasks.get(currentTaskIndex);
         soundManager.playSequence(
                 SoundManager.step(task.getDistractorAudioRes(), 450L),
@@ -567,10 +634,20 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         SyllableTask task = tasks.get(currentTaskIndex);
         int winningBranch = (currentBridgeMode == 2) ? (targetIsOnUpperIsland ? -1 : 1) : 0;
         bridgeRiverView.setBridgeState(1f, winningBranch, true);
+        bridgeRiverView.triggerFrogJump(true);
+        bridgeRiverView.triggerFrogJump(false);
 
-        // Паркуємо пікап прямо біля острівця, залишаючи всю сцену відкритою!
         float dockedX = targetIslandView.getX() - carView.getWidth() * 0.82f;
         float dockedY = targetIslandView.getY() + targetIslandView.getHeight() * 0.5f - carView.getHeight() * 0.56f;
+        bridgeRiverView.setFusionBeam(
+                true,
+                dockedX + carView.getWidth() * 0.92f,
+                dockedY + carView.getHeight() * 0.54f,
+                targetIslandView.getX() + targetIslandView.getWidth() * 0.45f,
+                targetIslandView.getY() + targetIslandView.getHeight() * 0.50f,
+                1.0f
+        );
+
         carView.animate()
                 .x(dockedX)
                 .y(dockedY)
@@ -579,19 +656,14 @@ public class SyllableBridgeActivity extends BaseChildActivity {
                 .setDuration(180)
                 .start();
 
-        targetIslandView.animate()
-                .scaleX(1.16f).scaleY(1.16f)
-                .setDuration(180)
-                .setInterpolator(new OvershootInterpolator())
-                .withEndAction(() -> targetIslandView.animate().scaleX(1.04f).scaleY(1.04f).setDuration(150).start())
-                .start();
+        JuicyTouchHelper.bounceJoyfully(targetIslandView);
 
-        // Салют над островом
         lottieBurst.setX(targetIslandView.getX() + targetIslandView.getWidth() * 0.5f - dpToPx(110));
         lottieBurst.setY(targetIslandView.getY() + targetIslandView.getHeight() * 0.5f - dpToPx(110));
         lottieBurst.setVisibility(View.VISIBLE);
         lottieBurst.playAnimation();
 
+        mascotCelebrate();
         ivPuppyHelper.animate()
                 .translationY(-dpToPx(18))
                 .setDuration(160)
@@ -601,24 +673,17 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         progressManager.recordAttemptResult(task.getResultSyllable(), !hadWrongIslandTry);
         int newStars = progressManager.addStar();
         tvStars.setText(String.valueOf(newStars));
-        confettiView.burst();
+        confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
 
         showInWorldMergeShowcase(task);
 
         boolean milestone = progressManager.isBubblePartyMilestone(newStars);
 
-        // Послідовно озвучуємо з природними паузами:
-        // 1) Склад ("МА!") -> пауза 360мс -> 2) Слово-приклад ("МАК!") -> пауза 340мс ->
-        // 3) Мелодія успіху -> пауза 350мс -> 4) Жива похвала!
         List<SoundManager.AudioStep> winSteps = Arrays.asList(
                 SoundManager.pauseStep(120L, null),
                 SoundManager.step(task.getSoundResultRes(), 360L),
                 SoundManager.stepWithAction(task.getExampleWordAudioRes(), 340L, () ->
-                        ivMergedWordPic.animate()
-                                .scaleX(1.18f).scaleY(1.18f)
-                                .setDuration(160)
-                                .withEndAction(() -> ivMergedWordPic.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
-                                .start()
+                        JuicyTouchHelper.bounceJoyfully(ivMergedWordPic)
                 ),
                 SoundManager.step(R.raw.snd_success, 350L),
                 SoundManager.step(soundManager.pickRandomPraiseResId(), 600L)
@@ -670,7 +735,6 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         handler.removeCallbacksAndMessages(null);
         if (cloudLeftAnim != null) cloudLeftAnim.cancel();
         if (cloudRightAnim != null) cloudRightAnim.cancel();
-        if (mascotAnim != null) mascotAnim.cancel();
         super.onDestroy();
     }
 }

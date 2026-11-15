@@ -188,7 +188,17 @@ public class SoundManager {
      * Короткий тактильний звук кліку/лускання, який не перериває активну голосову чергу.
      */
     public void playEffect(int rawResId) {
+        playEffectPitched(rawResId, 1.0f, 0.85f);
+    }
+
+    /**
+     * Відтворює тактильний звуковий ефект із заданою висотою тону (rate 0.5..2.0) та гучністю,
+     * не перериваючи голосову доріжку чи цикл приголосного звука.
+     */
+    public void playEffectPitched(int rawResId, float rate, float volume) {
         if (rawResId == 0) return;
+        float safeRate = Math.max(0.5f, Math.min(2.0f, rate));
+        float safeVol = Math.max(0.05f, Math.min(1.0f, volume));
         Integer soundId = resToSoundId.get(rawResId);
         if (soundId == null) {
             int newId = soundPool.load(appContext, rawResId, 1);
@@ -196,7 +206,7 @@ public class SoundManager {
             resToDurationMs.put(rawResId, readWavDurationMs(rawResId));
             pendingPlayMode.put(newId, 0);
         } else if (loadedSoundIds.contains(soundId)) {
-            soundPool.play(soundId, 0.85f, 0.85f, 1, 0, 1.0f);
+            soundPool.play(soundId, safeVol, safeVol, 1, 0, safeRate);
         } else {
             pendingPlayMode.put(soundId, 0);
         }

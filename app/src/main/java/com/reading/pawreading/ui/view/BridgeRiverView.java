@@ -1,24 +1,37 @@
 package com.reading.pawreading.ui.view;
 
 import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.SystemClock;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
 /**
- * Казкова жива сцена для Першої гри «Місток складів» (v2.5):
- * - Сонячне небо, жива блакитна річка з анімованими хвильками та лататтям
- * - Зелений берег старту зліва та піщано-зелений острів скарбів справа (1 або 2 острови у режимі розвилки)
- * - Дерев'яний місток із дощечками, які послідовно засвічуються кольорами веселки під час руху пікапа!
+ * Казкова жива сцена для Першої гри «Місток складів» (v3.0):
+ * - Інтерактивна річка з лататтям, зеленими жабками, що стрибають у воду з бризками, та жовтими качечками
+ * - Дерев'яний місток із пружним прогином кожної дощечки під колесами пікапа Тосі
+ * - Хмаринки диму з вихлопної труби у формі музичних ноток і сердечок
+ * - Світловий промінь злиття звуків «Acoustic Fusion Beam» між приголосною машинки та голосною острова
  */
 public class BridgeRiverView extends View {
+
+    public interface OnRiverCritterTapListener {
+        void onCritterTapped(float x, float y, boolean isDuck);
+    }
 
     private static final int[] PLANK_RAINBOW = {
             0xFFFBBF24, // Sunny Gold
@@ -29,6 +42,21 @@ public class BridgeRiverView extends View {
             0xFF34D399, // Emerald Mint
             0xFFFACC15  // Bright Yellow
     };
+
+    private static class ExhaustPuff {
+        float x, y;
+        float vx, vy;
+        float size;
+        float alpha;
+        boolean isHeart;
+    }
+
+    private static class WaterRipple {
+        float x, y;
+        float radius;
+        float maxRadius;
+        float alpha;
+    }
 
     private final Paint skyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sunPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -48,17 +76,41 @@ public class BridgeRiverView extends View {
     private final Paint lotusPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint palmTrunkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint palmLeafPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint critterPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint beamPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final RectF tempRect = new RectF();
     private final Path tempPath = new Path();
 
+    private final List<ExhaustPuff> exhaustPuffs = new ArrayList<>();
+    private final List<WaterRipple> ripples = new ArrayList<>();
+
     private ValueAnimator waterAnimator;
     private float animPhase = 0f;
+    private long lastFrameMs = 0L;
 
     private boolean forkMode = false;
     private float dragProgress = 0f; // 0..1
     private int activeBranch = 0;    // 0 = straight/both, -1 = upper, +1 = lower
     private boolean mergedCelebration = false;
+
+    // Координати для променя злиття Acoustic Fusion Beam
+    private boolean fusionBeamVisible = false;
+    private float beamStartX = 0f, beamStartY = 0f;
+    private float beamEndX = 0f, beamEndY = 0f;
+    private float beamIntensity = 0f;
+
+    // Стан анімації жабок та качечок
+    private float frog1JumpProgress = -1f;
+    private float frog2JumpProgress = -1f;
+    private float duck1Bounce = 0f;
+    private float duck2Bounce = 0f;
+    private float cachedFrog1X, cachedFrog1Y;
+    private float cachedFrog2X, cachedFrog2Y;
+    private float cachedDuck1X, cachedDuck1Y;
+    private float cachedDuck2X, cachedDuck2Y;
+
+    private OnRiverCritterTapListener critterTapListener;
 
     public BridgeRiverView(Context context) {
         super(context);
@@ -116,6 +168,13 @@ public class BridgeRiverView extends View {
         palmTrunkPaint.setStrokeWidth(5.5f * d);
 
         palmLeafPaint.setColor(0xFF16A34A);
+
+        beamPaint.setStyle(Paint.Style.STROKE);
+        beamPaint.setStrokeCap(Paint.Cap.ROUND);
+    }
+
+    public void setOnRiverCritterTapListener(OnRiverCritterTapListener listener) {
+        this.critterTapListener = listener;
     }
 
     public void setForkMode(boolean fork) {
@@ -124,10 +183,116 @@ public class BridgeRiverView extends View {
     }
 
     public void setBridgeState(float progress, int branch, boolean merged) {
+        float prev = this.dragProgress;
         this.dragProgress = Math.max(0f, Math.min(1f, progress));
         this.activeBranch = branch;
         this.mergedCelebration = merged;
+
+        // Коли пікап проїжджає місток — жабки радісно підстрибують на лататті!
+        if (prev < 0.26f && this.dragProgress >= 0.26f && frog1JumpProgress < 0f) {
+            triggerFrogJump(true);
+        }
+        if (prev < 0.66f && this.dragProgress >= 0.66f && frog2JumpProgress < 0f) {
+            triggerFrogJump(false);
+        }
         invalidate();
+    }
+
+    public void setFusionBeam(boolean visible, float startX, float startY, float endX, float endY, float intensity) {
+        this.fusionBeamVisible = visible;
+        this.beamStartX = startX;
+        this.beamStartY = startY;
+        this.beamEndX = endX;
+        this.beamEndY = endY;
+        this.beamIntensity = Math.max(0f, Math.min(1f, intensity));
+        invalidate();
+    }
+
+    public void spawnExhaustPuff(float x, float y, boolean isHeart) {
+        if (exhaustPuffs.size() > 26) {
+            exhaustPuffs.remove(0);
+        }
+        float d = getResources().getDisplayMetrics().density;
+        ExhaustPuff p = new ExhaustPuff();
+        p.x = x;
+        p.y = y;
+        p.vx = (-26f - (float) Math.random() * 24f) * d;
+        p.vy = (-34f - (float) Math.random() * 26f) * d;
+        p.size = (8.5f + (float) Math.random() * 4.5f) * d;
+        p.alpha = 0.92f;
+        p.isHeart = isHeart;
+        exhaustPuffs.add(p);
+    }
+
+    public void triggerFrogJump(boolean firstFrog) {
+        float d = getResources().getDisplayMetrics().density;
+        if (firstFrog) {
+            frog1JumpProgress = 0f;
+            spawnWaterRipple(cachedFrog1X, cachedFrog1Y, 34f * d);
+        } else {
+            frog2JumpProgress = 0f;
+            spawnWaterRipple(cachedFrog2X, cachedFrog2Y, 34f * d);
+        }
+    }
+
+    public void spawnWaterRipple(float x, float y, float maxRadius) {
+        if (x <= 0f && y <= 0f) return;
+        if (ripples.size() > 14) {
+            ripples.remove(0);
+        }
+        WaterRipple r = new WaterRipple();
+        r.x = x;
+        r.y = y;
+        r.radius = maxRadius * 0.18f;
+        r.maxRadius = maxRadius;
+        r.alpha = 0.85f;
+        ripples.add(r);
+    }
+
+    public int getActivePlankIndex() {
+        if (dragProgress <= 0.04f) return -1;
+        int planks = forkMode ? 6 : 7;
+        return Math.min(planks - 1, (int) (dragProgress * planks));
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            float tx = event.getX();
+            float ty = event.getY();
+            float hitR = 42f * getResources().getDisplayMetrics().density;
+
+            if (dist(tx, ty, cachedDuck1X, cachedDuck1Y) < hitR) {
+                duck1Bounce = 1f;
+                spawnWaterRipple(cachedDuck1X, cachedDuck1Y + hitR * 0.2f, hitR * 0.9f);
+                if (critterTapListener != null) critterTapListener.onCritterTapped(tx, ty, true);
+                return true;
+            }
+            if (dist(tx, ty, cachedDuck2X, cachedDuck2Y) < hitR) {
+                duck2Bounce = 1f;
+                spawnWaterRipple(cachedDuck2X, cachedDuck2Y + hitR * 0.2f, hitR * 0.9f);
+                if (critterTapListener != null) critterTapListener.onCritterTapped(tx, ty, true);
+                return true;
+            }
+            if (dist(tx, ty, cachedFrog1X, cachedFrog1Y) < hitR) {
+                triggerFrogJump(true);
+                if (critterTapListener != null) critterTapListener.onCritterTapped(tx, ty, false);
+                return true;
+            }
+            if (dist(tx, ty, cachedFrog2X, cachedFrog2Y) < hitR) {
+                triggerFrogJump(false);
+                if (critterTapListener != null) critterTapListener.onCritterTapped(tx, ty, false);
+                return true;
+            }
+        }
+        return super.onTouchEvent(event);
+    }
+
+    private float dist(float x1, float y1, float x2, float y2) {
+        float dx = x1 - x2;
+        float dy = y1 - y2;
+        return (float) Math.sqrt(dx * dx + dy * dy);
     }
 
     public float getStartShoreCenterY() {
@@ -198,15 +363,68 @@ public class BridgeRiverView extends View {
         if (waterAnimator != null) {
             waterAnimator.cancel();
         }
+        lastFrameMs = SystemClock.elapsedRealtime();
         waterAnimator = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2.0));
         waterAnimator.setDuration(3600L);
         waterAnimator.setRepeatCount(ValueAnimator.INFINITE);
         waterAnimator.setInterpolator(new LinearInterpolator());
         waterAnimator.addUpdateListener(a -> {
+            long now = SystemClock.elapsedRealtime();
+            float dt = Math.min(0.05f, (now - lastFrameMs) / 1000f);
+            lastFrameMs = now;
             animPhase = (float) a.getAnimatedValue();
+            stepParticlesAndFauna(dt);
             invalidate();
         });
         waterAnimator.start();
+    }
+
+    private void stepParticlesAndFauna(float dt) {
+        float d = getResources().getDisplayMetrics().density;
+
+        if (frog1JumpProgress >= 0f) {
+            frog1JumpProgress += dt * 1.9f;
+            if (frog1JumpProgress >= 1f) {
+                frog1JumpProgress = -1f;
+                spawnWaterRipple(cachedFrog1X, cachedFrog1Y, 26f * d);
+            }
+        }
+        if (frog2JumpProgress >= 0f) {
+            frog2JumpProgress += dt * 1.9f;
+            if (frog2JumpProgress >= 1f) {
+                frog2JumpProgress = -1f;
+                spawnWaterRipple(cachedFrog2X, cachedFrog2Y, 26f * d);
+            }
+        }
+
+        if (duck1Bounce > 0f) {
+            duck1Bounce = Math.max(0f, duck1Bounce - dt * 2.4f);
+        }
+        if (duck2Bounce > 0f) {
+            duck2Bounce = Math.max(0f, duck2Bounce - dt * 2.4f);
+        }
+
+        Iterator<WaterRipple> rit = ripples.iterator();
+        while (rit.hasNext()) {
+            WaterRipple r = rit.next();
+            r.radius += 42f * d * dt;
+            r.alpha -= 1.15f * dt;
+            if (r.alpha <= 0f || r.radius >= r.maxRadius) {
+                rit.remove();
+            }
+        }
+
+        Iterator<ExhaustPuff> pit = exhaustPuffs.iterator();
+        while (pit.hasNext()) {
+            ExhaustPuff p = pit.next();
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.size += 5f * d * dt;
+            p.alpha -= 1.05f * dt;
+            if (p.alpha <= 0f) {
+                pit.remove();
+            }
+        }
     }
 
     @Override
@@ -240,18 +458,35 @@ public class BridgeRiverView extends View {
         // 3. Блакитна річка по центру зі спіненими берегами
         float riverLeft = w * 0.24f;
         float riverRight = w * 0.74f;
+        float riverSpan = riverRight - riverLeft;
         tempRect.set(riverLeft, h * 0.28f, riverRight, h);
         canvas.drawRect(tempRect, riverPaint);
         canvas.drawLine(riverLeft + 3f * d, h * 0.28f, riverLeft + 3f * d, h, foamPaint);
         canvas.drawLine(riverRight - 3f * d, h * 0.28f, riverRight - 3f * d, h, foamPaint);
 
-        // Хвильки на воді
+        // Хвильки та водяні кола-бризки на воді
         drawRiverWaves(canvas, riverLeft, riverRight, h, d);
+        drawWaterRipples(canvas, d);
 
-        // Латаття з квіточками
+        // Латаття з квіточками та зеленими жабками!
         float sway = (float) Math.sin(animPhase) * 5f * d;
-        drawLilyPad(canvas, riverLeft + (riverRight - riverLeft) * 0.28f + sway, h * 0.35f, d);
-        drawLilyPad(canvas, riverLeft + (riverRight - riverLeft) * 0.68f - sway, h * 0.84f, d);
+        cachedFrog1X = riverLeft + riverSpan * 0.27f + sway;
+        cachedFrog1Y = h * 0.36f;
+        drawLilyPadWithFrog(canvas, cachedFrog1X, cachedFrog1Y, d, frog1JumpProgress);
+
+        cachedFrog2X = riverLeft + riverSpan * 0.70f - sway;
+        cachedFrog2Y = h * 0.85f;
+        drawLilyPadWithFrog(canvas, cachedFrog2X, cachedFrog2Y, d, frog2JumpProgress);
+
+        // Жовті качечки з V-подібним слідом на воді!
+        float duckCycle = animPhase / (float) (Math.PI * 2.0);
+        cachedDuck1X = riverLeft + riverSpan * (0.48f + 0.14f * (float) Math.sin(animPhase));
+        cachedDuck1Y = h * (0.31f + 0.11f * (float) Math.cos(animPhase)) - duck1Bounce * 10f * d;
+        drawDuckling(canvas, cachedDuck1X, cachedDuck1Y, d, Math.cos(animPhase) >= 0, duck1Bounce);
+
+        cachedDuck2X = riverLeft + riverSpan * (0.42f + 0.16f * (float) Math.cos(duckCycle * Math.PI * 2.0));
+        cachedDuck2Y = h * (0.76f + 0.06f * (float) Math.sin(animPhase * 1.5f)) - duck2Bounce * 10f * d;
+        drawDuckling(canvas, cachedDuck2X, cachedDuck2Y, d, true, duck2Bounce);
 
         // 4. Лівий берег старту (піщана облямівка + зелений пагорб)
         float startY = getStartShoreCenterY();
@@ -260,7 +495,7 @@ public class BridgeRiverView extends View {
         tempRect.inset(8f * d, 8f * d);
         canvas.drawRoundRect(tempRect, 62f * d, 62f * d, grassPaint);
 
-        // 5. Правий острів (або 2 острови у режимі розвилки!)
+        // 5. Правий острів (або 2 острови у режимі розвилки!) + пружний місток
         if (!forkMode) {
             float islandY = getSingleIslandCenterY();
             drawIsland(canvas, w * 0.69f, islandY - 112f * d, w * 1.18f, islandY + 132f * d, d, true);
@@ -280,6 +515,178 @@ public class BridgeRiverView extends View {
                     d
             );
         }
+
+        // 6. Райдужний промінь «Acoustic Fusion Beam» (злиття приголосної та голосної!)
+        if (fusionBeamVisible && beamIntensity > 0.02f) {
+            drawAcousticFusionBeam(canvas, d);
+        }
+
+        // 7. Музичні нотки та сердечки з вихлопної труби пікапа
+        drawExhaustPuffs(canvas, d);
+    }
+
+    private void drawWaterRipples(Canvas canvas, float d) {
+        wavePaint.setStrokeWidth(2.4f * d);
+        for (WaterRipple r : ripples) {
+            wavePaint.setColor(Color.WHITE);
+            wavePaint.setAlpha((int) (Math.max(0f, r.alpha) * 210f));
+            canvas.drawCircle(r.x, r.y, r.radius, wavePaint);
+        }
+        wavePaint.setColor(0xAAFFFFFF);
+        wavePaint.setStrokeWidth(3.2f * d);
+    }
+
+    private void drawLilyPadWithFrog(Canvas canvas, float cx, float cy, float d, float jumpProgress) {
+        // Зелений листок латаття з вирізом та рожевим лотосом
+        tempRect.set(cx - 18f * d, cy - 13f * d, cx + 18f * d, cy + 13f * d);
+        canvas.drawArc(tempRect, 25f, 325f, true, lilyPaint);
+        canvas.drawCircle(cx - 10f * d, cy - 4f * d, 5.2f * d, lotusPaint);
+
+        // Кумедна зелена жабка на лататті (підстрибує параболою!)
+        float jumpArcY = 0f;
+        float stretchY = 1f;
+        if (jumpProgress >= 0f && jumpProgress <= 1f) {
+            jumpArcY = -4f * jumpProgress * (1f - jumpProgress) * 34f * d;
+            stretchY = 1.18f;
+        } else {
+            // Легке дихання горлечка жабки
+            stretchY = 1f + 0.05f * (float) Math.sin(animPhase * 3f);
+        }
+
+        canvas.save();
+        canvas.translate(cx + 3f * d, cy - 3f * d + jumpArcY);
+        canvas.scale(1f, stretchY);
+
+        critterPaint.setStyle(Paint.Style.FILL);
+        critterPaint.setColor(0xFF16A34A);
+        tempRect.set(-8.5f * d, -6.5f * d, 8.5f * d, 5.5f * d);
+        canvas.drawOval(tempRect, critterPaint);
+
+        // Світлий животик
+        critterPaint.setColor(0xFFBBF7D0);
+        tempRect.set(-5.5f * d, -2f * d, 5.5f * d, 4.8f * d);
+        canvas.drawOval(tempRect, critterPaint);
+
+        // Оченята на маківці
+        critterPaint.setColor(0xFF16A34A);
+        canvas.drawCircle(-4.5f * d, -7f * d, 3.4f * d, critterPaint);
+        canvas.drawCircle(4.5f * d, -7f * d, 3.4f * d, critterPaint);
+        critterPaint.setColor(Color.WHITE);
+        canvas.drawCircle(-4.5f * d, -7.2f * d, 2.1f * d, critterPaint);
+        canvas.drawCircle(4.5f * d, -7.2f * d, 2.1f * d, critterPaint);
+        critterPaint.setColor(0xFF1E293B);
+        canvas.drawCircle(-4.5f * d, -7.2f * d, 1.1f * d, critterPaint);
+        canvas.drawCircle(4.5f * d, -7.2f * d, 1.1f * d, critterPaint);
+
+        canvas.restore();
+    }
+
+    private void drawDuckling(Canvas canvas, float cx, float cy, float d, boolean facingRight, float bounce) {
+        float dir = facingRight ? 1f : -1f;
+
+        // V-подібний водяний слід позаду качечки
+        wavePaint.setStrokeWidth(2.0f * d);
+        canvas.drawLine(cx - dir * 8f * d, cy + 4f * d, cx - dir * 20f * d, cy + 1f * d, wavePaint);
+        canvas.drawLine(cx - dir * 8f * d, cy + 4f * d, cx - dir * 19f * d, cy + 9f * d, wavePaint);
+        wavePaint.setStrokeWidth(3.2f * d);
+
+        canvas.save();
+        canvas.translate(cx, cy);
+        if (!facingRight) {
+            canvas.scale(-1f, 1f);
+        }
+        if (bounce > 0f) {
+            canvas.rotate((float) Math.sin(bounce * 18f) * 14f);
+        }
+
+        // Пухкеньке жовте тільце та голівка качечки
+        critterPaint.setStyle(Paint.Style.FILL);
+        critterPaint.setColor(0xFFFACC15);
+        tempRect.set(-11f * d, -3f * d, 9f * d, 8f * d);
+        canvas.drawOval(tempRect, critterPaint);
+        canvas.drawCircle(6f * d, -5.5f * d, 6.2f * d, critterPaint);
+
+        // Крильце
+        critterPaint.setColor(0xFFEAB308);
+        tempRect.set(-6f * d, -1f * d, 4f * d, 5f * d);
+        canvas.drawOval(tempRect, critterPaint);
+
+        // Помаранчевий дзьобик та очко
+        critterPaint.setColor(0xFFF97316);
+        tempRect.set(10.5f * d, -6.8f * d, 16.5f * d, -3.2f * d);
+        canvas.drawOval(tempRect, critterPaint);
+
+        critterPaint.setColor(0xFF1E293B);
+        canvas.drawCircle(7.8f * d, -6.8f * d, 1.4f * d, critterPaint);
+
+        canvas.restore();
+    }
+
+    private void drawAcousticFusionBeam(Canvas canvas, float d) {
+        float midX = (beamStartX + beamEndX) * 0.5f;
+        float arcWave = (float) Math.sin(animPhase * 4f) * 10f * d;
+        float midY = (beamStartY + beamEndY) * 0.5f - 14f * d + arcWave;
+
+        int[] rainbowBands = {0x9938BDF8, 0xBBFACC15, 0xCCF43F5E};
+        float[] widths = {18f * d, 11f * d, 5.5f * d};
+
+        for (int i = 0; i < rainbowBands.length; i++) {
+            tempPath.reset();
+            tempPath.moveTo(beamStartX, beamStartY);
+            tempPath.quadTo(midX, midY + (i - 1) * 3.5f * d, beamEndX, beamEndY);
+            beamPaint.setColor(rainbowBands[i]);
+            beamPaint.setAlpha((int) (beamIntensity * 220f));
+            beamPaint.setStrokeWidth(widths[i] * (0.65f + 0.35f * beamIntensity));
+            canvas.drawPath(tempPath, beamPaint);
+        }
+
+        // Світлові магнітні іскорки, що біжать променем від приголосної до голосної!
+        critterPaint.setStyle(Paint.Style.FILL);
+        for (int s = 0; s < 4; s++) {
+            float u = ((animPhase * 1.4f / (float) (Math.PI * 2.0)) + s * 0.25f) % 1.0f;
+            float inv = 1f - u;
+            float sx = inv * inv * beamStartX + 2f * inv * u * midX + u * u * beamEndX;
+            float sy = inv * inv * beamStartY + 2f * inv * u * midY + u * u * beamEndY;
+            critterPaint.setColor(s % 2 == 0 ? 0xFFFFFBEB : 0xFFFDE047);
+            critterPaint.setAlpha((int) (beamIntensity * 255f));
+            canvas.drawCircle(sx, sy, (3.5f + beamIntensity * 2.5f) * d, critterPaint);
+        }
+        critterPaint.setAlpha(255);
+    }
+
+    private void drawExhaustPuffs(Canvas canvas, float d) {
+        for (ExhaustPuff p : exhaustPuffs) {
+            int alphaInt = Math.min(255, Math.max(0, (int) (p.alpha * 255f)));
+            if (p.isHeart) {
+                critterPaint.setStyle(Paint.Style.FILL);
+                critterPaint.setColor(0xFFFB7185);
+                critterPaint.setAlpha(alphaInt);
+                float r = p.size * 0.55f;
+                tempPath.reset();
+                tempPath.moveTo(p.x, p.y + r);
+                tempPath.cubicTo(p.x - r * 1.6f, p.y - r * 0.2f, p.x - r * 0.8f, p.y - r * 1.5f, p.x, p.y - r * 0.5f);
+                tempPath.cubicTo(p.x + r * 0.8f, p.y - r * 1.5f, p.x + r * 1.6f, p.y - r * 0.2f, p.x, p.y + r);
+                tempPath.close();
+                canvas.drawPath(tempPath, critterPaint);
+            } else {
+                // Хмаринка-нотка ♪
+                critterPaint.setStyle(Paint.Style.FILL);
+                critterPaint.setColor(0xEEFFFFFF);
+                critterPaint.setAlpha((int) (alphaInt * 0.7f));
+                canvas.drawCircle(p.x, p.y, p.size * 0.75f, critterPaint);
+
+                critterPaint.setColor(0xFF0284C7);
+                critterPaint.setAlpha(alphaInt);
+                canvas.drawCircle(p.x - 1.5f * d, p.y + 2f * d, 3.0f * d, critterPaint);
+                beamPaint.setColor(0xFF0284C7);
+                beamPaint.setAlpha(alphaInt);
+                beamPaint.setStrokeWidth(2.0f * d);
+                canvas.drawLine(p.x + 1.2f * d, p.y + 2f * d, p.x + 1.2f * d, p.y - 5.5f * d, beamPaint);
+                canvas.drawLine(p.x + 1.2f * d, p.y - 5.5f * d, p.x + 5.2f * d, p.y - 3.5f * d, beamPaint);
+            }
+        }
+        critterPaint.setAlpha(255);
+        beamPaint.setAlpha(255);
     }
 
     private void drawRiverWaves(Canvas canvas, float left, float right, int h, float d) {
@@ -297,11 +704,6 @@ public class BridgeRiverView extends View {
             tempPath.quadTo(cx + 11f * d, baseY + 6f * d, cx + 22f * d, baseY);
             canvas.drawPath(tempPath, wavePaint);
         }
-    }
-
-    private void drawLilyPad(Canvas canvas, float cx, float cy, float d) {
-        canvas.drawCircle(cx, cy, 15f * d, lilyPaint);
-        canvas.drawCircle(cx + 2f * d, cy - 3f * d, 5.5f * d, lotusPaint);
     }
 
     private void drawIsland(
@@ -327,31 +729,40 @@ public class BridgeRiverView extends View {
     }
 
     private void drawStraightBridge(Canvas canvas, float startX, float endX, float deckY, float d) {
-        // Дерев'яні опори в річці
         float p1 = startX + (endX - startX) * 0.30f;
         float p2 = startX + (endX - startX) * 0.70f;
         canvas.drawRoundRect(p1 - 6f * d, deckY, p1 + 6f * d, deckY + 46f * d, 4f * d, 4f * d, woodPilingPaint);
         canvas.drawRoundRect(p2 - 6f * d, deckY, p2 + 6f * d, deckY + 46f * d, 4f * d, 4f * d, woodPilingPaint);
 
-        // Поручні мосту
         canvas.drawLine(startX - 8f * d, deckY - 12f * d, endX + 8f * d, deckY - 12f * d, woodRailPaint);
         canvas.drawLine(startX - 8f * d, deckY + 16f * d, endX + 8f * d, deckY + 16f * d, woodRailPaint);
 
-        // 7 інтерактивних музичних дощечок!
         int planks = 7;
         float span = endX - startX;
         float step = span / planks;
         float plankW = step * 0.78f;
+        int currentUnderWheels = getActivePlankIndex();
 
         for (int i = 0; i < planks; i++) {
             float threshold = (i + 0.35f) / planks;
             boolean lit = mergedCelebration || (dragProgress >= threshold);
-            float lift = lit ? -4f * d : 0f;
+            // Тактильний прогин дощечки під колесами (+6.5dp вниз), а пройдених — легкий підйом!
+            float verticalOffset = 0f;
+            if (!mergedCelebration && i == currentUnderWheels) {
+                verticalOffset = 6.5f * d;
+            } else if (lit) {
+                verticalOffset = -3.5f * d;
+            }
 
             float left = startX + i * step + (step - plankW) * 0.5f;
-            tempRect.set(left, deckY - 16f * d + lift, left + plankW, deckY + 20f * d + lift);
+            tempRect.set(
+                    left,
+                    deckY - 16f * d + verticalOffset,
+                    left + plankW,
+                    deckY + 20f * d + verticalOffset
+            );
 
-            if (lit) {
+            if (lit || i == currentUnderWheels) {
                 plankActivePaint.setColor(PLANK_RAINBOW[i % PLANK_RAINBOW.length]);
                 canvas.drawRoundRect(tempRect, 7f * d, 7f * d, plankActivePaint);
                 canvas.drawRoundRect(tempRect, 7f * d, 7f * d, plankStrokePaint);
@@ -364,7 +775,6 @@ public class BridgeRiverView extends View {
     private void drawForkedBridge(
             Canvas canvas, float startX, float endX, float startY, float upperY, float lowerY, float d
     ) {
-        // Лінії поручнів для верхньої та нижньої гілки мосту
         tempPath.reset();
         tempPath.moveTo(startX, startY);
         tempPath.quadTo((startX + endX) * 0.5f, startY, endX, upperY);
@@ -375,7 +785,6 @@ public class BridgeRiverView extends View {
         tempPath.quadTo((startX + endX) * 0.5f, startY, endX, lowerY);
         canvas.drawPath(tempPath, woodRailPaint);
 
-        // Дощечки верхньої гілки (-1) та нижньої гілки (+1)
         drawCurvedPlanks(canvas, startX, endX, startY, upperY, -1, d);
         drawCurvedPlanks(canvas, startX, endX, startY, lowerY, 1, d);
     }
@@ -385,10 +794,11 @@ public class BridgeRiverView extends View {
     ) {
         int planks = 6;
         float midX = (startX + endX) * 0.5f;
+        int currentUnderWheels = getActivePlankIndex();
+
         for (int i = 0; i < planks; i++) {
             float t = (i + 0.5f) / planks;
             float inv = 1f - t;
-            // Квадратична крива Безьє
             float cx = inv * inv * startX + 2f * inv * t * midX + t * t * endX;
             float cy = inv * inv * startY + 2f * inv * t * startY + t * t * targetY;
 
@@ -396,10 +806,15 @@ public class BridgeRiverView extends View {
                     ? (activeBranch == branchSign)
                     : (activeBranch == 0 && i == 0) || (activeBranch == branchSign);
             boolean lit = branchMatches && (mergedCelebration || dragProgress >= t * 0.9f);
-            float lift = lit ? -3.5f * d : 0f;
+            float verticalOffset = 0f;
+            if (!mergedCelebration && branchMatches && i == currentUnderWheels) {
+                verticalOffset = 5.5f * d;
+            } else if (lit) {
+                verticalOffset = -3.2f * d;
+            }
 
-            tempRect.set(cx - 11f * d, cy - 15f * d + lift, cx + 11f * d, cy + 15f * d + lift);
-            if (lit) {
+            tempRect.set(cx - 11f * d, cy - 15f * d + verticalOffset, cx + 11f * d, cy + 15f * d + verticalOffset);
+            if (lit || (branchMatches && i == currentUnderWheels)) {
                 plankActivePaint.setColor(PLANK_RAINBOW[i % PLANK_RAINBOW.length]);
                 canvas.drawRoundRect(tempRect, 6f * d, 6f * d, plankActivePaint);
                 canvas.drawRoundRect(tempRect, 6f * d, 6f * d, plankStrokePaint);
