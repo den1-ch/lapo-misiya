@@ -156,10 +156,17 @@
                     android:id="@+id/slotsContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="18dp"
                     android:clipChildren="false"
                     android:gravity="center"
                     android:orientation="horizontal" />
+
+                <!-- Ритмічні складові дуги Букваря (напр. МА-МА, РИ-БА, ПО-ЇЗД) -->
+                <com.reading.pawreading.ui.view.SyllableArcsView
+                    android:id="@+id/syllableArcsView"
+                    android:layout_width="match_parent"
+                    android:layout_height="22dp"
+                    android:layout_marginTop="3dp" />
             </LinearLayout>
 
         </FrameLayout>

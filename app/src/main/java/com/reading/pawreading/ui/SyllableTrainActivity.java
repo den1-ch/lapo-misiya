@@ -2,6 +2,7 @@ package com.reading.pawreading.ui;
 
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
@@ -12,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -29,17 +31,20 @@ import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.SyllableTrainTask;
+import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.BubblePartyOverlayView;
 import com.reading.pawreading.ui.view.ConfettiView;
+import com.reading.pawreading.ui.view.TrainLandscapeView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * Ідея 3: Міні-гра «Складовий потяг».
- * Вчить 4-річну дитину збирати двоскладові слова цілими складами-вагончиками:
- * [🚂 РИ] + [БА] -> «РИ... БА... РИБА!»
+ * Третя гра: «Складовий потяг» (v3.0 — Кінематографічна Залізниця із Тосею):
+ * - Рухомий український пейзаж TrainLandscapeView (вітряки, соняшники, копиці сіна)
+ * - Магнітне авто-зчеплення вагончиків (Magnetic Coupler) із золотими іскрами без потреби у точності до пікселя
+ * - Кольорові хмаринки пари за Букварем та живі реакції маскота Тосі
  */
 public class SyllableTrainActivity extends BaseChildActivity {
 
@@ -49,6 +54,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
             R.drawable.bg_tile_purple
     };
 
+    private TrainLandscapeView trainLandscapeView;
     private ImageView ivCharacter;
     private ImageView ivPuppyHelper;
     private ImageView ivSteamPuff1;
@@ -113,6 +119,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
     }
 
     private void bindViews() {
+        trainLandscapeView = findViewById(R.id.trainLandscapeView);
         ivCharacter = findViewById(R.id.ivCharacter);
         ivPuppyHelper = findViewById(R.id.ivPuppyHelper);
         ivSteamPuff1 = findViewById(R.id.ivSteamPuff1);
@@ -130,6 +137,9 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
         tvStars.setText(String.valueOf(progressManager.getStars()));
 
+        View characterStage = findViewById(R.id.characterStage);
+        JuicyTouchHelper.attachToAll(locomotiveCard, characterStage, btnNextTrain);
+
         ImageButton btnHome = findViewById(R.id.btnHome);
         btnHome.setOnClickListener(v -> {
             soundManager.playSound(R.raw.snd_pop);
@@ -141,35 +151,31 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
         View btnListen = findViewById(R.id.btnListen);
         btnListen.setOnClickListener(v -> {
-            v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(80)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
-                    .start();
+            mascotListen(1500L);
             soundManager.playSound(tasks.get(currentTaskIdx).getWordAudioResId());
         });
 
-        findViewById(R.id.characterStage).setOnClickListener(v ->
-                soundManager.playSound(tasks.get(currentTaskIdx).getWordAudioResId()));
+        characterStage.setOnClickListener(v -> {
+            mascotListen(1500L);
+            soundManager.playSound(tasks.get(currentTaskIdx).getWordAudioResId());
+        });
 
         locomotiveCard.setOnClickListener(v -> {
-            v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(100)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
-                    .start();
+            JuicyTouchHelper.bounceJoyfully(v);
+            mascotListen(1100L);
             soundManager.playSound(tasks.get(currentTaskIdx).getFirstSyllableAudioRes());
         });
 
         tvWagonSlot.setOnClickListener(v -> {
             if (isCoupled) {
-                v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(100)
-                        .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
-                        .start();
+                JuicyTouchHelper.bounceJoyfully(v);
+                mascotListen(1100L);
                 soundManager.playSound(tasks.get(currentTaskIdx).getSecondSyllableAudioRes());
             }
         });
 
         ivPuppyHelper.setOnClickListener(v -> {
-            v.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(150).start())
-                    .start();
+            JuicyTouchHelper.bounceJoyfully(v);
             showWagonSmartHint();
         });
 
@@ -214,6 +220,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
         tvLocomotiveSyllable.setText(task.getFirstSyllable());
 
         tvWagonSlot.setText("?");
+        tvWagonSlot.setScaleX(1f);
+        tvWagonSlot.setScaleY(1f);
         tvWagonSlot.setTextColor(ContextCompat.getColor(this, R.color.slot_border));
         tvWagonSlot.setBackgroundResource(R.drawable.bg_slot_empty);
 
@@ -222,6 +230,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
         buildWagons(task);
 
+        mascotListen(isFirstLoad ? 2400L : 1500L);
         if (isFirstLoad) {
             isFirstLoad = false;
             soundManager.playSequence(
@@ -238,12 +247,13 @@ public class SyllableTrainActivity extends BaseChildActivity {
     private void resetHintTimer() {
         handler.removeCallbacks(idleHintRunnable);
         if (!isCoupled) {
-            handler.postDelayed(idleHintRunnable, 6500L);
+            handler.postDelayed(idleHintRunnable, 5500L);
         }
     }
 
     private void showWagonSmartHint() {
         if (isCoupled) return;
+        mascotHint();
         for (int i = 0; i < currentOptions.size(); i++) {
             if (currentOptions.get(i).isCorrect() && i < wagonViews.size()) {
                 TextView wv = wagonViews.get(i);
@@ -268,7 +278,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
         for (int i = 0; i < currentOptions.size(); i++) {
             SyllableTrainTask.WagonOption option = currentOptions.get(i);
             TextView wagon = new TextView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(98), dpToPx(82));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(100), dpToPx(84));
             if (i > 0) {
                 lp.setMarginStart(dpToPx(12));
             }
@@ -287,8 +297,10 @@ public class SyllableTrainActivity extends BaseChildActivity {
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private void attachWagonTouch(TextView wagonView, SyllableTrainTask.WagonOption option) {
         final float[] downRaw = new float[2];
+        final float[] lastMoveX = new float[1];
 
         wagonView.setOnTouchListener((v, event) -> {
             if (isCoupled || !v.isEnabled()) return false;
@@ -305,34 +317,74 @@ public class SyllableTrainActivity extends BaseChildActivity {
                     activePointerId = event.getPointerId(0);
                     downRaw[0] = event.getRawX();
                     downRaw[1] = event.getRawY();
+                    lastMoveX[0] = event.getRawX();
 
+                    v.performHapticFeedback(
+                            HapticFeedbackConstants.KEYBOARD_TAP,
+                            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+                    );
+                    mascotListen(1200L);
                     soundManager.playSound(option.getAudioResId());
                     v.bringToFront();
                     v.setTranslationZ(dpToPx(16));
-                    v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(100).start();
+                    v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90).start();
                     return true;
                 }
 
                 case MotionEvent.ACTION_MOVE: {
                     if (event.getPointerId(0) != activePointerId) return true;
-                    v.setTranslationX(event.getRawX() - downRaw[0]);
-                    v.setTranslationY(event.getRawY() - downRaw[1]);
+                    float rawX = event.getRawX();
+                    float rawY = event.getRawY();
+                    float velX = rawX - lastMoveX[0];
+                    lastMoveX[0] = rawX;
+
+                    v.setTranslationX(rawX - downRaw[0]);
+                    v.setTranslationY(rawY - downRaw[1]);
+                    // Живий інерційний нахил вагончика при перетягуванні
+                    float targetTilt = Math.max(-7f, Math.min(7f, velX * 0.35f));
+                    v.setRotation(v.getRotation() * 0.65f + targetTilt * 0.35f);
+
+                    // Магнітна зчіпка (Magnetic Coupler): авто-притягування правильного вагончика біля колії!
+                    Rect wRect = getScreenRect(v);
+                    Rect sRect = getScreenRect(tvWagonSlot);
+                    sRect.inset(-dpToPx(44), -dpToPx(44));
+                    if (Rect.intersects(wRect, sRect)) {
+                        tvWagonSlot.setScaleX(1.09f);
+                        tvWagonSlot.setScaleY(1.09f);
+                        if (option.isCorrect()) {
+                            Rect tightMagneticRect = getScreenRect(tvWagonSlot);
+                            tightMagneticRect.inset(-dpToPx(24), -dpToPx(24));
+                            if (Rect.intersects(wRect, tightMagneticRect)) {
+                                activePointerId = MotionEvent.INVALID_POINTER_ID;
+                                v.setRotation(0f);
+                                onWagonCoupled((TextView) v, option);
+                                return true;
+                            }
+                        }
+                    } else {
+                        tvWagonSlot.setScaleX(1f);
+                        tvWagonSlot.setScaleY(1f);
+                    }
                     return true;
                 }
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
                     activePointerId = MotionEvent.INVALID_POINTER_ID;
+                    v.setRotation(0f);
+                    tvWagonSlot.setScaleX(1f);
+                    tvWagonSlot.setScaleY(1f);
+
                     double dist = Math.hypot(
                             event.getRawX() - downRaw[0],
                             event.getRawY() - downRaw[1]
                     );
 
-                    boolean droppedNearSlot = false;
+                    boolean droppedNearSlot;
                     if (dist >= touchSlop * 1.5) {
                         Rect wRect = getScreenRect(v);
                         Rect sRect = getScreenRect(tvWagonSlot);
-                        sRect.inset(-dpToPx(32), -dpToPx(32));
+                        sRect.inset(-dpToPx(42), -dpToPx(42));
                         droppedNearSlot = Rect.intersects(wRect, sRect);
                     } else {
                         droppedNearSlot = true; // Тап одразу пробує причепити вагончик
@@ -353,12 +405,14 @@ public class SyllableTrainActivity extends BaseChildActivity {
     private void onWrongWagon(TextView wagon, boolean wasDragged) {
         wrongWagonTries++;
         hadWrongTryInTask = true;
+        mascotEncourage();
         if (wasDragged || wrongWagonTries > 0) {
             soundManager.playSound(R.raw.snd_wrong);
         }
         wagon.animate()
                 .translationX(0f)
                 .translationY(0f)
+                .rotation(0f)
                 .scaleX(1f)
                 .scaleY(1f)
                 .translationZ(0f)
@@ -383,47 +437,48 @@ public class SyllableTrainActivity extends BaseChildActivity {
     private void onWagonCoupled(TextView wagon, SyllableTrainTask.WagonOption option) {
         isCoupled = true;
         handler.removeCallbacks(idleHintRunnable);
+        wagon.performHapticFeedback(
+                HapticFeedbackConstants.KEYBOARD_TAP,
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+        );
         soundManager.playEffect(R.raw.snd_snap);
 
         wagon.setEnabled(false);
         wagon.setVisibility(View.INVISIBLE);
 
         SyllableTrainTask task = tasks.get(currentTaskIdx);
+        String lastChar = option.getSyllable().substring(option.getSyllable().length() - 1);
+        if (trainLandscapeView != null) {
+            trainLandscapeView.triggerDepartureCelebration(LevelRepository.isVowel(lastChar));
+        }
 
+        // Вагончик із радісним смайликом-пасажиром!
         tvWagonSlot.setText(option.getSyllable());
         tvWagonSlot.setTextColor(Color.WHITE);
         tvWagonSlot.setBackgroundResource(R.drawable.bg_wagon_card);
-        tvWagonSlot.setScaleX(0.75f);
-        tvWagonSlot.setScaleY(0.75f);
-        tvWagonSlot.animate()
-                .scaleX(1.06f).scaleY(1.06f)
-                .setDuration(200)
-                .setInterpolator(new OvershootInterpolator())
-                .withEndAction(() -> tvWagonSlot.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
-                .start();
+        JuicyTouchHelper.bounceJoyfully(tvWagonSlot);
+        mascotCelebrate();
 
         final boolean[] milestoneReached = {false};
 
-        // Послідовно озвучуємо з паузами: Склад 1 -> Склад 2 -> Ціле слово -> Успіх -> Похвала!
         List<SoundManager.AudioStep> steps = Arrays.asList(
-                SoundManager.pauseStep(280L, null),
+                SoundManager.pauseStep(260L, null),
                 SoundManager.stepWithAction(task.getFirstSyllableAudioRes(), 340L, () ->
-                        locomotiveCard.animate().scaleX(1.12f).scaleY(1.12f).setDuration(160)
-                                .withEndAction(() -> locomotiveCard.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
-                                .start()
+                        JuicyTouchHelper.bounceJoyfully(locomotiveCard)
                 ),
                 SoundManager.stepWithAction(task.getSecondSyllableAudioRes(), 400L, () ->
-                        tvWagonSlot.animate().scaleX(1.12f).scaleY(1.12f).setDuration(160)
-                                .withEndAction(() -> tvWagonSlot.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
-                                .start()
+                        JuicyTouchHelper.bounceJoyfully(tvWagonSlot)
                 ),
                 SoundManager.stepWithAction(task.getWordAudioResId(), 380L, () -> {
                     animateSteamPuffs();
-                    trainAssemblyRow.animate()
-                            .translationX(-dpToPx(14))
-                            .setDuration(240)
-                            .withEndAction(() -> trainAssemblyRow.animate().translationX(0f).setDuration(240).start())
-                            .start();
+                    if (trainLandscapeView != null) {
+                        trainLandscapeView.triggerDepartureCelebration(true);
+                    }
+                    // Живий рух зчепленого потяга по колії («чух-чух»)!
+                    ObjectAnimator chug = ObjectAnimator.ofFloat(trainAssemblyRow, "translationX", 0f, -dpToPx(16));
+                    chug.setDuration(460);
+                    chug.setInterpolator(new CycleInterpolator(2f));
+                    chug.start();
 
                     ivCharacter.clearColorFilter();
                     ivCharacter.animate()
@@ -441,7 +496,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
                     int updatedStars = progressManager.addStar();
                     tvStars.setText(String.valueOf(updatedStars));
-                    confettiView.burst();
+                    confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
                     milestoneReached[0] = progressManager.isBubblePartyMilestone(updatedStars);
 
                     wagonsPoolContainer.setVisibility(View.GONE);

@@ -81,12 +81,19 @@
                         android:textStyle="bold" />
                 </FrameLayout>
 
-                <!-- Залізнична колія зі шпалами, клубами пари та потягом: [🚂 РИ] + [ _ ] -->
+                <!-- Залізнична колія з живим паралакс-пейзажем, клубами пари та потягом: [🚂 РИ] + [ _ ] -->
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="16dp"
                     android:clipChildren="false">
+
+                    <!-- Рухомий український пейзаж із вітряками, соняшниками та кольоровою парою -->
+                    <com.reading.pawreading.ui.view.TrainLandscapeView
+                        android:id="@+id/trainLandscapeView"
+                        android:layout_width="match_parent"
+                        android:layout_height="128dp"
+                        android:layout_gravity="bottom" />
 
                     <!-- Клуби білої пари з труби паровоза при зчепленні -->
                     <ImageView
