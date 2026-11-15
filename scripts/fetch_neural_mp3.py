@@ -1,161 +1,193 @@
 #!/usr/bin/env python3
 """
-Fetches warm Ukrainian neural voice clips (uk-UA-PolinaNeural via edge-tts,
-with gTTS uk fallback) into a staging directory for offline WAV processing.
+Fetches 12 Free-Tier Gemini 3.8 Flash TTS studio batch WAVs for «Лапо-Місія»:
+Actor Duet "Tato (Achird) + Mama (Voice Design uk-UA)" into a staging folder.
+Reads GEMINI_API_KEY from environment (never hardcoded) and spaces calls politely
+for Free-Tier rate limits. Zero gTTS fallback!
 """
 
-import asyncio
+import base64
+import json
 import os
 import sys
+import time
+import urllib.error
+import urllib.request
 
-OUT_DIR = "/Users/denysch/.gemini/antigravity/brain/69bed2c6-9269-4e2d-85ef-613c269c474e/scratch/raw_mp3"
-os.makedirs(OUT_DIR, exist_ok=True)
-
-VOICE = "uk-UA-PolinaNeural"
-
-# (filename_key, text, rate, pitch)
-CLIPS = [
-    # Vowels
-    ("snd_a", "Аа!", "-10%", "+6Hz"),
-    ("snd_o", "Оо!", "-10%", "+6Hz"),
-    ("snd_u", "Уу!", "-10%", "+6Hz"),
-    ("snd_i", "Іі!", "-10%", "+6Hz"),
-    ("snd_y", "Ии!", "-10%", "+6Hz"),
-    ("snd_e", "Ее!", "-10%", "+6Hz"),
-    ("snd_yi", "Її!", "-10%", "+6Hz"),
-    ("snd_ya", "Яя!", "-10%", "+6Hz"),
-
-    # Continuant consonants (sustained for both phoneme & car loop!)
-    ("snd_m_raw", "Мммммм", "-15%", "+4Hz"),
-    ("snd_s_raw", "Сссссс", "-15%", "+4Hz"),
-    ("snd_sh_raw", "Шшшшшш", "-15%", "+4Hz"),
-    ("snd_zh_raw", "Жжжжжж", "-15%", "+4Hz"),
-    ("snd_r_raw", "Рррррр", "-15%", "+4Hz"),
-    ("snd_l_raw", "Лллллл", "-15%", "+4Hz"),
-    ("snd_v_raw", "Вввввв", "-15%", "+4Hz"),
-    ("snd_z_raw", "Зззззз", "-15%", "+4Hz"),
-    ("snd_n_raw", "Нннннн", "-15%", "+4Hz"),
-
-    # Backup syllable-onset versions in case TTS spells any consonant
-    ("onset_m", "мму", "-15%", "+4Hz"),
-    ("onset_s", "ссу", "-15%", "+4Hz"),
-    ("onset_sh", "шшу", "-15%", "+4Hz"),
-    ("onset_zh", "жжу", "-15%", "+4Hz"),
-    ("onset_r", "рру", "-15%", "+4Hz"),
-    ("onset_l", "ллу", "-15%", "+4Hz"),
-    ("onset_v", "вву", "-15%", "+4Hz"),
-    ("onset_z", "ззу", "-15%", "+4Hz"),
-    ("onset_n", "нну", "-15%", "+4Hz"),
-
-    # Plosive consonants (short crisp onset candidates)
-    ("plosive_b", "б!", "-5%", "+4Hz"),
-    ("plosive_d", "д!", "-5%", "+4Hz"),
-    ("plosive_k", "кх!", "-5%", "+4Hz"),
-    ("plosive_t", "тх!", "-5%", "+4Hz"),
-    ("plosive_p", "пх!", "-5%", "+4Hz"),
-    ("plosive_g", "ґ!", "-5%", "+4Hz"),
-
-    ("onset_b", "бу", "-10%", "+4Hz"),
-    ("onset_d", "ду", "-10%", "+4Hz"),
-    ("onset_k", "ку", "-10%", "+4Hz"),
-    ("onset_t", "ту", "-10%", "+4Hz"),
-    ("onset_p", "пу", "-10%", "+4Hz"),
-    ("onset_g", "ґу", "-10%", "+4Hz"),
-
-    # Syllables (Game 1 Bridge, Game 2 Balloons, Game 3 Syllable Train)
-    ("snd_ma", "Ма!", "-8%", "+8Hz"),
-    ("snd_ba", "Ба!", "-8%", "+8Hz"),
-    ("snd_da", "Да!", "-8%", "+8Hz"),
-    ("snd_ko", "Ко!", "-8%", "+8Hz"),
-    ("snd_to", "То!", "-8%", "+8Hz"),
-    ("snd_su", "Су!", "-8%", "+8Hz"),
-    ("snd_ri", "Рі!", "-8%", "+8Hz"),
-    ("snd_li", "Лі!", "-8%", "+8Hz"),
-    ("snd_ta", "Та!", "-8%", "+8Hz"),
-    ("snd_di", "Ді!", "-8%", "+8Hz"),
-    ("snd_do", "До!", "-8%", "+8Hz"),
-    ("snd_ka", "Ка!", "-8%", "+8Hz"),
-    ("snd_sha", "Ша!", "-8%", "+8Hz"),
-    ("snd_ry", "Ри!", "-8%", "+8Hz"),
-    ("snd_so", "Со!", "-8%", "+8Hz"),
-    ("snd_va", "Ва!", "-8%", "+8Hz"),
-    ("snd_zha", "Жа!", "-8%", "+8Hz"),
-    ("snd_vo", "Во!", "-8%", "+8Hz"),
-    ("snd_lo", "Ло!", "-8%", "+8Hz"),
-    ("snd_ga", "Ґа!", "-8%", "+8Hz"),
-
-    # All 22 Words across 4 rounds
-    ("word_kit", "Кіт!", "-8%", "+8Hz"),
-    ("word_pes", "Пес!", "-8%", "+8Hz"),
-    ("word_mak", "Мак!", "-8%", "+8Hz"),
-    ("word_dim", "Дім!", "-8%", "+8Hz"),
-    ("word_zhuk", "Жук!", "-8%", "+8Hz"),
-    ("word_syr", "Сир!", "-8%", "+8Hz"),
-    ("word_med", "Мед!", "-8%", "+8Hz"),
-    ("word_lis", "Ліс!", "-8%", "+8Hz"),
-    ("word_mama", "Мама!", "-8%", "+8Hz"),
-    ("word_tato", "Тато!", "-8%", "+8Hz"),
-    ("word_baba", "Баба!", "-8%", "+8Hz"),
-    ("word_dido", "Дідо!", "-8%", "+8Hz"),
-    ("word_kasha", "Каша!", "-8%", "+8Hz"),
-    ("word_ryba", "Риба!", "-8%", "+8Hz"),
-    ("word_sova", "Сова!", "-8%", "+8Hz"),
-    ("word_zhaba", "Жаба!", "-8%", "+8Hz"),
-    ("word_voda", "Вода!", "-8%", "+8Hz"),
-    ("word_kolo", "Коло!", "-8%", "+8Hz"),
-    ("word_yizhak", "Їжак!", "-8%", "+8Hz"),
-    ("word_poyizd", "Поїзд!", "-8%", "+8Hz"),
-    ("word_gava", "Ґава!", "-8%", "+8Hz"),
-    ("word_yama", "Яма!", "-8%", "+8Hz"),
-
-    # Varied Praise Phrases
-    ("snd_praise", "Молодець!", "-5%", "+10Hz"),
-    ("snd_praise_2", "Супер! Розумничка!", "-5%", "+10Hz"),
-    ("snd_praise_3", "Ура, вийшло!", "-5%", "+10Hz"),
-    ("snd_praise_4", "Чудова робота!", "-5%", "+10Hz"),
-    ("snd_praise_5", "Лапо-місія виконана!", "-5%", "+10Hz"),
-
-    # Mascot Prompts
-    ("prompt_bridge", "Тягни машинку до острівця!", "-6%", "+8Hz"),
-    ("prompt_word", "Хто тут заховався? Склади слово!", "-6%", "+8Hz"),
-    ("prompt_balloon", "Лусни правильну кульку!", "-6%", "+8Hz"),
-    ("prompt_train", "Причепи вагончик зі складом!", "-6%", "+8Hz"),
-    ("prompt_stickers", "Твій альбом друзів! Натисни на картинку!", "-6%", "+8Hz"),
-    ("prompt_hint", "Подивись, ця літера світиться!", "-6%", "+8Hz"),
-    ("prompt_bonus", "Ура, свято! Лопай бульбашки!", "-5%", "+10Hz"),
-]
+DEFAULT_OUT_DIR = "/tmp/lapo_gemini_duet_batches"
+API_BASE = "https://generativelanguage.googleapis.com/v1beta"
+MODEL = "gemini-3.8-flash-tts"
+TATO_VOICE = "Achird"
+DEFAULT_MAMA_VOICE = "voice_mnihwxtnvekq"
 
 
-async def fetch_one(sem, key, text, rate, pitch):
-    import edge_tts
-    out_path = os.path.join(OUT_DIR, f"{key}.mp3")
-    async with sem:
-        for attempt in range(3):
-            try:
-                comm = edge_tts.Communicate(text=text, voice=VOICE, rate=rate, pitch=pitch)
-                await comm.save(out_path)
-                if os.path.exists(out_path) and os.path.getsize(out_path) > 200:
-                    return True
-            except Exception as e:
-                if attempt == 2:
-                    print(f"edge-tts failed for {key} ({e}), falling back to gTTS...")
-                    from gtts import gTTS
-                    tts = gTTS(text=text, lang="uk")
-                    tts.save(out_path)
-                    return True
-                await asyncio.sleep(0.6)
-    return False
+def ensure_mama_voice(api_key: str) -> str:
+    """Uses the project's Ukrainian Voice Design persona or creates one if needed."""
+    override = os.environ.get("LAPO_MAMA_VOICE")
+    if override:
+        return override
+    try:
+        req = urllib.request.Request(
+            f"{API_BASE}/voices/{DEFAULT_MAMA_VOICE}",
+            headers={"x-goog-api-key": api_key, "Api-Revision": "2026-05-20"},
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            if data.get("id"):
+                return data["id"]
+    except Exception:
+        pass
+
+    payload = {
+        "store": True,
+        "voice": {
+            "model": MODEL,
+            "type": "prompted",
+            "display_name": "LapoMisiya Warm Ukrainian Storyteller",
+            "gender": "female",
+            "language_code": "uk-UA",
+            "prompted": {
+                "input": (
+                    "A warm, affectionate Ukrainian kindergarten teacher in her early 30s "
+                    "with a soft, smiling, soothing voice and crystal-clear native Ukrainian "
+                    "pronunciation, speaking gently to a young child."
+                )
+            },
+        },
+    }
+    req = urllib.request.Request(
+        f"{API_BASE}/voices",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "x-goog-api-key": api_key,
+            "Api-Revision": "2026-05-20",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return json.loads(resp.read().decode("utf-8"))["id"]
 
 
-async def main():
-    sem = asyncio.Semaphore(5)
-    tasks = [fetch_one(sem, k, t, r, p) for (k, t, r, p) in CLIPS]
-    results = await asyncio.gather(*tasks)
-    ok = sum(1 for r in results if r)
-    print(f"Downloaded {ok}/{len(CLIPS)} neural Ukrainian MP3 clips.")
-    if ok < len(CLIPS):
-        sys.exit(1)
+def post_interaction(api_key: str, payload: dict) -> bytes:
+    data = json.dumps(payload).encode("utf-8")
+    headers = {
+        "x-goog-api-key": api_key,
+        "Api-Revision": "2026-05-20",
+        "Content-Type": "application/json",
+    }
+    for attempt in range(4):
+        req = urllib.request.Request(f"{API_BASE}/interactions", data=data, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                for step in reversed(body.get("steps", [])):
+                    if step.get("type") == "model_output":
+                        for item in reversed(step.get("content", [])):
+                            if item.get("type") == "audio" and item.get("data"):
+                                return base64.b64decode(item["data"])
+                raise RuntimeError("No audio returned in interaction response")
+        except urllib.error.HTTPError as e:
+            err = e.read().decode("utf-8", errors="replace")
+            if e.code == 429 and "requests per day" in err and payload.get("model") == "gemini-3.8-flash-tts":
+                payload = dict(payload)
+                payload["model"] = "gemini-3.8-flash-lite-tts"
+                data = json.dumps(payload).encode("utf-8")
+                time.sleep(3)
+                continue
+            if e.code == 429 and attempt < 3:
+                time.sleep(22 * (attempt + 1))
+                continue
+            raise
+
+
+def main():
+    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not api_key:
+        raise SystemExit("Please export GEMINI_API_KEY first (Free Tier supported).")
+
+    out_dir = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT_DIR
+    os.makedirs(out_dir, exist_ok=True)
+    mama_voice = ensure_mama_voice(api_key)
+
+    single_batches = [
+        ("batch_01_vowels", mama_voice, "soft, clear, warm",
+         "Аа. <short pause> Оо. <short pause> Уу. <short pause> Іі. <short pause> Ии. <short pause> Ее. <short pause> Її. <short pause> Яя."),
+        ("batch_02_syllables_a", mama_voice, "soft, clear, encouraging",
+         "Ма. <short pause> Ба. <short pause> Да. <short pause> Ко. <short pause> То. <short pause> Су. <short pause> Рі. <short pause> Лі. <short pause> Та. <short pause> Ді."),
+        ("batch_03_syllables_b", mama_voice, "soft, clear, encouraging",
+         "До. <short pause> Ка. <short pause> Ша. <short pause> Ри. <short pause> Со. <short pause> Ва. <short pause> Жа. <short pause> Во. <short pause> Ло. <short pause> Ґа."),
+        ("batch_04_words_a", mama_voice, "warm, clear, gentle",
+         "Кіт. <short pause> Пес. <short pause> Мак. <short pause> Дім. <short pause> Жук. <short pause> Сир. <short pause> Мед. <short pause> Ліс."),
+        ("batch_05_words_b", mama_voice, "warm, clear, gentle",
+         "Мама. <short pause> Тато. <short pause> Баба. <short pause> Дідо. <short pause> Каша. <short pause> Риба. <short pause> Сова."),
+        ("batch_06_words_c", mama_voice, "warm, clear, gentle",
+         "Жаба. <short pause> Вода. <short pause> Коло. <short pause> Їжак. <short pause> Поїзд. <short pause> Ґава. <short pause> Яма."),
+        ("batch_07_tato_prompts", TATO_VOICE, "warm, playful, gentle",
+         "Допоможи цуценятку переїхати через річку до літери! <short pause> <short pause> <short pause> Дивись, які кульки! Лусни правильну кульку! <short pause> <short pause> <short pause> Потяг вирушає! Причепи правильний вагончик!"),
+        ("batch_08_mama_prompts", mama_voice, "warm, gentle, smiling",
+         "Ой, хто тут у нас? Давай складемо це слово! <short pause> <short pause> <short pause> Це твій альбом друзів! Натисни на картинку! <short pause> <short pause> <short pause> Подивись уважно, підказка світиться для тебе!"),
+        ("batch_09_tato_praises", TATO_VOICE, "cheerful, warm, encouraging",
+         "Молодчинка! Так тримати! <short pause> <short pause> <short pause> Ого, як чудово у тебе вийшло!"),
+        ("batch_10_mama_praises", mama_voice, "delighted, warm, smiling",
+         "Ура! Ти справжня розумничка! <short pause> <short pause> <short pause> Чудова робота, сонечко!"),
+    ]
+
+    duet_clips = [
+        ("batch_11_duet_prompt_bonus", [
+            ("Tato", "warm, cheerful, excited", "Ура, свято!"),
+            ("Mama", "smiling, delighted, playful", "Лопай кольорові бульбашки!"),
+        ]),
+        ("batch_12_duet_praise_5", [
+            ("Tato", "warm, proud, joyful", "Лапо-місія виконана!"),
+            ("Mama", "affectionate, smiling, proud", "Ми тобою пишаємось!"),
+        ]),
+    ]
+
+    calls = 0
+    for name, voice, style, text in single_batches:
+        p = os.path.join(out_dir, f"{name}.wav")
+        if os.path.exists(p) and os.path.getsize(p) > 4000:
+            continue
+        if calls > 0:
+            time.sleep(6)
+        wav = post_interaction(api_key, {
+            "model": MODEL,
+            "store": False,
+            "input": [{"type": "user_input", "content": [
+                {"type": "text", "text": text, "annotations": [{"type": "speech_metadata", "style": style}]}
+            ]}],
+            "response_format": {"type": "audio"},
+            "generation_config": {"speech_config": [{"voice": voice}]},
+        })
+        open(p, "wb").write(wav)
+        calls += 1
+        print(f"Saved {name}.wav")
+
+    for name, turns in duet_clips:
+        p = os.path.join(out_dir, f"{name}.wav")
+        if os.path.exists(p) and os.path.getsize(p) > 4000:
+            continue
+        if calls > 0:
+            time.sleep(6)
+        wav = post_interaction(api_key, {
+            "model": MODEL,
+            "store": False,
+            "input": [{"type": "user_input", "content": [
+                {"type": "text", "text": t, "annotations": [{"type": "speech_metadata", "speaker": s, "style": st}]}
+                for s, st, t in turns
+            ]}],
+            "response_format": {"type": "audio"},
+            "generation_config": {"speech_config": {"speakers": [
+                {"speaker": "Tato", "voice": TATO_VOICE},
+                {"speaker": "Mama", "voice": mama_voice},
+            ]}},
+        })
+        open(p, "wb").write(wav)
+        calls += 1
+        print(f"Saved {name}.wav")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
