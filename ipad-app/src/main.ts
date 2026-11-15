@@ -6,6 +6,7 @@ import { SoundManager } from './audio/SoundManager';
 import { ProgressManager } from './data/ProgressManager';
 import { JuicySpring, registerTactileMicroClick } from './engine/JuicySpring';
 import { AppContext, AppScreen, ScreenId, ScreenIdValue, ScreenRouter } from './screens/ScreenRouter';
+import { SyllableBridgeScreen } from './screens/SyllableBridgeScreen';
 import { ValleyHomeScreen } from './screens/ValleyHomeScreen';
 import { BubblePartyOverlay } from './views/BubblePartyOverlay';
 import { ConfettiOverlay } from './views/ConfettiOverlay';
@@ -88,7 +89,7 @@ function bootstrapApp(): void {
 
   router.setContext(appCtx);
   router.register(ScreenId.VALLEY, (ctx) => new ValleyHomeScreen(ctx));
-  router.register(ScreenId.BRIDGE, (ctx) => createComingSoonScreen('Місток складів', ctx));
+  router.register(ScreenId.BRIDGE, (ctx) => new SyllableBridgeScreen(ctx));
   router.register(ScreenId.BALLOONS, (ctx) => createComingSoonScreen('Повітряні кульки', ctx));
   router.register(ScreenId.TRAIN, (ctx) => createComingSoonScreen('Складовий потяг', ctx));
   router.register(ScreenId.WORDS, (ctx) => createComingSoonScreen('Склади слово', ctx));
