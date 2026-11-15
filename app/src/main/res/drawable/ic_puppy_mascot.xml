@@ -4,16 +4,101 @@
     android:height="88dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <path android:fillColor="#3B82F6" android:pathData="M50,52 m-34,0 a34,34 0 1,0 68,0 a34,34 0 1,0 -68,0" />
-    <path android:fillColor="#1D4ED8" android:pathData="M20,38 L16,10 L40,24 Z" />
-    <path android:fillColor="#1D4ED8" android:pathData="M80,38 L84,10 L60,24 Z" />
-    <path android:fillColor="#93C5FD" android:pathData="M24,34 L21,17 L37,26 Z" />
-    <path android:fillColor="#93C5FD" android:pathData="M76,34 L79,17 L63,26 Z" />
-    <path android:fillColor="#FEF3C7" android:pathData="M50,62 m-18,0 a18,14 0 1,0 36,0 a18,14 0 1,0 -36,0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M38,46 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M62,46 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#0F172A" android:pathData="M39,46 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
-    <path android:fillColor="#0F172A" android:pathData="M61,46 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
-    <path android:fillColor="#1E293B" android:pathData="M50,56 m-6,0 a6,4.5 0 1,0 12,0 a6,4.5 0 1,0 -12,0" />
-    <path android:fillColor="#F43F5E" android:pathData="M50,69 m-5,0 a5,6 0 1,0 10,0 a5,6 0 1,0 -10,0" />
+
+    <!-- М'які шоколадні висячі вушка Тосі -->
+    <path
+        android:fillColor="#78350F"
+        android:pathData="M26,24 C10,22 4,44 9,64 C12,73 24,71 27,59 C30,48 31,34 26,24 Z" />
+    <path
+        android:fillColor="#92400E"
+        android:pathData="M23,31 C14,31 10,46 13,60 C15,65 21,64 23,55 C25,46 25,37 23,31 Z" />
+    <path
+        android:fillColor="#78350F"
+        android:pathData="M74,24 C90,22 96,44 91,64 C88,73 76,71 73,59 C70,48 69,34 74,24 Z" />
+    <path
+        android:fillColor="#92400E"
+        android:pathData="M77,31 C86,31 90,46 87,60 C85,65 79,64 77,55 C75,46 75,37 77,31 Z" />
+
+    <!-- Небесно-блакитна хустинка мандрівниці із соняшником -->
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M26,73 Q50,82 74,73 L53,96 L47,96 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M28,72 Q50,80 72,72 L51,93 Z" />
+    <!-- Золотий соняшник на хустинці -->
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M56,82 m-5.2,0 a5.2,5.2 0 1,0 10.4,0 a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#78350F"
+        android:pathData="M56,82 m-2.3,0 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0" />
+
+    <!-- Золотисто-карамельна кругла голівка Тосі з пухнастим чубчиком -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M50,48 m-30,0 a30,28 0 1,0 60,0 a30,28 0 1,0 -60,0" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M45,19 Q50,12 54,18 Q59,14 58,20 C73,23 79,35 79,48 C79,63 66,74 50,74 C34,74 21,63 21,48 C21,35 27,23 45,19 Z" />
+
+    <!-- Світла вершкова плямка на лобі та пухнаста мордочка -->
+    <path
+        android:fillColor="#FEF3C7"
+        android:pathData="M50,24 C56,24 58,38 50,45 C42,38 44,24 50,24 Z" />
+    <path
+        android:fillColor="#FEF3C7"
+        android:pathData="M50,56 m-19,0 a19,14 0 1,0 38,0 a19,14 0 1,0 -38,0" />
+
+    <!-- Ніжний рум'янець на щічках -->
+    <path
+        android:fillColor="#66FB7185"
+        android:pathData="M31,55 m-5,0 a5,3.2 0 1,0 10,0 a5,3.2 0 1,0 -10,0" />
+    <path
+        android:fillColor="#66FB7185"
+        android:pathData="M69,55 m-5,0 a5,3.2 0 1,0 10,0 a5,3.2 0 1,0 -10,0" />
+
+    <!-- Шоколадні брівки -->
+    <path
+        android:fillColor="#78350F"
+        android:pathData="M33,33 Q38,29 43,32 Q38,34 33,33 Z" />
+    <path
+        android:fillColor="#78350F"
+        android:pathData="M57,32 Q62,29 67,33 Q62,34 57,32 Z" />
+
+    <!-- Великі теплі оченята з бліками -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,43 m-7.2,0 a7.2,8 0 1,0 14.4,0 a7.2,8 0 1,0 -14.4,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M62,43 m-7.2,0 a7.2,8 0 1,0 14.4,0 a7.2,8 0 1,0 -14.4,0" />
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M39,44 m-4.4,0 a4.4,5 0 1,0 8.8,0 a4.4,5 0 1,0 -8.8,0" />
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M61,44 m-4.4,0 a4.4,5 0 1,0 8.8,0 a4.4,5 0 1,0 -8.8,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M37.5,41.8 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M59.5,41.8 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+
+    <!-- Чорний носик-ґудзичок і щаслива усмішка -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M50,52 m-6.2,0 a6.2,4.4 0 1,0 12.4,0 a6.2,4.4 0 1,0 -12.4,0" />
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M48,50.5 m-2.2,0 a2.2,1 0 1,0 4.4,0 a2.2,1 0 1,0 -4.4,0" />
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M45,59 Q50,67 55,59 Z" />
+    <path
+        android:strokeColor="#78350F"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4"
+        android:pathData="M42,58 Q46,63 50,58 Q54,63 58,58" />
 </vector>

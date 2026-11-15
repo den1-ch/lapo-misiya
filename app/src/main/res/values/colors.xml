@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Bluey & Paw Patrol Cheerful Palette -->
+    <!-- Українська казкова книжкова палітра «Лапо-Місія» (100% IP-Safe • Цуценя Тося) -->
+    <color name="tosia_caramel">#FBBF24</color>
+    <color name="tosia_caramel_deep">#F59E0B</color>
+    <color name="tosia_ear_cocoa">#78350F</color>
+    <color name="tosia_ear_warm">#92400E</color>
+    <color name="tosia_bandana_sky">#38BDF8</color>
+    <color name="tosia_sunflower_gold">#FACC15</color>
     <color name="sky_bg_top">#7DD3FC</color>
     <color name="sky_bg_mid">#BAE6FD</color>
     <color name="meadow_bg_bottom">#A7F3D0</color>
