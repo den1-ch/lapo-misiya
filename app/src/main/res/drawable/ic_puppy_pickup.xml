@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="152dp"
+    android:height="98dp"
+    android:viewportWidth="160"
+    android:viewportHeight="104">
+
+    <!-- Задній борт кузова пікапа (місце для кубика з буквою) -->
+    <path
+        android:fillColor="#1D4ED8"
+        android:pathData="M10,50 H84 V78 H14 A6,6 0 0 1 8,72 V52 A2,2 0 0 1 10,50 Z" />
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M12,50 H82 V57 H12 Z" />
+
+    <!-- Кабіна рятувального пікапа справа -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M80,26 H118 L138,48 H148 A6,6 0 0 1 154,54 V74 A4,4 0 0 1 150,78 H80 Z" />
+
+    <!-- Біла рятувальна смужка вздовж кузова -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10,64 H152 V70 H10 Z" />
+
+    <!-- Вікно кабіни -->
+    <path
+        android:fillColor="#E0F2FE"
+        android:pathData="M88,32 H115 L131,49 H88 Z" />
+
+    <!-- Веселе цуценя-водій у кабіні -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M105,42 m-9,0 a9,8 0 1,0 18,0 a9,8 0 1,0 -18,0" />
+    <!-- Вушко цуценяти -->
+    <path
+        android:fillColor="#92400E"
+        android:pathData="M96,43 m-4,0 a4,7 0 1,0 8,0 a4,7 0 1,0 -8,0" />
+    <!-- Око та носик -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M110,40 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M114,43 m-2.2,0 a2.2,1.6 0 1,0 4.4,0 a2.2,1.6 0 1,0 -4.4,0" />
+    <!-- Червона каска рятувальника на голові + проблисковий маячок на даху -->
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M97,36 C97,30 113,30 114,36 Z" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M96,19 H108 A3,3 0 0 1 111,22 V26 H93 V22 A3,3 0 0 1 96,19 Z" />
+
+    <!-- Передня фара та сріблястий бампер -->
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M146,54 H154 V63 H146 A3,3 0 0 1 143,60 V57 A3,3 0 0 1 146,54 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M144,72 H156 A3,3 0 0 1 159,75 V78 A3,3 0 0 1 156,81 H144 Z" />
+
+    <!-- Темні арки під обертові колеса -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M40,78 m-17,0 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M122,78 m-17,0 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
+</vector>

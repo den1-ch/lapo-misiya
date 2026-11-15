@@ -163,11 +163,11 @@
                         android:background="@drawable/bg_card_icon_box">
 
                         <ImageView
-                            android:layout_width="72dp"
-                            android:layout_height="72dp"
+                            android:layout_width="78dp"
+                            android:layout_height="68dp"
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
-                            app:srcCompat="@drawable/ic_puppy_car" />
+                            app:srcCompat="@drawable/ic_puppy_pickup" />
                     </FrameLayout>
                 </LinearLayout>
 

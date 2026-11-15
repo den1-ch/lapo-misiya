@@ -9,18 +9,23 @@ import com.reading.pawreading.data.model.WordTask;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Репозиторій усіх рівнів гри:
- * - Етап 1: Склади для гри «Місток-Потягушка»
+ * - Етап 1: Склади для гри «Місток складів» (з розвилкою та словами-прикладами)
  * - Етап 2: 4 раунди слів зростаючої складності для гри «Конструктор слів»
- * - Карта чистих українських фонем (звуків літер)
+ * - Карта чистих українських фонем та ознака голосних/приголосних (Буквар)
  */
 public class LevelRepository {
 
     private static final Map<String, Integer> PHONEME_MAP = new HashMap<>();
+    private static final Set<String> VOWELS = new HashSet<>(
+            Arrays.asList("А", "О", "У", "І", "И", "Е", "Я", "Ї")
+    );
 
     static {
         // Голосні
@@ -59,18 +64,33 @@ public class LevelRepository {
     }
 
     /**
-     * Завдання для Механіки 1: Злиття звуків у склади.
+     * Повертає true для голосних літер (коралово-червоний колір за методикою Букваря).
+     */
+    public static boolean isVowel(String letter) {
+        return letter != null && VOWELS.contains(letter);
+    }
+
+    /**
+     * Завдання для Механіки 1: Злиття звуків у склади з прикладом живого слова та розвилкою.
      */
     public static List<SyllableTask> getSyllableTasks() {
         return Arrays.asList(
-                new SyllableTask("М", "А", "МА", R.raw.snd_m_loop, R.raw.snd_a, R.raw.snd_ma),
-                new SyllableTask("Б", "А", "БА", R.raw.snd_b_loop, R.raw.snd_a, R.raw.snd_ba),
-                new SyllableTask("Д", "А", "ДА", R.raw.snd_d_loop, R.raw.snd_a, R.raw.snd_da),
-                new SyllableTask("К", "О", "КО", R.raw.snd_k_loop, R.raw.snd_o, R.raw.snd_ko),
-                new SyllableTask("Т", "О", "ТО", R.raw.snd_t_loop, R.raw.snd_o, R.raw.snd_to),
-                new SyllableTask("С", "У", "СУ", R.raw.snd_s_loop, R.raw.snd_u, R.raw.snd_su),
-                new SyllableTask("Р", "І", "РІ", R.raw.snd_r_loop, R.raw.snd_i, R.raw.snd_ri),
-                new SyllableTask("Л", "І", "ЛІ", R.raw.snd_l_loop, R.raw.snd_i, R.raw.snd_li)
+                new SyllableTask("М", "А", "МА", R.raw.snd_m_loop, R.raw.snd_a, R.raw.snd_ma,
+                        "О", R.raw.snd_o, "МАК", R.drawable.img_poppy, R.raw.word_mak),
+                new SyllableTask("Б", "А", "БА", R.raw.snd_b_loop, R.raw.snd_a, R.raw.snd_ba,
+                        "У", R.raw.snd_u, "БАБА", R.drawable.img_family, R.raw.word_baba),
+                new SyllableTask("К", "О", "КО", R.raw.snd_k_loop, R.raw.snd_o, R.raw.snd_ko,
+                        "А", R.raw.snd_ka, "КОЛО", R.drawable.img_wheel, R.raw.word_kolo),
+                new SyllableTask("Т", "А", "ТА", R.raw.snd_t_loop, R.raw.snd_a, R.raw.snd_ta,
+                        "О", R.raw.snd_to, "ТАТО", R.drawable.img_family, R.raw.word_tato),
+                new SyllableTask("С", "О", "СО", R.raw.snd_s_loop, R.raw.snd_o, R.raw.snd_so,
+                        "У", R.raw.snd_su, "СОВА", R.drawable.img_owl, R.raw.word_sova),
+                new SyllableTask("Р", "И", "РИ", R.raw.snd_r_loop, R.raw.snd_y, R.raw.snd_ry,
+                        "І", R.raw.snd_ri, "РИБА", R.drawable.img_fish, R.raw.word_ryba),
+                new SyllableTask("Л", "І", "ЛІ", R.raw.snd_l_loop, R.raw.snd_i, R.raw.snd_li,
+                        "О", R.raw.snd_lo, "ЛІС", R.drawable.img_forest, R.raw.word_lis),
+                new SyllableTask("Д", "І", "ДІ", R.raw.snd_d_loop, R.raw.snd_i, R.raw.snd_di,
+                        "А", R.raw.snd_da, "ДІМ", R.drawable.img_house, R.raw.word_dim)
         );
     }
 
