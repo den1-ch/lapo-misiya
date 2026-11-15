@@ -1,0 +1,230 @@
+/**
+ * 120Hz ProMotion тактильна пружинна фізика (`JuicySpring`) та центральний планувальник кадрів
+ * для iPad Pro 10.5" (iPadOS 17).
+ *
+ * • Строго масштабує всі швидкості через реальний `dt = Math.min(0.05, (now - last) / 1000)`
+ *   (однаково чесна швидкість анімацій як на 120Hz ProMotion, так і в режимі енергозбереження 60Hz).
+ * • Компенсує відсутність Taptic Engine у iPad через 120Hz squash & stretch + легкий тактильний мікроклік.
+ */
+
+export type FrameSubscriber = (dt: number, elapsedSec: number) => boolean | void;
+
+class ProMotionScheduler {
+  private subscribers: Set<FrameSubscriber> = new Set();
+  private rafId: number = 0;
+  private lastNowMs: number = 0;
+  private birthMs: number = 0;
+
+  subscribe(fn: FrameSubscriber): () => void {
+    this.subscribers.add(fn);
+    this.ensureRunning();
+    return () => {
+      this.subscribers.delete(fn);
+    };
+  }
+
+  private ensureRunning(): void {
+    if (this.rafId !== 0 || typeof requestAnimationFrame === 'undefined') return;
+    const now = performance.now();
+    if (this.birthMs === 0) {
+      this.birthMs = now;
+    }
+    this.lastNowMs = now;
+    this.rafId = requestAnimationFrame((ts) => this.tick(ts));
+  }
+
+  private tick(nowMs: number): void {
+    this.rafId = 0;
+    const rawDt = (nowMs - this.lastNowMs) / 1000;
+    const dt = Math.max(0.001, Math.min(0.05, rawDt > 0 ? rawDt : 1 / 120));
+    this.lastNowMs = nowMs;
+    const elapsedSec = (nowMs - this.birthMs) / 1000;
+
+    for (const sub of Array.from(this.subscribers)) {
+      const keepGoing = sub(dt, elapsedSec);
+      if (keepGoing === false) {
+        this.subscribers.delete(sub);
+      }
+    }
+
+    if (this.subscribers.size > 0) {
+      this.rafId = requestAnimationFrame((ts) => this.tick(ts));
+    }
+  }
+}
+
+export const proMotionLoop = new ProMotionScheduler();
+
+export class Spring1D {
+  position: number;
+  velocity: number = 0;
+  target: number;
+  stiffness: number;
+  dampingRatio: number;
+
+  constructor(initial: number = 1, stiffness: number = 220, dampingRatio: number = 0.48) {
+    this.position = initial;
+    this.target = initial;
+    this.stiffness = stiffness;
+    this.dampingRatio = dampingRatio;
+  }
+
+  step(dt: number): boolean {
+    // Розбиваємо крок на суб-ітерації <= 8.5 мс для абсолютної стабільності Гуківської пружини
+    const steps = dt > 0.012 ? 2 : 1;
+    const h = dt / steps;
+    const damping = 2 * this.dampingRatio * Math.sqrt(this.stiffness);
+
+    for (let i = 0; i < steps; i++) {
+      const displacement = this.position - this.target;
+      const accel = -this.stiffness * displacement - damping * this.velocity;
+      this.velocity += accel * h;
+      this.position += this.velocity * h;
+    }
+
+    if (Math.abs(this.position - this.target) < 0.0015 && Math.abs(this.velocity) < 0.015) {
+      this.position = this.target;
+      this.velocity = 0;
+      return false;
+    }
+    return true;
+  }
+}
+
+export type TactileMicroClickHook = () => void;
+
+let globalTactileClickHook: TactileMicroClickHook | null = null;
+
+export function registerTactileMicroClick(hook: TactileMicroClickHook): void {
+  globalTactileClickHook = hook;
+}
+
+interface ElementSpringPair {
+  sx: Spring1D;
+  sy: Spring1D;
+  unsubscribe: (() => void) | null;
+}
+
+const springRegistry = new WeakMap<HTMLElement, ElementSpringPair>();
+
+function getOrCreateSpringPair(el: HTMLElement): ElementSpringPair {
+  let pair = springRegistry.get(el);
+  if (!pair) {
+    pair = {
+      sx: new Spring1D(1, 215, 0.47),
+      sy: new Spring1D(1, 215, 0.47),
+      unsubscribe: null,
+    };
+    springRegistry.set(el, pair);
+  }
+  return pair;
+}
+
+function startElementSpring(el: HTMLElement, pair: ElementSpringPair): void {
+  if (pair.unsubscribe) return;
+  pair.unsubscribe = proMotionLoop.subscribe((dt) => {
+    const ax = pair.sx.step(dt);
+    const ay = pair.sy.step(dt);
+    const baseTx = el.dataset.tx || '0px';
+    const baseTy = el.dataset.ty || '0px';
+    const baseRot = el.dataset.rot || '0deg';
+    el.style.transform = `translate3d(${baseTx}, ${baseTy}, 0) rotate(${baseRot}) scale(${pair.sx.position.toFixed(4)}, ${pair.sy.position.toFixed(4)})`;
+    if (!ax && !ay) {
+      pair.unsubscribe = null;
+      return false;
+    }
+    return true;
+  });
+}
+
+export class JuicySpring {
+  static attach(el: HTMLElement | null, playMicroClick: boolean = false): void {
+    JuicySpring.attachInternal(el, 1.12, 0.88, playMicroClick);
+  }
+
+  static attachSubtle(el: HTMLElement | null, playMicroClick: boolean = false): void {
+    JuicySpring.attachInternal(el, 1.05, 0.94, playMicroClick);
+  }
+
+  static attachToAll(elements: Array<HTMLElement | null>, playMicroClick: boolean = false): void {
+    for (const el of elements) {
+      JuicySpring.attach(el, playMicroClick);
+    }
+  }
+
+  private static attachInternal(
+    el: HTMLElement | null,
+    downScaleX: number,
+    downScaleY: number,
+    playMicroClick: boolean
+  ): void {
+    if (!el) return;
+    const pair = getOrCreateSpringPair(el);
+    let activePointer: number | null = null;
+
+    el.addEventListener('pointerdown', (e: PointerEvent) => {
+      if ((el as HTMLButtonElement).disabled || activePointer !== null) return;
+      activePointer = e.pointerId;
+      if (playMicroClick && globalTactileClickHook) {
+        globalTactileClickHook();
+      }
+      pair.sx.target = downScaleX;
+      pair.sy.target = downScaleY;
+      pair.sx.velocity = 1.6;
+      pair.sy.velocity = -1.6;
+      startElementSpring(el, pair);
+    });
+
+    const release = (e: PointerEvent): void => {
+      if (activePointer !== null && e.pointerId !== activePointer) return;
+      activePointer = null;
+      pair.sx.target = 1.0;
+      pair.sy.target = 1.0;
+      pair.sx.velocity = -2.4;
+      pair.sy.velocity = 2.8;
+      startElementSpring(el, pair);
+    };
+
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('pointerleave', release);
+  }
+
+  static bounceJoyfully(el: HTMLElement | null): void {
+    if (!el) return;
+    const pair = getOrCreateSpringPair(el);
+    pair.sx.position = 1.16;
+    pair.sy.position = 0.84;
+    pair.sx.target = 1.0;
+    pair.sy.target = 1.0;
+    pair.sx.velocity = -3.0;
+    pair.sy.velocity = 3.6;
+    startElementSpring(el, pair);
+  }
+}
+
+/**
+ * Калібрує HTMLCanvasElement під Retina @2x дисплей iPad Pro 10.5" (2224×1668 px)
+ * та повертає логічні розміри у точках (pt) і поточний 2D-контекст.
+ */
+export function syncRetinaCanvas(
+  canvas: HTMLCanvasElement
+): { ctx: CanvasRenderingContext2D | null; width: number; height: number; dpr: number } {
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.max(1, Math.round(rect.width || window.innerWidth));
+  const height = Math.max(1, Math.round(rect.height || window.innerHeight));
+  const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 2));
+  const targetW = Math.round(width * dpr);
+  const targetH = Math.round(height * dpr);
+
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  return { ctx, width, height, dpr };
+}

@@ -1,0 +1,468 @@
+/**
+ * Секвенсер звуку та низьколатентний Web Audio рушій «Лапо-Місія» v3.0 для iPadOS 17:
+ *
+ * • На старті декодує всі 89 студійних кліпів у RAM iPad Pro 10.5" (4 ГБ RAM ➔ 0 мс затримки!).
+ * • Встановлює `navigator.audioSession.type = "playback"` у Safari 17+, щоб озвучка працювала
+ *   через 4 стереодинаміки iPad навіть коли випадково ввімкнено Silent Mode!
+ * • Гарантує єдиний голосовий потік (`AudioSequencer` із токенами скасування — фрази ніколи не
+ *   накладаються одна на одну), безшовний `playLoop` для приголосних (`snd_*_loop.wav`)
+ *   та поліфонічний `playEffectPitched` для тактильного відгуку дощечок і кнопок.
+ */
+
+export interface AudioManifestEntry {
+  file: string;
+  durationMs: number;
+  isLoop: boolean;
+  category: string;
+}
+
+export interface AudioStep {
+  clipId: string | null;
+  pauseAfterMs: number;
+  onStepStart?: (() => void) | null;
+}
+
+const PRAISE_IDS = ['snd_praise', 'snd_praise_2', 'snd_praise_3', 'snd_praise_4', 'snd_praise_5'];
+
+export class SoundManager {
+  private static instance: SoundManager | null = null;
+
+  private audioCtx: AudioContext | null = null;
+  private manifest: Record<string, AudioManifestEntry> = {};
+  private buffers: Map<string, AudioBuffer> = new Map();
+  private loadingPromises: Map<string, Promise<AudioBuffer | null>> = new Map();
+
+  private activeVoiceSource: AudioBufferSourceNode | null = null;
+  private activeLoopSource: AudioBufferSourceNode | null = null;
+  private activeLoopClipId: string | null = null;
+  private sequenceToken: number = 0;
+  private sequenceTimerId: number | null = null;
+  private lastPraiseIndex: number = -1;
+  private unlocked: boolean = false;
+  private pendingUnlockAction: (() => void) | null = null;
+
+  static getInstance(): SoundManager {
+    if (!SoundManager.instance) {
+      SoundManager.instance = new SoundManager();
+    }
+    return SoundManager.instance;
+  }
+
+  static step(clipId: string, pauseAfterMs: number = 0): AudioStep {
+    return { clipId, pauseAfterMs: Math.max(0, pauseAfterMs), onStepStart: null };
+  }
+
+  static stepWithAction(clipId: string, pauseAfterMs: number, onStepStart: () => void): AudioStep {
+    return { clipId, pauseAfterMs: Math.max(0, pauseAfterMs), onStepStart };
+  }
+
+  static pauseStep(pauseAfterMs: number, onStepStart?: (() => void) | null): AudioStep {
+    return { clipId: null, pauseAfterMs: Math.max(0, pauseAfterMs), onStepStart: onStepStart || null };
+  }
+
+  async init(): Promise<void> {
+    this.configureSafariPlaybackSession();
+    this.installFirstTouchAudioUnlock();
+
+    try {
+      const resp = await fetch('assets/audio/audio-manifest.json');
+      if (resp.ok) {
+        this.manifest = await resp.json();
+      }
+    } catch {
+      // Працює далі навіть якщо маніфест ще підвантажується
+    }
+
+    // Спочатку миттєво декодуємо критичні UI-ефекти та похвалу, потім решту всіх 89 кліпів у фоні в RAM
+    this.preload([
+      'snd_pop',
+      'snd_snap',
+      'snd_wrong',
+      'snd_success',
+      'prompt_bridge',
+      'prompt_balloon',
+      'prompt_train',
+      'prompt_word',
+      'prompt_stickers',
+      'prompt_hint',
+      'prompt_bonus',
+      ...PRAISE_IDS,
+    ]);
+
+    setTimeout(() => {
+      this.preload(Object.keys(this.manifest));
+    }, 180);
+  }
+
+  private configureSafariPlaybackSession(): void {
+    try {
+      const nav = navigator as unknown as { audioSession?: { type: string } };
+      if (nav && nav.audioSession) {
+        nav.audioSession.type = 'playback';
+      }
+    } catch {
+      // Доступно на iPadOS 17+ Safari WebKit
+    }
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.audioCtx) {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctx) {
+        this.audioCtx = new Ctx({ latencyHint: 'interactive' });
+      }
+    }
+    return this.audioCtx;
+  }
+
+  private installFirstTouchAudioUnlock(): void {
+    if (typeof window === 'undefined') return;
+
+    const unlockHandler = (): void => {
+      this.configureSafariPlaybackSession();
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      if (!this.unlocked) {
+        try {
+          const silent = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = silent;
+          src.connect(ctx.destination);
+          src.start(0);
+          this.unlocked = true;
+        } catch {
+          // Ігноруємо
+        }
+      }
+
+      if (this.pendingUnlockAction && ctx.state === 'running') {
+        const fn = this.pendingUnlockAction;
+        this.pendingUnlockAction = null;
+        fn();
+      }
+    };
+
+    window.addEventListener('pointerdown', unlockHandler, { capture: true, passive: true });
+    window.addEventListener('touchstart', unlockHandler, { capture: true, passive: true });
+  }
+
+  preload(clipIds: string[]): void {
+    for (const id of clipIds) {
+      if (id) {
+        this.loadClipBuffer(id).catch(() => {});
+      }
+    }
+  }
+
+  private loadClipBuffer(clipId: string): Promise<AudioBuffer | null> {
+    const existing = this.buffers.get(clipId);
+    if (existing) {
+      return Promise.resolve(existing);
+    }
+    const inflight = this.loadingPromises.get(clipId);
+    if (inflight) {
+      return inflight;
+    }
+
+    const ctx = this.ensureContext();
+    if (!ctx) return Promise.resolve(null);
+
+    const entry = this.manifest[clipId];
+    const url = entry ? entry.file : `assets/audio/${clipId}.m4a`;
+
+    const promise = fetch(url)
+      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`Missing ${url}`))))
+      .then((arr) => ctx.decodeAudioData(arr))
+      .then((decoded) => {
+        this.buffers.set(clipId, decoded);
+        this.loadingPromises.delete(clipId);
+        return decoded;
+      })
+      .catch(() => {
+        this.loadingPromises.delete(clipId);
+        return null;
+      });
+
+    this.loadingPromises.set(clipId, promise);
+    return promise;
+  }
+
+  getDurationMs(clipId: string | null): number {
+    if (!clipId) return 0;
+    const buf = this.buffers.get(clipId);
+    if (buf && buf.duration > 0) {
+      return Math.max(160, Math.round(buf.duration * 1000));
+    }
+    const entry = this.manifest[clipId];
+    if (entry && entry.durationMs > 0) {
+      return entry.durationMs;
+    }
+    return 600;
+  }
+
+  private isTactileClickEffect(clipId: string): boolean {
+    return clipId === 'snd_pop' || clipId === 'snd_snap';
+  }
+
+  playEffect(clipId: string): void {
+    this.playEffectPitched(clipId, 1.0, 0.85);
+  }
+
+  playEffectPitched(clipId: string, rate: number = 1.0, volume: number = 0.85): void {
+    if (!clipId) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const safeRate = Math.max(0.5, Math.min(2.0, rate));
+    const safeVol = Math.max(0.04, Math.min(1.0, volume));
+
+    const playDecoded = (buf: AudioBuffer | null): void => {
+      if (!buf || !this.audioCtx) return;
+      const src = this.audioCtx.createBufferSource();
+      const gain = this.audioCtx.createGain();
+      src.buffer = buf;
+      src.playbackRate.value = safeRate;
+      gain.gain.value = safeVol;
+      src.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      src.start(0);
+    };
+
+    const cached = this.buffers.get(clipId);
+    if (cached) {
+      playDecoded(cached);
+    } else {
+      this.loadClipBuffer(clipId).then(playDecoded);
+    }
+  }
+
+  playSound(clipId: string): void {
+    if (!clipId) return;
+    if (this.isTactileClickEffect(clipId)) {
+      this.playEffect(clipId);
+    } else {
+      this.cancelSequence();
+      this.playVoiceInternal(clipId);
+    }
+  }
+
+  playVoiceAfterPause(clipId: string, pauseBeforeMs: number): void {
+    if (!clipId) return;
+    this.playSequence([SoundManager.pauseStep(pauseBeforeMs, null), SoundManager.step(clipId, 0)]);
+  }
+
+  private playVoiceInternal(clipId: string): void {
+    if (!clipId) return;
+    this.stopActiveVoice();
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const startBuffer = (buf: AudioBuffer | null): void => {
+      if (!buf || !this.audioCtx) return;
+      this.stopActiveVoice();
+      const src = this.audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.audioCtx.destination);
+      src.onended = () => {
+        if (this.activeVoiceSource === src) {
+          this.activeVoiceSource = null;
+        }
+      };
+      this.activeVoiceSource = src;
+      src.start(0);
+    };
+
+    const cached = this.buffers.get(clipId);
+    if (cached) {
+      startBuffer(cached);
+    } else {
+      this.loadClipBuffer(clipId).then(startBuffer);
+    }
+  }
+
+  private stopActiveVoice(): void {
+    if (this.activeVoiceSource) {
+      try {
+        this.activeVoiceSource.onended = null;
+        this.activeVoiceSource.stop();
+      } catch {
+        // Вже зупинено
+      }
+      this.activeVoiceSource = null;
+    }
+  }
+
+  cancelSequence(): void {
+    this.sequenceToken += 1;
+    this.pendingUnlockAction = null;
+    if (this.sequenceTimerId !== null) {
+      window.clearTimeout(this.sequenceTimerId);
+      this.sequenceTimerId = null;
+    }
+    this.stopActiveVoice();
+  }
+
+  playSequence(steps: AudioStep[], onComplete?: (() => void) | null): void {
+    this.cancelSequence();
+    if (!steps || steps.length === 0) {
+      if (onComplete) onComplete();
+      return;
+    }
+
+    const ctx = this.ensureContext();
+    const token = this.sequenceToken;
+
+    if (ctx && ctx.state === 'suspended') {
+      ctx
+        .resume()
+        .then(() => {
+          if (token === this.sequenceToken) {
+            this.runSequenceStep(steps, 0, token, onComplete || null);
+          }
+        })
+        .catch(() => {
+          this.pendingUnlockAction = () => {
+            if (token === this.sequenceToken) {
+              this.runSequenceStep(steps, 0, token, onComplete || null);
+            }
+          };
+        });
+      return;
+    }
+
+    this.runSequenceStep(steps, 0, token, onComplete || null);
+  }
+
+  private runSequenceStep(
+    steps: AudioStep[],
+    index: number,
+    token: number,
+    onComplete: (() => void) | null
+  ): void {
+    if (token !== this.sequenceToken) return;
+    if (index >= steps.length) {
+      this.activeVoiceSource = null;
+      if (onComplete) onComplete();
+      return;
+    }
+
+    const current = steps[index];
+    if (current.onStepStart) {
+      current.onStepStart();
+    }
+    if (token !== this.sequenceToken) return;
+
+    const proceedAfterClip = (durationMs: number): void => {
+      if (token !== this.sequenceToken) return;
+      const totalWaitMs = durationMs + current.pauseAfterMs;
+      if (totalWaitMs <= 0) {
+        this.runSequenceStep(steps, index + 1, token, onComplete);
+      } else {
+        this.sequenceTimerId = window.setTimeout(() => {
+          this.sequenceTimerId = null;
+          this.runSequenceStep(steps, index + 1, token, onComplete);
+        }, totalWaitMs);
+      }
+    };
+
+    if (current.clipId) {
+      const clipId = current.clipId;
+      const cached = this.buffers.get(clipId);
+      if (cached) {
+        this.playVoiceInternal(clipId);
+        proceedAfterClip(this.getDurationMs(clipId));
+      } else {
+        this.loadClipBuffer(clipId).then(() => {
+          if (token !== this.sequenceToken) return;
+          this.playVoiceInternal(clipId);
+          proceedAfterClip(this.getDurationMs(clipId));
+        });
+      }
+    } else {
+      proceedAfterClip(0);
+    }
+  }
+
+  pickRandomPraiseId(): string {
+    let nextIdx = Math.floor(Math.random() * PRAISE_IDS.length);
+    if (nextIdx === this.lastPraiseIndex) {
+      nextIdx = (nextIdx + 1) % PRAISE_IDS.length;
+    }
+    this.lastPraiseIndex = nextIdx;
+    return PRAISE_IDS[nextIdx];
+  }
+
+  playRandomPraise(): void {
+    this.playSound(this.pickRandomPraiseId());
+  }
+
+  playLoop(clipId: string): void {
+    if (!clipId) return;
+    this.cancelSequence();
+    this.stopLoop();
+    this.activeLoopClipId = clipId;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const startLoopBuffer = (buf: AudioBuffer | null): void => {
+      if (!buf || !this.audioCtx || this.activeLoopClipId !== clipId) return;
+      this.stopLoopSourceOnly();
+      const src = this.audioCtx.createBufferSource();
+      const gain = this.audioCtx.createGain();
+      src.buffer = buf;
+      src.loop = true;
+      gain.gain.value = 0.88;
+      src.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      this.activeLoopSource = src;
+      src.start(0);
+    };
+
+    const cached = this.buffers.get(clipId);
+    if (cached) {
+      startLoopBuffer(cached);
+    } else {
+      this.loadClipBuffer(clipId).then(startLoopBuffer);
+    }
+  }
+
+  private stopLoopSourceOnly(): void {
+    if (this.activeLoopSource) {
+      try {
+        this.activeLoopSource.stop();
+      } catch {
+        // Ігноруємо
+      }
+      this.activeLoopSource = null;
+    }
+  }
+
+  stopLoop(): void {
+    this.activeLoopClipId = null;
+    this.stopLoopSourceOnly();
+  }
+
+  stopAll(): void {
+    this.cancelSequence();
+    this.stopLoop();
+  }
+}
