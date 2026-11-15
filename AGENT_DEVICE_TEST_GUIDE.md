@@ -73,24 +73,29 @@ Depending on your environment, use **one** of these inspection methods before ea
 
 ---
 
-### Test 2: Mechanic 1 — Syllable Bridge (`SyllableBridgeActivity`)
+### Test 2: Mechanic 1 — Scenic Syllable Bridge (`SyllableBridgeActivity` v2.5)
 1. Tap `id/cardSyllables` on `MainActivity`.
-2. **Verify initial state (Task 1 = `М` + `А` -> `МА`):**
-   - `id/tvCarLetter` == `"М"`
-   - `id/tvTargetLetter` == `"А"`
+2. **Verify initial state (Mode 1 `1 • Місток`, Task 1 = `М` + `А` -> `МА` / `МАК`):**
+   - `id/pillBridgeMode1` and `id/pillBridgeMode2` are visible (`id/bridgeRiverView` renders animated river & wooden bridge planks; use `android layout` or `screencap` if `uiautomator dump` waits on continuous river animation).
+   - `id/tvCarLetter` == `"М"` (blue consonant cube inside pickup truck bed)
+   - `id/tvTargetLetter` == `"А"` (coral-red vowel dock on island)
    - `id/ivPuppyHelper` is visible.
-3. **Test Smart Hint:** Tap `id/ivPuppyHelper` or wait 6.5 seconds — verify car gently nudges right without crashing.
-4. **Test Drag-to-Merge:**
+3. **Test Smart Hint:** Tap `id/ivPuppyHelper` or wait 6.5 seconds — verify pickup truck gently nudges right without crashing and sequential audio plays without overlapping.
+4. **Test Drag-to-Merge (Mode 1):**
    - Read bounds of `id/carView` `(carX, carY)` and `id/targetIslandView` `(islandX, islandY)`.
-   - Drag the car onto the vowel island smoothly:
+   - Drag the pickup truck onto the vowel island smoothly:
      ```bash
      adb -s $SERIAL shell input swipe <carX> <carY> <islandX> <islandY> 900
      ```
-5. **Verify Win State:**
-   - `id/winOverlay` becomes visible (`id/tvWinSyllable` == `"МА"`).
-   - `id/tvStars` increments to `"1"`.
-6. Tap `id/btnNextSyllable` (`Далі! 🚀`) and verify Task 2 loads (`id/tvCarLetter` == `"Б"`, `id/tvTargetLetter` == `"А"`).
-7. Tap `id/btnHome` to return to `MainActivity`.
+5. **Verify In-World Win State (No fullscreen dark scrim!):**
+   - `id/mergeResultBanner` becomes visible in the sky (`id/tvWinSyllable` == `"МА!"`, `id/tvMergedWordLabel` contains `"МАК"`).
+   - `id/bottomActionRow` (`id/btnReplay` + `id/btnNextSyllable`) becomes visible.
+   - `id/tvStars` increments to `"1"`, and audio plays sequentially with pauses (`"МА!"` -> pause -> `"МАК!"` -> pause -> chime -> pause -> praise).
+6. **Test Mode 2 (`2 • Острови` — 2-Island Vowel Fork):**
+   - Tap `id/btnNextSyllable` (`Далі! 🚀`) to load Task 2 (`id/tvCarLetter` == `"Б"`, `id/tvTargetLetter` == `"А"`).
+   - Tap `id/pillBridgeMode2` (`2 • Острови`) — verify both `id/targetIslandView` (`"А"`) and `id/secondIslandView` (`"У"`) are visible on the upper/lower islands!
+   - Swipe `id/carView` to `id/secondIslandView` first — verify gentle bounce back to start and sequential audio reminder without adding a star.
+   - Tap `id/btnHome` to return to `MainActivity` (keeping star count at `"1"` for the remaining tests).
 
 ---
 
