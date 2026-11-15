@@ -501,7 +501,10 @@ def build_dist() -> Tuple[int, str]:
             if rel_url not in precache_files:
                 precache_files.append(rel_url)
             hasher.update(rel_url.encode("utf-8"))
-            hasher.update(str(f.stat().st_size).encode("utf-8"))
+            if f.suffix in (".js", ".css", ".html", ".webmanifest", ".json"):
+                hasher.update(f.read_bytes())
+            else:
+                hasher.update(str(f.stat().st_size).encode("utf-8"))
 
     version_hash = hasher.hexdigest()[:10]
     precache_payload = {

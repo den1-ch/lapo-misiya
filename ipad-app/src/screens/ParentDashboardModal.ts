@@ -1,0 +1,258 @@
+/**
+ * Математичний Батьківський Шлюз (Adult Math Gate) та «Батьківський куточок» (ParentDashboardModal)
+ * спеціально адаптований під iPad Pro 10.5" (iPadOS 17):
+ * - Перевірка для дорослих (`a + b = ?`, 4 перемішані 3D-плитки відповідей)
+ * - Статистика: зібрані зірочки, відкриті наклейки з 22, «Читає з першої спроби 🌟» та «Ще тренуємося 💪»
+ * - Керування активними раундами складності 1..4 (із захистом від вимкнення всіх раундів)
+ * - Двокрокове підтвердження скидання прогресу
+ * - Інструкція «Керований доступ (Guided Access)» для iPad Pro 10.5" (потрійне натискання фізичної кнопки Home)
+ */
+
+import { SoundManager } from '../audio/SoundManager';
+import { LevelRepository, shuffleArray } from '../data/LevelRepository';
+import { ProgressManager } from '../data/ProgressManager';
+import { JuicySpring } from '../engine/JuicySpring';
+
+const ROUND_DESCRIPTIONS: Record<number, string> = {
+  1: 'Раунд 1 • 3 літери (КІТ, ПЕС, МАК, ДІМ…)',
+  2: 'Раунд 2 • Відкриті склади (МАМА, ТАТО, КАША…)',
+  3: 'Раунд 3 • Різні склади (РИБА, СОВА, ЖАБА…)',
+  4: 'Раунд 4 • Магічні літери Ї, Ґ, Я (ЇЖАК, ПОЇЗД…)',
+};
+
+export class ParentDashboardModal {
+  private readonly soundManager: SoundManager;
+  private readonly progressManager: ProgressManager;
+  private readonly onProgressChanged: () => void;
+  private backdropEl: HTMLDivElement | null = null;
+  private resetConfirmArmed: boolean = false;
+
+  constructor(
+    soundManager: SoundManager,
+    progressManager: ProgressManager,
+    onProgressChanged: () => void
+  ) {
+    this.soundManager = soundManager;
+    this.progressManager = progressManager;
+    this.onProgressChanged = onProgressChanged;
+  }
+
+  openMathGate(): void {
+    this.close();
+    this.resetConfirmArmed = false;
+
+    const a = 4 + Math.floor(Math.random() * 6); // 4..9
+    const b = 3 + Math.floor(Math.random() * 6); // 3..8
+    const correct = a + b;
+
+    const candidates = new Set<number>([correct]);
+    while (candidates.size < 4) {
+      const delta = (Math.floor(Math.random() * 5) + 1) * (Math.random() < 0.5 ? -1 : 1);
+      const val = correct + delta;
+      if (val > 2) candidates.add(val);
+    }
+    const choices = shuffleArray(Array.from(candidates));
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) this.close();
+    });
+
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    card.style.maxWidth = '500px';
+    card.style.textAlign = 'center';
+    card.innerHTML = `
+      <div style="font-size:42px;line-height:1;">🔒</div>
+      <h2 style="margin:10px 0 6px 0;font-size:28px;">Батьківський шлюз</h2>
+      <p style="margin:0 0 18px 0;font-size:18px;font-weight:700;color:#475569;">
+        Розв’яжіть приклад, щоб відкрити налаштування:
+      </p>
+      <div style="font-size:44px;color:#0C4A6E;background:#F0F9FF;border-radius:24px;padding:14px;border:3px solid #BAE6FD;margin-bottom:20px;">
+        ${a} + ${b} = ?
+      </div>
+      <div id="math-choices" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;"></div>
+      <button id="btn-gate-cancel" class="btn-secondary-replay" style="height:54px;font-size:20px;">Скасувати</button>
+    `;
+
+    const choicesBox = card.querySelector('#math-choices') as HTMLDivElement;
+    for (const num of choices) {
+      const btn = document.createElement('button');
+      btn.className = 'bukvar-tile consonant';
+      btn.style.height = '82px';
+      btn.style.fontSize = '34px';
+      btn.textContent = String(num);
+      JuicySpring.attach(btn, false);
+      btn.addEventListener('click', () => {
+        if (num === correct) {
+          this.soundManager.playEffect('snd_snap');
+          this.renderDashboardInside(backdrop);
+        } else {
+          this.soundManager.playEffect('snd_wrong');
+          this.close();
+        }
+      });
+      choicesBox.appendChild(btn);
+    }
+
+    const cancelBtn = card.querySelector('#btn-gate-cancel') as HTMLButtonElement;
+    JuicySpring.attach(cancelBtn, true);
+    cancelBtn.addEventListener('click', () => this.close());
+
+    backdrop.appendChild(card);
+    document.body.appendChild(backdrop);
+    this.backdropEl = backdrop;
+  }
+
+  private renderDashboardInside(backdrop: HTMLDivElement): void {
+    backdrop.innerHTML = '';
+    this.resetConfirmArmed = false;
+
+    const totalStars = this.progressManager.getStars();
+    const unlockedWords = this.progressManager.getUnlockedWordsCount();
+    const totalWords = LevelRepository.getAllWordTasks().length;
+    const mastered = this.progressManager.getMasteredItems();
+    const practice = this.progressManager.getPracticeItems();
+    const swActive = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller);
+
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    card.style.width = 'min(760px, 94vw)';
+
+    const renderChips = (items: string[], bg: string, border: string, color: string, emptyMsg: string): string => {
+      if (items.length === 0) {
+        return `<span style="font-size:16px;font-weight:700;color:#64748B;">${emptyMsg}</span>`;
+      }
+      return items
+        .map(
+          (t) =>
+            `<span style="display:inline-block;padding:6px 14px;border-radius:16px;background:${bg};border:2px solid ${border};color:${color};font-size:18px;margin:4px;">${t}</span>`
+        )
+        .join('');
+    };
+
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
+        <div>
+          <h2 style="margin:0;font-size:30px;">👨‍👩‍👧 Батьківський куточок</h2>
+          <div style="font-size:15px;font-weight:700;color:#0284C7;margin-top:2px;">
+            Лапо-Місія v3.0 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний' : '🌐 Готується офлайн-кеш'})
+          </div>
+        </div>
+        <button id="btn-dash-close" class="btn-circle" style="width:52px;height:52px;font-size:24px;" aria-label="Закрити">✕</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:18px;">
+        <div style="background:#FFFBEB;border:3px solid #FDE68A;border-radius:22px;padding:14px 18px;">
+          <div style="font-size:15px;color:#92400E;font-weight:700;">Зірочок зібрано</div>
+          <div style="font-size:34px;color:#B45309;">⭐ ${totalStars}</div>
+        </div>
+        <div style="background:#F5F3FF;border:3px solid #DDD6FE;border-radius:22px;padding:14px 18px;">
+          <div style="font-size:15px;color:#5B21B6;font-weight:700;">Відкрито друзів у Альбомі</div>
+          <div style="font-size:34px;color:#6D28D9;">🐾 ${unlockedWords} з ${totalWords}</div>
+        </div>
+      </div>
+
+      <div style="background:#F0FDF4;border:2px solid #BBF7D0;border-radius:22px;padding:14px 18px;margin-bottom:12px;">
+        <div style="font-size:18px;color:#166534;margin-bottom:6px;">🌟 Читає з першої спроби</div>
+        <div>${renderChips(mastered, '#DCFCE7', '#86EFAC', '#14532D', 'Ще попереду перші самостійні перемоги!')}</div>
+      </div>
+
+      <div style="background:#FFF7ED;border:2px solid #FED7AA;border-radius:22px;padding:14px 18px;margin-bottom:18px;">
+        <div style="font-size:18px;color:#9A3412;margin-bottom:6px;">💪 Ще тренуємося</div>
+        <div>${renderChips(practice, '#FFEDD5', '#FDBA74', '#7C2D12', 'Наразі немає складних слів — чудова робота!')}</div>
+      </div>
+
+      <div style="background:#F8FAFC;border:2px solid #E2E8F0;border-radius:22px;padding:16px 18px;margin-bottom:16px;">
+        <div style="font-size:19px;margin-bottom:10px;">🎯 Активні раунди в грі «Склади слово»</div>
+        <div id="rounds-toggle-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div id="rounds-notice" style="font-size:14px;color:#E11D48;margin-top:8px;display:none;">
+          Має залишатися увімкненим хоча б один раунд.
+        </div>
+      </div>
+
+      <div style="background:#F0F9FF;border:2px solid #BAE6FD;border-radius:22px;padding:14px 18px;margin-bottom:18px;font-size:15px;line-height:1.45;color:#0C4A6E;font-weight:700;">
+        💡 <strong>Порада для iPad Pro 10.5" (Захист від випадкового виходу):</strong><br/>
+        Увімкніть <em>Параметри ➔ Доступність ➔ Керований доступ (Guided Access)</em>. Під час гри <strong>тричі натисніть фізичну кнопку Home</strong> — це заблокує випадкове згортання гри та системні жести чотирма пальцями!
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <button id="btn-reset-progress" style="
+          height:52px;padding:0 22px;border-radius:26px;background:#FEE2E2;border:2px solid #FCA5A5;
+          color:#B91C1C;font-size:18px;">🗑️ Скинути прогрес</button>
+        <button id="btn-dash-done" class="btn-primary-next" style="height:56px;font-size:22px;padding:0 28px;">Готово ✓</button>
+      </div>
+    `;
+
+    backdrop.appendChild(card);
+
+    // Перемикачі раундів 1..4
+    const roundsList = card.querySelector('#rounds-toggle-list') as HTMLDivElement;
+    const noticeEl = card.querySelector('#rounds-notice') as HTMLDivElement;
+
+    const rebuildRoundButtons = (): void => {
+      roundsList.innerHTML = '';
+      for (let r = 1; r <= 4; r++) {
+        const enabled = this.progressManager.isRoundEnabled(r);
+        const rowBtn = document.createElement('button');
+        rowBtn.style.display = 'flex';
+        rowBtn.style.alignItems = 'center';
+        rowBtn.style.justifyContent = 'space-between';
+        rowBtn.style.padding = '10px 16px';
+        rowBtn.style.borderRadius = '16px';
+        rowBtn.style.background = enabled ? '#EFF6FF' : '#F1F5F9';
+        rowBtn.style.border = `2px solid ${enabled ? '#60A5FA' : '#CBD5E1'}`;
+        rowBtn.style.color = enabled ? '#1E3A8A' : '#64748B';
+        rowBtn.style.fontSize = '17px';
+        rowBtn.innerHTML = `
+          <span>${ROUND_DESCRIPTIONS[r]}</span>
+          <span style="padding:4px 12px;border-radius:12px;background:${enabled ? '#2563EB' : '#94A3B8'};color:#FFFFFF;font-size:15px;">
+            ${enabled ? 'Увімкнено' : 'Вимкнено'}
+          </span>
+        `;
+        rowBtn.addEventListener('click', () => {
+          const ok = this.progressManager.setRoundEnabled(r, !enabled);
+          if (!ok) {
+            noticeEl.style.display = 'block';
+            this.soundManager.playEffect('snd_wrong');
+            return;
+          }
+          noticeEl.style.display = 'none';
+          this.soundManager.playEffectPitched('snd_pop', 1.15, 0.4);
+          rebuildRoundButtons();
+          this.onProgressChanged();
+        });
+        roundsList.appendChild(rowBtn);
+      }
+    };
+    rebuildRoundButtons();
+
+    const closeBtn = card.querySelector('#btn-dash-close') as HTMLButtonElement;
+    const doneBtn = card.querySelector('#btn-dash-done') as HTMLButtonElement;
+    const resetBtn = card.querySelector('#btn-reset-progress') as HTMLButtonElement;
+
+    JuicySpring.attachToAll([closeBtn, doneBtn, resetBtn], true);
+    closeBtn.addEventListener('click', () => this.close());
+    doneBtn.addEventListener('click', () => this.close());
+
+    resetBtn.addEventListener('click', () => {
+      if (!this.resetConfirmArmed) {
+        this.resetConfirmArmed = true;
+        resetBtn.textContent = '⚠️ Точно скинути все? Натисніть ще раз';
+        resetBtn.style.background = '#EF4444';
+        resetBtn.style.color = '#FFFFFF';
+        return;
+      }
+      this.progressManager.resetAllProgress();
+      this.soundManager.playEffect('snd_pop');
+      this.onProgressChanged();
+      this.renderDashboardInside(backdrop);
+    });
+  }
+
+  close(): void {
+    this.backdropEl?.remove();
+    this.backdropEl = null;
+  }
+}

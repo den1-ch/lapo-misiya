@@ -1,12 +1,16 @@
 /**
- * Головна точка входу «Лапо-Місія» v3.0 (Цуценя Тося) для iPad Pro 10.5" (iPadOS 17).
+ * Головна точка входу «Лапо-Місія» v3.0 (Цуценя Тося) для iPad Pro 10.5" (iPadOS 17):
+ * - Підключає всі 5 ігрових станцій + Батьківський куточок із математичним шлюзом
+ * - Активує 120Hz ProMotion пружини, Safari WebAudio сесію та 100% офлайн Service Worker
  */
 
 import { SoundManager } from './audio/SoundManager';
 import { ProgressManager } from './data/ProgressManager';
-import { JuicySpring, registerTactileMicroClick } from './engine/JuicySpring';
+import { registerTactileMicroClick } from './engine/JuicySpring';
 import { BalloonPopScreen } from './screens/BalloonPopScreen';
-import { AppContext, AppScreen, ScreenId, ScreenIdValue, ScreenRouter } from './screens/ScreenRouter';
+import { ParentDashboardModal } from './screens/ParentDashboardModal';
+import { AppContext, ScreenId, ScreenIdValue, ScreenRouter } from './screens/ScreenRouter';
+import { StickerBookScreen } from './screens/StickerBookScreen';
 import { SyllableBridgeScreen } from './screens/SyllableBridgeScreen';
 import { SyllableTrainScreen } from './screens/SyllableTrainScreen';
 import { ValleyHomeScreen } from './screens/ValleyHomeScreen';
@@ -30,35 +34,24 @@ function installChildProofSafariGuards(): void {
   );
 }
 
-function createComingSoonScreen(title: string, ctx: AppContext): AppScreen {
-  let el: HTMLDivElement | null = null;
-  return {
-    mount(container: HTMLElement): void {
-      el = document.createElement('div');
-      el.className = 'screen-root';
-      el.style.alignItems = 'center';
-      el.style.justifyContent = 'center';
-      el.style.gap = '20px';
-      el.innerHTML = `
-        <div class="character-showcase-card">
-          <h2 style="margin:0;font-size:32px;">${title}</h2>
-          <button id="btn-back-home" class="btn-primary-next">🏠 До Долини Пригод</button>
-        </div>
-      `;
-      container.appendChild(el);
-      const backBtn = el.querySelector('#btn-back-home') as HTMLButtonElement;
-      JuicySpring.attach(backBtn, true);
-      backBtn.addEventListener('click', () => ctx.navigate(ScreenId.VALLEY));
-    },
-    destroy(): void {
-      el?.remove();
-      el = null;
-    },
-  };
+function registerOfflineServiceWorker(): void {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  const isSecureContextForSw =
+    window.location.protocol === 'https:' ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
+  if (!isSecureContextForSw) return;
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Тихо ігноруємо, якщо браузер запущено в тимчасовому HTTP LAN-режимі без HTTPS
+    });
+  });
 }
 
 function bootstrapApp(): void {
   installChildProofSafariGuards();
+  registerOfflineServiceWorker();
 
   const soundManager = SoundManager.getInstance();
   soundManager.init();
@@ -76,6 +69,9 @@ function bootstrapApp(): void {
   bubbleParty.mount(document.body);
 
   const router = new ScreenRouter(root);
+  const parentModal = new ParentDashboardModal(soundManager, progressManager, () => {
+    router.refreshCurrent();
+  });
 
   const appCtx: AppContext = {
     soundManager,
@@ -86,7 +82,7 @@ function bootstrapApp(): void {
       router.navigate(screenId);
     },
     openParentGate(): void {
-      soundManager.playEffect('snd_pop');
+      parentModal.openMathGate();
     },
   };
 
@@ -96,7 +92,7 @@ function bootstrapApp(): void {
   router.register(ScreenId.BALLOONS, (ctx) => new BalloonPopScreen(ctx));
   router.register(ScreenId.TRAIN, (ctx) => new SyllableTrainScreen(ctx));
   router.register(ScreenId.WORDS, (ctx) => new WordBuilderScreen(ctx));
-  router.register(ScreenId.STICKERS, (ctx) => createComingSoonScreen('Альбом друзів', ctx));
+  router.register(ScreenId.STICKERS, (ctx) => new StickerBookScreen(ctx));
 
   router.navigate(ScreenId.VALLEY);
 }
