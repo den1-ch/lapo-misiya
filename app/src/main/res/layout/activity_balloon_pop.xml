@@ -26,10 +26,24 @@
             android:layout_height="56dp"
             android:layout_gravity="top|start"
             android:layout_marginStart="22dp"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="42dp"
             android:alpha="0.85"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_cloud" />
+
+        <!-- Компактний індикатор серії з 5 кульок до Свята бульбашок -->
+        <LinearLayout
+            android:id="@+id/seriesProgressRow"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_floating_pill"
+            android:elevation="5dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp" />
 
         <ImageView
             android:id="@+id/ivCloudRight"

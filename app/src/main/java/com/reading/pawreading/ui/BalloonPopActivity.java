@@ -17,6 +17,7 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.reading.pawreading.R;
@@ -56,6 +57,7 @@ public class BalloonPopActivity extends BaseChildActivity {
     }
 
     private FrameLayout balloonsStage;
+    private LinearLayout seriesProgressRow;
     private TextView tvStars;
     private ImageView ivPuppyHelper;
     private ConfettiView confettiView;
@@ -83,12 +85,14 @@ public class BalloonPopActivity extends BaseChildActivity {
         tasks = LevelRepository.getBalloonTasks();
 
         balloonsStage = findViewById(R.id.balloonsStage);
+        seriesProgressRow = findViewById(R.id.seriesProgressRow);
         tvStars = findViewById(R.id.tvStars);
         ivPuppyHelper = findViewById(R.id.ivPuppyHelper);
         confettiView = findViewById(R.id.confettiView);
         bubblePartyView = findViewById(R.id.bubblePartyView);
 
         tvStars.setText(String.valueOf(progressManager.getStars()));
+        updateSeriesProgressDots(progressManager.getStars());
 
         preloadAudio();
         setupControls();
@@ -168,7 +172,7 @@ public class BalloonPopActivity extends BaseChildActivity {
             fb.choice = choice;
             fb.baseX = (i * laneWidth) + (laneWidth - balloonW) * 0.5f;
             fb.y = stageH * (0.68f + (i % 2) * 0.16f);
-            fb.speedY = (58f + (i * 9f)) * density;
+            fb.speedY = (44f + (i * 7f)) * density;
             fb.phase = i * 2.1f;
 
             balloonContainer.setX(fb.baseX);
@@ -277,6 +281,7 @@ public class BalloonPopActivity extends BaseChildActivity {
             progressManager.recordAttemptResult(choice.getText(), wrongTapsInRound == 0);
             int updatedStars = progressManager.addStar();
             tvStars.setText(String.valueOf(updatedStars));
+            updateSeriesProgressDots(updatedStars);
 
             confettiView.burst();
 
@@ -328,6 +333,24 @@ public class BalloonPopActivity extends BaseChildActivity {
                     }
                 }
             }
+        }
+    }
+
+    private void updateSeriesProgressDots(int stars) {
+        if (seriesProgressRow == null) return;
+        seriesProgressRow.removeAllViews();
+        int stepInFive = stars % 5;
+        for (int i = 0; i < 5; i++) {
+            ImageView dot = new ImageView(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(20), dpToPx(20));
+            if (i > 0) {
+                lp.setMarginStart(dpToPx(6));
+            }
+            dot.setLayoutParams(lp);
+            dot.setImageResource(R.drawable.ic_star);
+            boolean lit = (stars > 0 && stepInFive == 0) || (i < stepInFive);
+            dot.setAlpha(lit ? 1.0f : 0.25f);
+            seriesProgressRow.addView(dot);
         }
     }
 

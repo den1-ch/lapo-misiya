@@ -81,20 +81,42 @@
                         android:textStyle="bold" />
                 </FrameLayout>
 
-                <!-- Залізнична колія та потяг: [🚂 РИ] + [ _ ] -->
+                <!-- Залізнична колія зі шпалами, клубами пари та потягом: [🚂 РИ] + [ _ ] -->
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="20dp"
                     android:clipChildren="false">
 
-                    <!-- Рейка -->
-                    <View
+                    <!-- Клуби білої пари з труби паровоза при зчепленні -->
+                    <ImageView
+                        android:id="@+id/ivSteamPuff1"
+                        android:layout_width="42dp"
+                        android:layout_height="28dp"
+                        android:layout_gravity="top|start"
+                        android:layout_marginStart="46dp"
+                        android:alpha="0"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_cloud" />
+
+                    <ImageView
+                        android:id="@+id/ivSteamPuff2"
+                        android:layout_width="30dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="top|start"
+                        android:layout_marginStart="64dp"
+                        android:alpha="0"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_cloud" />
+
+                    <!-- Залізнична колія зі шпалами -->
+                    <ImageView
                         android:layout_width="match_parent"
-                        android:layout_height="10dp"
+                        android:layout_height="22dp"
                         android:layout_gravity="bottom"
-                        android:layout_marginBottom="6dp"
-                        android:background="@color/road_asphalt" />
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        app:srcCompat="@drawable/ic_railway_track" />
 
                     <LinearLayout
                         android:id="@+id/trainAssemblyRow"
@@ -102,7 +124,8 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:orientation="horizontal"
-                        android:paddingBottom="12dp">
+                        android:paddingTop="14dp"
+                        android:paddingBottom="14dp">
 
                         <!-- Локомотив (Перший склад) -->
                         <LinearLayout

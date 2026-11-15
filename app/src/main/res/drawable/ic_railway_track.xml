@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="24dp"
+    android:viewportWidth="320"
+    android:viewportHeight="24">
+
+    <!-- Дерев'яні шпали вздовж усієї колії -->
+    <path android:fillColor="#92400E" android:pathData="M8,2 H20 V22 H8 Z" />
+    <path android:fillColor="#92400E" android:pathData="M34,2 H46 V22 H34 Z" />
+    <path android:fillColor="#92400E" android:pathData="M60,2 H72 V22 H60 Z" />
+    <path android:fillColor="#92400E" android:pathData="M86,2 H98 V22 H86 Z" />
+    <path android:fillColor="#92400E" android:pathData="M112,2 H124 V22 H112 Z" />
+    <path android:fillColor="#92400E" android:pathData="M138,2 H150 V22 H138 Z" />
+    <path android:fillColor="#92400E" android:pathData="M164,2 H176 V22 H164 Z" />
+    <path android:fillColor="#92400E" android:pathData="M190,2 H202 V22 H190 Z" />
+    <path android:fillColor="#92400E" android:pathData="M216,2 H228 V22 H216 Z" />
+    <path android:fillColor="#92400E" android:pathData="M242,2 H254 V22 H242 Z" />
+    <path android:fillColor="#92400E" android:pathData="M268,2 H280 V22 H268 Z" />
+    <path android:fillColor="#92400E" android:pathData="M294,2 H306 V22 H294 Z" />
+
+    <!-- Подвійні сталеві рейки з відблиском -->
+    <path android:fillColor="#475569" android:pathData="M0,5 H320 V9 H0 Z" />
+    <path android:fillColor="#CBD5E1" android:pathData="M0,5 H320 V6.8 H0 Z" />
+    <path android:fillColor="#475569" android:pathData="M0,15 H320 V19 H0 Z" />
+    <path android:fillColor="#CBD5E1" android:pathData="M0,15 H320 V16.8 H0 Z" />
+</vector>

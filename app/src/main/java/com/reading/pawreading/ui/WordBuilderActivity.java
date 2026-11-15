@@ -44,13 +44,11 @@ import java.util.List;
  */
 public class WordBuilderActivity extends BaseChildActivity {
 
-    private static final int[] TILE_DRAWABLES = {
-            R.drawable.bg_tile_blue,
-            R.drawable.bg_tile_amber,
-            R.drawable.bg_tile_emerald,
-            R.drawable.bg_tile_purple,
-            R.drawable.bg_tile_rose
-    };
+    private static int getBukvarTileDrawable(String letter) {
+        return LevelRepository.isVowel(letter)
+                ? R.drawable.bg_tile_rose
+                : R.drawable.bg_tile_blue;
+    }
 
     private ImageView ivCharacter;
     private ImageView ivPuppyHelper;
@@ -330,6 +328,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         }
         for (TextView tile : tileViews) {
             tile.setRotation(0f);
+            tile.setBackgroundResource(getBukvarTileDrawable(tile.getText().toString()));
         }
     }
 
@@ -358,6 +357,16 @@ public class WordBuilderActivity extends BaseChildActivity {
             slot.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
             slot.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
 
+            final int idx = i;
+            slot.setOnClickListener(v -> {
+                if (slotFilled != null && idx < slotFilled.length && slotFilled[idx]) {
+                    v.animate().scaleX(1.14f).scaleY(1.14f).setDuration(100)
+                            .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
+                            .start();
+                    soundManager.playSound(LevelRepository.getPhonemeSoundRes(slot.getText().toString()));
+                }
+            });
+
             slotsContainer.addView(slot);
             slotViews.add(slot);
         }
@@ -383,7 +392,7 @@ public class WordBuilderActivity extends BaseChildActivity {
                 lp.setMarginStart(dpToPx(8));
             }
             tile.setLayoutParams(lp);
-            tile.setBackgroundResource(TILE_DRAWABLES[i % TILE_DRAWABLES.length]);
+            tile.setBackgroundResource(getBukvarTileDrawable(letter));
             tile.setGravity(Gravity.CENTER);
             tile.setText(letter);
             tile.setTextColor(ContextCompat.getColor(this, R.color.white));
@@ -533,7 +542,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         TextView slot = slotViews.get(slotIndex);
         slot.setText(letter);
         slot.setTextColor(ContextCompat.getColor(this, R.color.white));
-        slot.setBackgroundResource(R.drawable.bg_slot_filled);
+        slot.setBackgroundResource(getBukvarTileDrawable(letter));
         slot.setScaleX(0.7f);
         slot.setScaleY(0.7f);
         slot.animate()
@@ -617,7 +626,7 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         seq.add(SoundManager.stepWithAction(task.getWordAudioResId(), 380L, () -> {
             for (TextView slot : slotViews) {
-                slot.setBackgroundResource(R.drawable.bg_slot_filled);
+                slot.setBackgroundResource(getBukvarTileDrawable(slot.getText().toString()));
             }
 
             ivCharacter.clearColorFilter();

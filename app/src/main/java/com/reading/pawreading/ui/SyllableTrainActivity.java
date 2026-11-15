@@ -51,6 +51,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
     private ImageView ivCharacter;
     private ImageView ivPuppyHelper;
+    private ImageView ivSteamPuff1;
+    private ImageView ivSteamPuff2;
     private TextView tvCharacterBadge;
     private View locomotiveCard;
     private View trainAssemblyRow;
@@ -113,6 +115,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
     private void bindViews() {
         ivCharacter = findViewById(R.id.ivCharacter);
         ivPuppyHelper = findViewById(R.id.ivPuppyHelper);
+        ivSteamPuff1 = findViewById(R.id.ivSteamPuff1);
+        ivSteamPuff2 = findViewById(R.id.ivSteamPuff2);
         tvCharacterBadge = findViewById(R.id.tvCharacterBadge);
         locomotiveCard = findViewById(R.id.locomotiveCard);
         trainAssemblyRow = findViewById(R.id.trainAssemblyRow);
@@ -153,6 +157,15 @@ public class SyllableTrainActivity extends BaseChildActivity {
             soundManager.playSound(tasks.get(currentTaskIdx).getFirstSyllableAudioRes());
         });
 
+        tvWagonSlot.setOnClickListener(v -> {
+            if (isCoupled) {
+                v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(100)
+                        .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
+                        .start();
+                soundManager.playSound(tasks.get(currentTaskIdx).getSecondSyllableAudioRes());
+            }
+        });
+
         ivPuppyHelper.setOnClickListener(v -> {
             v.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120)
                     .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(150).start())
@@ -182,6 +195,10 @@ public class SyllableTrainActivity extends BaseChildActivity {
         SyllableTrainTask task = tasks.get(currentTaskIdx);
 
         trainAssemblyRow.setTranslationX(0f);
+        ivSteamPuff1.setAlpha(0f);
+        ivSteamPuff1.setTranslationY(0f);
+        ivSteamPuff2.setAlpha(0f);
+        ivSteamPuff2.setTranslationY(0f);
         ivCharacter.setImageResource(task.getImageResId());
         ivCharacter.setColorFilter(
                 ContextCompat.getColor(this, R.color.silhouette_shadow),
@@ -401,6 +418,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
                                 .start()
                 ),
                 SoundManager.stepWithAction(task.getWordAudioResId(), 380L, () -> {
+                    animateSteamPuffs();
                     trainAssemblyRow.animate()
                             .translationX(-dpToPx(14))
                             .setDuration(240)
@@ -445,6 +463,34 @@ public class SyllableTrainActivity extends BaseChildActivity {
                 bubblePartyView.startBubbleParty(soundManager);
             }
         });
+    }
+
+    private void animateSteamPuffs() {
+        ivSteamPuff1.setTranslationY(dpToPx(6));
+        ivSteamPuff1.setScaleX(0.6f);
+        ivSteamPuff1.setScaleY(0.6f);
+        ivSteamPuff1.setAlpha(0.95f);
+        ivSteamPuff1.animate()
+                .translationY(-dpToPx(26))
+                .scaleX(1.25f)
+                .scaleY(1.25f)
+                .alpha(0f)
+                .setDuration(750)
+                .start();
+
+        handler.postDelayed(() -> {
+            ivSteamPuff2.setTranslationY(dpToPx(8));
+            ivSteamPuff2.setScaleX(0.5f);
+            ivSteamPuff2.setScaleY(0.5f);
+            ivSteamPuff2.setAlpha(0.9f);
+            ivSteamPuff2.animate()
+                    .translationY(-dpToPx(30))
+                    .scaleX(1.3f)
+                    .scaleY(1.3f)
+                    .alpha(0f)
+                    .setDuration(800)
+                    .start();
+        }, 200L);
     }
 
     private Rect getScreenRect(View view) {
