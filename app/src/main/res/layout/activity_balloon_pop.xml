@@ -6,7 +6,7 @@
     android:background="@color/sky_bg_mid"
     android:splitMotionEvents="false">
 
-    <!-- Небесна галявина, де плавно летять повітряні кульки -->
+    <!-- Небесна галявина з 3-шаровим паралаксом, де плавно летять 3D-фольговані кульки -->
     <FrameLayout
         android:id="@+id/balloonSkyArea"
         android:layout_width="match_parent"
@@ -18,6 +18,12 @@
         android:background="@drawable/bg_sky_scene"
         android:clipChildren="true"
         android:splitMotionEvents="false">
+
+        <!-- 3-шаровий паралакс-небосхил із променями сонця, монгольф'єрами та плануючими стрічками -->
+        <com.reading.pawreading.ui.view.BalloonSkySceneView
+            android:id="@+id/balloonSkySceneView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
 
         <!-- Хмаринки -->
         <ImageView
