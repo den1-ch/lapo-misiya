@@ -9,10 +9,13 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.reading.pawreading.audio.SoundManager;
+
 /**
  * Базова Activity із захистом для 4-річної дитини (Child-proofing):
  * - Sticky Immersive Mode (приховує системні панелі навігації від випадкових натискань)
  * - Утримує екран увімкненим під час гри
+ * - Автоматично зупиняє попередню озвучку при переході між екранами
  */
 public abstract class BaseChildActivity extends AppCompatActivity {
 
@@ -21,6 +24,12 @@ public abstract class BaseChildActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         enableImmersiveMode();
+    }
+
+    @Override
+    protected void onPause() {
+        SoundManager.getInstance(this).stopAll();
+        super.onPause();
     }
 
     @Override

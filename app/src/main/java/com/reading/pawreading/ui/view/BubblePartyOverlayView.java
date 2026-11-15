@@ -50,6 +50,7 @@ public class BubblePartyOverlayView extends View {
 
     private ValueAnimator animator;
     private long lastMs = 0L;
+    private Runnable finishCallback;
 
     public BubblePartyOverlayView(Context context) {
         super(context);
@@ -78,6 +79,11 @@ public class BubblePartyOverlayView extends View {
     }
 
     public void startBubbleParty(SoundManager soundManager) {
+        startBubbleParty(soundManager, null);
+    }
+
+    public void startBubbleParty(SoundManager soundManager, Runnable onPartyFinished) {
+        this.finishCallback = onPartyFinished;
         post(() -> {
             int w = getWidth() > 0 ? getWidth() : 900;
             int h = getHeight() > 0 ? getHeight() : 1600;
@@ -136,10 +142,16 @@ public class BubblePartyOverlayView extends View {
     public void stopParty() {
         if (animator != null) {
             animator.cancel();
+            animator = null;
         }
         bubbles.clear();
         setClickable(false);
         setVisibility(GONE);
+        Runnable cb = finishCallback;
+        finishCallback = null;
+        if (cb != null) {
+            cb.run();
+        }
     }
 
     @Override

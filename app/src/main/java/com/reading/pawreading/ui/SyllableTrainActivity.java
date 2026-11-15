@@ -33,6 +33,7 @@ import com.reading.pawreading.ui.view.BubblePartyOverlayView;
 import com.reading.pawreading.ui.view.ConfettiView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -160,7 +161,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
         });
 
         btnNextTrain.setOnClickListener(v -> {
-            soundManager.playSound(R.raw.snd_pop);
+            soundManager.cancelSequence();
+            soundManager.playEffect(R.raw.snd_pop);
             currentTaskIdx = (currentTaskIdx + 1) % tasks.size();
             loadTrainTask();
         });
@@ -205,10 +207,13 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
         if (isFirstLoad) {
             isFirstLoad = false;
-            handler.postDelayed(() -> soundManager.playSound(R.raw.prompt_train), 250L);
-            handler.postDelayed(() -> soundManager.playSound(task.getWordAudioResId()), 1550L);
+            soundManager.playSequence(
+                    SoundManager.pauseStep(280L, null),
+                    SoundManager.step(R.raw.prompt_train, 480L),
+                    SoundManager.step(task.getWordAudioResId(), 0L)
+            );
         } else {
-            handler.postDelayed(() -> soundManager.playSound(task.getWordAudioResId()), 320L);
+            soundManager.playVoiceAfterPause(task.getWordAudioResId(), 450L);
         }
         resetHintTimer();
     }
@@ -361,7 +366,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
     private void onWagonCoupled(TextView wagon, SyllableTrainTask.WagonOption option) {
         isCoupled = true;
         handler.removeCallbacks(idleHintRunnable);
-        soundManager.playSound(R.raw.snd_snap);
+        soundManager.playEffect(R.raw.snd_snap);
 
         wagon.setEnabled(false);
         wagon.setVisibility(View.INVISIBLE);
@@ -380,66 +385,66 @@ public class SyllableTrainActivity extends BaseChildActivity {
                 .withEndAction(() -> tvWagonSlot.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
                 .start();
 
-        // Послідовно озвучуємо: Склад 1 -> Склад 2 -> Ціле слово!
-        handler.postDelayed(() -> {
-            locomotiveCard.animate().scaleX(1.12f).scaleY(1.12f).setDuration(160)
-                    .withEndAction(() -> locomotiveCard.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
-                    .start();
-            soundManager.playSound(task.getFirstSyllableAudioRes());
-        }, 300L);
+        final boolean[] milestoneReached = {false};
 
-        handler.postDelayed(() -> {
-            tvWagonSlot.animate().scaleX(1.12f).scaleY(1.12f).setDuration(160)
-                    .withEndAction(() -> tvWagonSlot.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
-                    .start();
-            soundManager.playSound(task.getSecondSyllableAudioRes());
-        }, 780L);
+        // Послідовно озвучуємо з паузами: Склад 1 -> Склад 2 -> Ціле слово -> Успіх -> Похвала!
+        List<SoundManager.AudioStep> steps = Arrays.asList(
+                SoundManager.pauseStep(280L, null),
+                SoundManager.stepWithAction(task.getFirstSyllableAudioRes(), 340L, () ->
+                        locomotiveCard.animate().scaleX(1.12f).scaleY(1.12f).setDuration(160)
+                                .withEndAction(() -> locomotiveCard.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
+                                .start()
+                ),
+                SoundManager.stepWithAction(task.getSecondSyllableAudioRes(), 400L, () ->
+                        tvWagonSlot.animate().scaleX(1.12f).scaleY(1.12f).setDuration(160)
+                                .withEndAction(() -> tvWagonSlot.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
+                                .start()
+                ),
+                SoundManager.stepWithAction(task.getWordAudioResId(), 380L, () -> {
+                    trainAssemblyRow.animate()
+                            .translationX(-dpToPx(14))
+                            .setDuration(240)
+                            .withEndAction(() -> trainAssemblyRow.animate().translationX(0f).setDuration(240).start())
+                            .start();
 
-        handler.postDelayed(() -> {
-            soundManager.playSound(task.getWordAudioResId());
+                    ivCharacter.clearColorFilter();
+                    ivCharacter.animate()
+                            .scaleX(1.18f).scaleY(1.18f)
+                            .setDuration(320)
+                            .setInterpolator(new OvershootInterpolator(2.0f))
+                            .start();
 
-            // Потяг радісно рушає трохи вперед!
-            trainAssemblyRow.animate()
-                    .translationX(-dpToPx(14))
-                    .setDuration(240)
-                    .withEndAction(() -> trainAssemblyRow.animate().translationX(0f).setDuration(240).start())
-                    .start();
+                    tvCharacterBadge.setText(task.getFullWord() + "!");
+                    tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
+                    tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
 
-            ivCharacter.clearColorFilter();
-            ivCharacter.animate()
-                    .scaleX(1.18f).scaleY(1.18f)
-                    .setDuration(320)
-                    .setInterpolator(new OvershootInterpolator(2.0f))
-                    .start();
+                    progressManager.unlockWordSticker(task.getFullWord());
+                    progressManager.recordAttemptResult(task.getFullWord(), !hadWrongTryInTask);
 
-            tvCharacterBadge.setText(task.getFullWord() + "!");
-            tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
-            tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
+                    int updatedStars = progressManager.addStar();
+                    tvStars.setText(String.valueOf(updatedStars));
+                    confettiView.burst();
+                    milestoneReached[0] = progressManager.isBubblePartyMilestone(updatedStars);
 
-            progressManager.unlockWordSticker(task.getFullWord());
-            progressManager.recordAttemptResult(task.getFullWord(), !hadWrongTryInTask);
+                    wagonsPoolContainer.setVisibility(View.GONE);
+                    btnNextTrain.setVisibility(View.VISIBLE);
+                    btnNextTrain.setScaleX(0.6f);
+                    btnNextTrain.setScaleY(0.6f);
+                    btnNextTrain.animate()
+                            .scaleX(1f).scaleY(1f)
+                            .setDuration(300)
+                            .setInterpolator(new OvershootInterpolator())
+                            .start();
+                }),
+                SoundManager.step(R.raw.snd_success, 350L),
+                SoundManager.step(soundManager.pickRandomPraiseResId(), 600L)
+        );
 
-            int updatedStars = progressManager.addStar();
-            tvStars.setText(String.valueOf(updatedStars));
-            confettiView.burst();
-
-            handler.postDelayed(() -> soundManager.playSound(R.raw.snd_success), 420L);
-            handler.postDelayed(() -> soundManager.playRandomPraise(), 860L);
-
-            if (progressManager.isBubblePartyMilestone(updatedStars)) {
-                handler.postDelayed(() -> bubblePartyView.startBubbleParty(soundManager), 1400L);
+        soundManager.playSequence(steps, () -> {
+            if (!isFinishing() && !isDestroyed() && milestoneReached[0]) {
+                bubblePartyView.startBubbleParty(soundManager);
             }
-
-            wagonsPoolContainer.setVisibility(View.GONE);
-            btnNextTrain.setVisibility(View.VISIBLE);
-            btnNextTrain.setScaleX(0.6f);
-            btnNextTrain.setScaleY(0.6f);
-            btnNextTrain.animate()
-                    .scaleX(1f).scaleY(1f)
-                    .setDuration(300)
-                    .setInterpolator(new OvershootInterpolator())
-                    .start();
-        }, 1300L);
+        });
     }
 
     private Rect getScreenRect(View view) {

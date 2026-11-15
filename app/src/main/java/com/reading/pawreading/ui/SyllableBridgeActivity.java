@@ -24,6 +24,7 @@ import com.reading.pawreading.data.model.SyllableTask;
 import com.reading.pawreading.ui.view.BubblePartyOverlayView;
 import com.reading.pawreading.ui.view.ConfettiView;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -94,7 +95,12 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         loadCurrentTask(true);
         setupTouchControls();
 
-        handler.postDelayed(() -> soundManager.playSound(R.raw.prompt_bridge), 400L);
+        SyllableTask first = tasks.get(currentTaskIndex);
+        soundManager.playSequence(
+                SoundManager.pauseStep(280L, null),
+                SoundManager.step(R.raw.prompt_bridge, 480L),
+                SoundManager.step(first.getSoundResultRes(), 0L)
+        );
     }
 
     private void bindViews() {
@@ -144,17 +150,20 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
         View btnReplay = findViewById(R.id.btnReplay);
         btnReplay.setOnClickListener(v -> {
-            soundManager.playSound(R.raw.snd_pop);
+            soundManager.cancelSequence();
+            soundManager.playEffect(R.raw.snd_pop);
             hideWinOverlay();
             resetCarPosition(false);
         });
 
         View btnNext = findViewById(R.id.btnNextSyllable);
         btnNext.setOnClickListener(v -> {
-            soundManager.playSound(R.raw.snd_pop);
+            soundManager.cancelSequence();
+            soundManager.playEffect(R.raw.snd_pop);
             hideWinOverlay();
             currentTaskIndex = (currentTaskIndex + 1) % tasks.size();
             loadCurrentTask(false);
+            soundManager.playVoiceAfterPause(tasks.get(currentTaskIndex).getSoundResultRes(), 450L);
         });
     }
 
@@ -354,22 +363,25 @@ public class SyllableBridgeActivity extends BaseChildActivity {
                 .withEndAction(() -> ivPuppyHelper.animate().translationY(0f).setDuration(180).start())
                 .start();
 
-        soundManager.playSound(task.getSoundResultRes());
         progressManager.recordAttemptResult(task.getResultSyllable(), true);
 
         int newStars = progressManager.addStar();
         tvStars.setText(String.valueOf(newStars));
-
         confettiView.burst();
-        handler.postDelayed(() -> soundManager.playSound(R.raw.snd_success), 350);
-        handler.postDelayed(() -> soundManager.playRandomPraise(), 780);
 
-        handler.postDelayed(() -> {
-            showWinOverlay(task);
-            if (progressManager.isBubblePartyMilestone(newStars)) {
-                handler.postDelayed(() -> bubblePartyView.startBubbleParty(soundManager), 900);
+        boolean milestone = progressManager.isBubblePartyMilestone(newStars);
+        List<SoundManager.AudioStep> winSteps = Arrays.asList(
+                SoundManager.step(task.getSoundResultRes(), 340L),
+                SoundManager.pauseStep(80L, () -> showWinOverlay(task)),
+                SoundManager.step(R.raw.snd_success, 350L),
+                SoundManager.step(soundManager.pickRandomPraiseResId(), 600L)
+        );
+
+        soundManager.playSequence(winSteps, () -> {
+            if (!isFinishing() && !isDestroyed() && milestone) {
+                bubblePartyView.startBubbleParty(soundManager);
             }
-        }, 450);
+        });
     }
 
     private void showWinOverlay(SyllableTask task) {

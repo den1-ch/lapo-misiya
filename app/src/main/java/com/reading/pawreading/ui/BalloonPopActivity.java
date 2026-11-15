@@ -28,6 +28,7 @@ import com.reading.pawreading.ui.view.BubblePartyOverlayView;
 import com.reading.pawreading.ui.view.ConfettiView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -92,10 +93,7 @@ public class BalloonPopActivity extends BaseChildActivity {
         preloadAudio();
         setupControls();
 
-        balloonsStage.post(() -> {
-            soundManager.playSound(R.raw.prompt_balloon);
-            handler.postDelayed(this::startBalloonRound, 950L);
-        });
+        balloonsStage.post(() -> startBalloonRound(true));
     }
 
     private void preloadAudio() {
@@ -138,7 +136,7 @@ public class BalloonPopActivity extends BaseChildActivity {
         soundManager.playSound(task.getTargetAudioResId());
     }
 
-    private void startBalloonRound() {
+    private void startBalloonRound(boolean isInitialLaunch) {
         if (flightAnimator != null) {
             flightAnimator.cancel();
         }
@@ -180,8 +178,16 @@ public class BalloonPopActivity extends BaseChildActivity {
             activeBalloons.add(fb);
         }
 
-        // Озвучуємо склад/слово, яке треба знайти очима на кульці!
-        soundManager.playSound(task.getTargetAudioResId());
+        // Послідовно озвучуємо підказку на старті або цільовий склад після паузи між раундами
+        if (isInitialLaunch) {
+            soundManager.playSequence(
+                    SoundManager.pauseStep(260L, null),
+                    SoundManager.step(R.raw.prompt_balloon, 460L),
+                    SoundManager.step(task.getTargetAudioResId(), 0L)
+            );
+        } else {
+            soundManager.playVoiceAfterPause(task.getTargetAudioResId(), 420L);
+        }
 
         lastTickMs = System.currentTimeMillis();
         flightAnimator = ValueAnimator.ofFloat(0f, 1f);
@@ -253,8 +259,7 @@ public class BalloonPopActivity extends BaseChildActivity {
                 flightAnimator.cancel();
             }
 
-            soundManager.playSound(R.raw.snd_pop);
-            handler.postDelayed(() -> soundManager.playSound(choice.getAudioResId()), 120L);
+            soundManager.playEffect(R.raw.snd_pop);
 
             balloonView.animate()
                     .scaleX(1.45f)
@@ -274,34 +279,42 @@ public class BalloonPopActivity extends BaseChildActivity {
             tvStars.setText(String.valueOf(updatedStars));
 
             confettiView.burst();
-            handler.postDelayed(() -> soundManager.playSound(R.raw.snd_success), 380L);
-            handler.postDelayed(() -> soundManager.playRandomPraise(), 780L);
 
             boolean startParty = progressManager.isBubblePartyMilestone(updatedStars);
-            if (startParty) {
-                handler.postDelayed(() -> bubblePartyView.startBubbleParty(soundManager), 1200L);
-            }
+            List<SoundManager.AudioStep> winSteps = Arrays.asList(
+                    SoundManager.pauseStep(120L, null),
+                    SoundManager.step(choice.getAudioResId(), 320L),
+                    SoundManager.step(R.raw.snd_success, 350L),
+                    SoundManager.step(soundManager.pickRandomPraiseResId(), 650L)
+            );
 
-            long nextDelay = startParty ? 6900L : 1850L;
-            handler.postDelayed(() -> {
-                currentIndex = (currentIndex + 1) % tasks.size();
-                startBalloonRound();
-            }, nextDelay);
+            soundManager.playSequence(winSteps, () -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (startParty) {
+                    bubblePartyView.startBubbleParty(soundManager, () ->
+                            handler.postDelayed(() -> {
+                                currentIndex = (currentIndex + 1) % tasks.size();
+                                startBalloonRound(false);
+                            }, 600L)
+                    );
+                } else {
+                    currentIndex = (currentIndex + 1) % tasks.size();
+                    startBalloonRound(false);
+                }
+            });
         } else {
             wrongTapsInRound++;
-            // Озвучуємо склад на натиснутій кульці, а потім нагадуємо цільовий!
-            soundManager.playSound(choice.getAudioResId());
             ObjectAnimator bounce = ObjectAnimator.ofFloat(balloonView, "rotation", 0f, 12f);
             bounce.setDuration(320);
             bounce.setInterpolator(new CycleInterpolator(2f));
             bounce.start();
 
+            // Озвучуємо склад на натиснутій кульці, робимо паузу 450мс і нагадуємо цільовий!
             BalloonTask currentTask = tasks.get(currentIndex);
-            handler.postDelayed(() -> {
-                if (!roundSolved) {
-                    soundManager.playSound(currentTask.getTargetAudioResId());
-                }
-            }, 680L);
+            soundManager.playSequence(
+                    SoundManager.step(choice.getAudioResId(), 450L),
+                    SoundManager.step(currentTask.getTargetAudioResId(), 0L)
+            );
 
             // М'яка візуальна підказка після 2 помилок
             if (wrongTapsInRound >= 2) {
