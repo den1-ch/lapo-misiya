@@ -254,6 +254,15 @@ def strip_typescript_types(ts_code: str) -> str:
 
             if word == "class":
                 pending_class_brace = True
+            elif word == "implements" and pending_class_brace:
+                j = end_w
+                while j < n and code[j] != "{":
+                    if code[j] == "<":
+                        j = skip_balanced(code, j, "<", ">")
+                    else:
+                        j += 1
+                i = j
+                continue
             elif word in ("if", "for", "while", "switch", "catch"):
                 pending_control_paren = True
             elif word in ("const", "let", "var"):
@@ -270,10 +279,10 @@ def strip_typescript_types(ts_code: str) -> str:
                     i = end_gen
                     continue
 
-            # Перевірка на опціональний параметр/поле `ident?: Type` або `ident: Type`
+            # Перевірка на опціональний/definite параметр чи поле `ident?: Type`, `ident!: Type`, `ident: Type`
             ws_i = skip_ws(code, i)
             has_q = False
-            if ws_i < n and code[ws_i] == "?" and (ws_i + 1 < n and code[ws_i + 1] == ":"):
+            if ws_i < n and code[ws_i] in "?!" and (ws_i + 1 < n and code[ws_i + 1] == ":"):
                 has_q = True
                 colon_pos = ws_i + 1
             elif ws_i < n and code[ws_i] == ":":

@@ -1,24 +1,23 @@
 /**
- * Точка входу «Лапо-Місія» v3.0 (Цуценя Тося) для iPad Pro 10.5" (iPadOS 17 • 120Hz ProMotion).
- * Етап 2: 120Hz фізика JuicySpring, SoundManager (playback сесія), LevelRepository, ProgressManager,
- * 4 фонтани частинок ConfettiOverlay та «Свято бульбашок».
+ * Головна точка входу «Лапо-Місія» v3.0 (Цуценя Тося) для iPad Pro 10.5" (iPadOS 17).
  */
 
 import { SoundManager } from './audio/SoundManager';
-import { LevelRepository } from './data/LevelRepository';
 import { ProgressManager } from './data/ProgressManager';
 import { JuicySpring, registerTactileMicroClick } from './engine/JuicySpring';
+import { AppContext, AppScreen, ScreenId, ScreenIdValue, ScreenRouter } from './screens/ScreenRouter';
+import { ValleyHomeScreen } from './screens/ValleyHomeScreen';
 import { BubblePartyOverlay } from './views/BubblePartyOverlay';
-import { ConfettiOverlay, ParticleTheme } from './views/ConfettiOverlay';
+import { ConfettiOverlay } from './views/ConfettiOverlay';
 
 function installChildProofSafariGuards(): void {
-  document.addEventListener('gesturestart', (e: Event) => e.preventDefault(), { passive: false });
-  document.addEventListener('gesturechange', (e: Event) => e.preventDefault(), { passive: false });
-  document.addEventListener('gestureend', (e: Event) => e.preventDefault(), { passive: false });
-  document.addEventListener('contextmenu', (e: Event) => e.preventDefault());
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener(
     'touchmove',
-    (e: TouchEvent) => {
+    (e) => {
       if (e.touches.length > 1) {
         e.preventDefault();
       }
@@ -27,7 +26,34 @@ function installChildProofSafariGuards(): void {
   );
 }
 
-function bootstrapCoreApp(): void {
+function createComingSoonScreen(title: string, ctx: AppContext): AppScreen {
+  let el: HTMLDivElement | null = null;
+  return {
+    mount(container: HTMLElement): void {
+      el = document.createElement('div');
+      el.className = 'screen-root';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+      el.style.gap = '20px';
+      el.innerHTML = `
+        <div class="character-showcase-card">
+          <h2 style="margin:0;font-size:32px;">${title}</h2>
+          <button id="btn-back-home" class="btn-primary-next">🏠 До Долини Пригод</button>
+        </div>
+      `;
+      container.appendChild(el);
+      const backBtn = el.querySelector('#btn-back-home') as HTMLButtonElement;
+      JuicySpring.attach(backBtn, true);
+      backBtn.addEventListener('click', () => ctx.navigate(ScreenId.VALLEY));
+    },
+    destroy(): void {
+      el?.remove();
+      el = null;
+    },
+  };
+}
+
+function bootstrapApp(): void {
   installChildProofSafariGuards();
 
   const soundManager = SoundManager.getInstance();
@@ -42,34 +68,39 @@ function bootstrapCoreApp(): void {
 
   const confetti = new ConfettiOverlay();
   const bubbleParty = new BubblePartyOverlay(confetti);
-
-  const totalWords = LevelRepository.getAllWordTasks().length;
-  root.innerHTML = `
-    <div class="screen-root" style="align-items:center;justify-content:center;gap:18px;text-align:center;padding:32px;">
-      <img id="hero-tosia" src="icons/apple-touch-icon-167x167.png" width="134" height="134" alt="Цуценя Тося" style="border-radius:32px;box-shadow:0 12px 28px rgba(12,74,110,0.22);pointer-events:auto;" />
-      <h1 class="valley-header-title">Лапо-Місія v3.0 • Цуценя Тося</h1>
-      <p style="font-size:22px;margin:0;">⭐ ${progressManager.getStars()} • 🐾 ${progressManager.getUnlockedWordsCount()}/${totalWords} слів</p>
-      <button id="btn-test-juicy" class="btn-primary-next">Перевірити 120Hz Зірочки! ✨</button>
-    </div>
-  `;
-
   confetti.mount(document.body);
   bubbleParty.mount(document.body);
 
-  const testBtn = document.getElementById('btn-test-juicy');
-  JuicySpring.attach(testBtn, true);
-  if (testBtn) {
-    testBtn.addEventListener('click', () => {
-      confetti.burstTheme(ParticleTheme.RAINBOW_STARS);
-      soundManager.playRandomPraise();
-    });
-  }
+  const router = new ScreenRouter(root);
+
+  const appCtx: AppContext = {
+    soundManager,
+    progressManager,
+    confetti,
+    bubbleParty,
+    navigate(screenId: ScreenIdValue): void {
+      router.navigate(screenId);
+    },
+    openParentGate(): void {
+      soundManager.playEffect('snd_pop');
+    },
+  };
+
+  router.setContext(appCtx);
+  router.register(ScreenId.VALLEY, (ctx) => new ValleyHomeScreen(ctx));
+  router.register(ScreenId.BRIDGE, (ctx) => createComingSoonScreen('Місток складів', ctx));
+  router.register(ScreenId.BALLOONS, (ctx) => createComingSoonScreen('Повітряні кульки', ctx));
+  router.register(ScreenId.TRAIN, (ctx) => createComingSoonScreen('Складовий потяг', ctx));
+  router.register(ScreenId.WORDS, (ctx) => createComingSoonScreen('Склади слово', ctx));
+  router.register(ScreenId.STICKERS, (ctx) => createComingSoonScreen('Альбом друзів', ctx));
+
+  router.navigate(ScreenId.VALLEY);
 }
 
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootstrapCoreApp);
+    document.addEventListener('DOMContentLoaded', bootstrapApp);
   } else {
-    bootstrapCoreApp();
+    bootstrapApp();
   }
 }
