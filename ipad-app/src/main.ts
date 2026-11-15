@@ -8,7 +8,9 @@ import { JuicySpring, registerTactileMicroClick } from './engine/JuicySpring';
 import { BalloonPopScreen } from './screens/BalloonPopScreen';
 import { AppContext, AppScreen, ScreenId, ScreenIdValue, ScreenRouter } from './screens/ScreenRouter';
 import { SyllableBridgeScreen } from './screens/SyllableBridgeScreen';
+import { SyllableTrainScreen } from './screens/SyllableTrainScreen';
 import { ValleyHomeScreen } from './screens/ValleyHomeScreen';
+import { WordBuilderScreen } from './screens/WordBuilderScreen';
 import { BubblePartyOverlay } from './views/BubblePartyOverlay';
 import { ConfettiOverlay } from './views/ConfettiOverlay';
 
@@ -92,8 +94,8 @@ function bootstrapApp(): void {
   router.register(ScreenId.VALLEY, (ctx) => new ValleyHomeScreen(ctx));
   router.register(ScreenId.BRIDGE, (ctx) => new SyllableBridgeScreen(ctx));
   router.register(ScreenId.BALLOONS, (ctx) => new BalloonPopScreen(ctx));
-  router.register(ScreenId.TRAIN, (ctx) => createComingSoonScreen('Складовий потяг', ctx));
-  router.register(ScreenId.WORDS, (ctx) => createComingSoonScreen('Склади слово', ctx));
+  router.register(ScreenId.TRAIN, (ctx) => new SyllableTrainScreen(ctx));
+  router.register(ScreenId.WORDS, (ctx) => new WordBuilderScreen(ctx));
   router.register(ScreenId.STICKERS, (ctx) => createComingSoonScreen('Альбом друзів', ctx));
 
   router.navigate(ScreenId.VALLEY);
