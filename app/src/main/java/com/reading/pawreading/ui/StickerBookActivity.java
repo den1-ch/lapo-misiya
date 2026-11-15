@@ -9,7 +9,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.animation.CycleInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -22,6 +21,7 @@ import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.WordTask;
+import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.ConfettiView;
 
 import java.util.List;
@@ -63,12 +63,8 @@ public class StickerBookActivity extends BaseChildActivity {
         });
 
         View btnListen = findViewById(R.id.btnListen);
-        btnListen.setOnClickListener(v -> {
-            v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(80)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start())
-                    .start();
-            soundManager.playSound(R.raw.prompt_stickers);
-        });
+        btnListen.setOnClickListener(v -> soundManager.playSound(R.raw.prompt_stickers));
+        JuicyTouchHelper.attachToAll(btnHome, btnListen);
 
         populateStickersGrid();
         rowsContainer.postDelayed(() -> soundManager.playSound(R.raw.prompt_stickers), 300L);
@@ -168,21 +164,23 @@ public class StickerBookActivity extends BaseChildActivity {
 
         card.addView(icon);
         card.addView(label);
+        JuicyTouchHelper.attach(card);
 
         card.setOnClickListener(v -> {
             if (unlocked) {
                 soundManager.playSound(task.getWordAudioResId());
-                v.animate()
-                        .scaleX(1.12f).scaleY(1.12f)
-                        .setDuration(150)
-                        .setInterpolator(new OvershootInterpolator())
-                        .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
-                        .start();
+                JuicyTouchHelper.bounceJoyfully(v);
                 ObjectAnimator rock = ObjectAnimator.ofFloat(icon, "rotation", 0f, 10f);
                 rock.setDuration(420);
                 rock.setInterpolator(new CycleInterpolator(2f));
                 rock.start();
-                confettiView.burst();
+                int[] loc = new int[2];
+                int[] overlayLoc = new int[2];
+                v.getLocationInWindow(loc);
+                confettiView.getLocationInWindow(overlayLoc);
+                float cx = loc[0] - overlayLoc[0] + v.getWidth() * 0.5f;
+                float cy = loc[1] - overlayLoc[1] + v.getHeight() * 0.4f;
+                confettiView.burstAt(cx, cy, ConfettiView.Theme.RAINBOW_STARS);
             } else {
                 soundManager.playSound(R.raw.snd_pop);
                 ObjectAnimator wiggle = ObjectAnimator.ofFloat(v, "translationX", 0f, dpToPx(6));

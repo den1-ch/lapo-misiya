@@ -13,6 +13,7 @@ import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
+import com.reading.pawreading.ui.util.JuicyTouchHelper;
 
 import java.util.Collections;
 import java.util.List;
@@ -56,6 +57,7 @@ public class ParentDashboardActivity extends BaseChildActivity {
             soundManager.playSound(R.raw.snd_pop);
             finish();
         });
+        JuicyTouchHelper.attachToAll(btnHome, findViewById(R.id.btnResetProgress));
 
         for (int i = 0; i < roundCheckBoxes.length; i++) {
             final int roundNum = i + 1;
