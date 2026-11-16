@@ -65,7 +65,25 @@ def ensure_local_https_certs(lan_ips: List[str], bonjour_host: Optional[str]) ->
     srv_crt = CERTS_DIR / "server.crt"
     ext_cfg = CERTS_DIR / "san.cnf"
 
-    if not ca_key.exists() or not ca_pem.exists():
+    ca_cfg = CERTS_DIR / "ca.cnf"
+    ca_v3_marker = CERTS_DIR / ".ca_v3_ready"
+
+    if not ca_key.exists() or not ca_pem.exists() or not ca_v3_marker.exists():
+        ca_cfg.write_text(
+            "[req]\n"
+            "distinguished_name = req_dn\n"
+            "x509_extensions = v3_ca\n"
+            "prompt = no\n\n"
+            "[req_dn]\n"
+            "CN = LapoMisiya iPad Local CA\n"
+            "O = PawReading\n\n"
+            "[v3_ca]\n"
+            "subjectKeyIdentifier = hash\n"
+            "authorityKeyIdentifier = keyid:always,issuer\n"
+            "basicConstraints = critical, CA:true\n"
+            "keyUsage = critical, digitalSignature, cRLSign, keyCertSign\n",
+            encoding="utf-8",
+        )
         subprocess.run(
             [
                 "/usr/bin/openssl",
@@ -82,12 +100,15 @@ def ensure_local_https_certs(lan_ips: List[str], bonjour_host: Optional[str]) ->
                 "825",
                 "-out",
                 str(ca_pem),
-                "-subj",
-                "/CN=LapoMisiya iPad Local CA/O=PawReading",
+                "-config",
+                str(ca_cfg),
+                "-extensions",
+                "v3_ca",
             ],
             check=True,
             capture_output=True,
         )
+        ca_v3_marker.write_text("ok\n", encoding="utf-8")
 
     san_entries = ["DNS.1 = localhost"]
     if bonjour_host:
@@ -252,23 +273,30 @@ def main() -> None:
     handler = functools.partial(IPadPwaHandler, directory=str(DIST_DIR))
     httpd = DualStackPolyglotServer(("::", port), handler, ssl_ctx)
 
+    primary_ip = lan_ips[0] if lan_ips else "localhost"
     scheme = "https" if args.https else "http"
     print("\n" + "=" * 74)
     print("🐾 «Лапо-Місія» v3.0 (Цуценя Тося) — Сервер для iPad Pro 10.5\" АКТИВНИЙ!")
     print("=" * 74)
     if lan_ips:
         for ip in lan_ips:
-            print(f"👉 Адреса 1 (за IP):      {scheme}://{ip}:{port}/")
+            print(f"👉 Швидкий вхід (HTTP):   http://{ip}:{port}/")
+            if ssl_ctx is not None:
+                print(f"👉 Офлайн-режим (HTTPS):  https://{ip}:{port}/")
     if bonjour_host:
-        print(f"👉 Адреса 2 (Bonjour):    {scheme}://{bonjour_host.lower()}:{port}/")
+        print(f"👉 За назвою Mac:         http://{bonjour_host.lower()}:{port}/")
 
-    print("\n🔍 ВАЖЛИВО (якщо Safari на iPad пише «could not connect to the server»):")
-    print("   1. Перевірте, щоб цей термінал залишався ВІДКРИТИМ під час входу з iPad.")
-    print("   2. Обов'язково вводьте префікс  http://  перед адресою у Safari.")
-    print("   3. iPad і Mac мають бути в ОДНІЙ основній мережі Wi-Fi (не Guest Wi-Fi та без VPN).")
-    print("   4. У macOS: «Системні параметри ➔ Конфіденційність і безпека ➔ Локальна мережа»")
-    print("      перевірте, чи увімкнено доступ для вашого Термінала.")
-    print("\nОчікую підключення з вашого iPad (тут одразу з'явиться лог 📲)...\n")
+    if args.https and lan_ips:
+        print(
+            f"\n✈️ Покроково для 100% Офлайн-кешу (Авіарежим) на iPad:\n"
+            f"   1. У Safari на iPad відкрийте (через звичайний http://):\n"
+            f"      http://{primary_ip}:{port}/tosia-ipad-rootCA.cer\n"
+            f"   2. Натисніть «Дозволити», потім у Параметрах iPad:\n"
+            f"      • Параметри ➔ Загальні ➔ VPN і керування пристроєм ➔ Встановити «LapoMisiya iPad Local CA»\n"
+            f"      • Параметри ➔ Загальні ➔ Про пристрій ➔ Параметри довіри сертифікатів ➔ Увімкнути перемикач!\n"
+            f"   3. Тепер відкрийте  https://{primary_ip}:{port}/  ➔ Поділитися ➔ На Початковий екран!"
+        )
+    print("\nОчікую підключення з вашого iPad (тут одразу з'явиться лог 📲 або 🔒)...\n")
 
     try:
         httpd.serve_forever()
