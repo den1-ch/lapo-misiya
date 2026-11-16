@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Локальний Wi-Fi сервер розгортання «Лапо-Місія» v3.0 для iPad Pro 10.5" (iPadOS 17):
-- Нуль зовнішніх залежностей (працює на вбудованому macOS Python 3 + /usr/bin/openssl)
-- Автоматично збирає актуальний бандл `ipad-app/dist/` із спільних ресурсів `shared-assets/`
-- Підтримує як миттєвий HTTP (`--port 8080`), так і HTTPS (`--https --port 8443`) із локальним
-  кореневим сертифікатом `.cer` для 100% роботи Safari Service Worker в Авіарежимі ✈️!
+Універсальний локальний Wi-Fi сервер розгортання «Лапо-Місія» v3.0 для iPad Pro 10.5" (iPadOS 17):
+- Dual-Stack IPv4 + IPv6 (`::` із IPV6_V6ONLY=0) — працює і за IP (`192.168.x.x`), і за Bonjour (`*.local`)!
+- Автоматичний HTTP + HTTPS на одному порту (8080): якщо Safari на iPad сам перемикає адресу на `https://`,
+  сервер автоматично відповідає по TLS замість розриву з'єднання!
+- Логує кожне вхідне TCP-підключення з iPad у реальному часі для миттєвої діагностики Wi-Fi.
 """
 
 import argparse
@@ -15,12 +15,26 @@ import socket
 import ssl
 import subprocess
 from pathlib import Path
-from typing import List, Tuple
+from typing import Any, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IPAD_DIR = REPO_ROOT / "ipad-app"
 DIST_DIR = IPAD_DIR / "dist"
 CERTS_DIR = IPAD_DIR / ".certs"
+
+
+def detect_bonjour_hostname() -> Optional[str]:
+    try:
+        name = subprocess.check_output(
+            ["/usr/sbin/scutil", "--get", "LocalHostName"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        if name:
+            return f"{name}.local"
+    except Exception:
+        pass
+    return None
 
 
 def detect_lan_ips() -> List[str]:
@@ -38,22 +52,10 @@ def detect_lan_ips() -> List[str]:
                             ips.append(ip)
     except Exception:
         pass
-
-    if not ips:
-        try:
-            hostname_ip = socket.gethostbyname(socket.gethostname())
-            if hostname_ip and not hostname_ip.startswith("127."):
-                ips.append(hostname_ip)
-        except Exception:
-            pass
     return ips
 
 
-def ensure_local_https_certs(lan_ips: List[str]) -> Tuple[Path, Path, Path]:
-    """
-    Генерує локальний Root CA (`tosia-ipad-rootCA.cer`) та серверний сертифікат із SAN для Mac IP,
-    щоб iPadOS 17 дозволяла реєстрацію офлайн Service Worker через домашній Wi-Fi.
-    """
+def ensure_local_https_certs(lan_ips: List[str], bonjour_host: Optional[str]) -> Tuple[Path, Path, Path]:
     CERTS_DIR.mkdir(parents=True, exist_ok=True)
     ca_key = CERTS_DIR / "tosia-rootCA.key"
     ca_pem = CERTS_DIR / "tosia-rootCA.pem"
@@ -87,7 +89,11 @@ def ensure_local_https_certs(lan_ips: List[str]) -> Tuple[Path, Path, Path]:
             capture_output=True,
         )
 
-    san_entries = ["DNS.1 = localhost", "IP.1 = 127.0.0.1"]
+    san_entries = ["DNS.1 = localhost"]
+    if bonjour_host:
+        san_entries.append(f"DNS.2 = {bonjour_host}")
+        san_entries.append(f"DNS.3 = {bonjour_host.lower()}")
+    san_entries.append("IP.1 = 127.0.0.1")
     for idx, ip in enumerate(lan_ips, start=2):
         san_entries.append(f"IP.{idx} = {ip}")
 
@@ -102,7 +108,7 @@ def ensure_local_https_certs(lan_ips: List[str]) -> Tuple[Path, Path, Path]:
         encoding="utf-8",
     )
 
-    primary_cn = lan_ips[0] if lan_ips else "localhost"
+    primary_cn = lan_ips[0] if lan_ips else (bonjour_host or "localhost")
     subprocess.run(
         [
             "/usr/bin/openssl",
@@ -153,6 +159,51 @@ def ensure_local_https_certs(lan_ips: List[str]) -> Tuple[Path, Path, Path]:
     return srv_crt, srv_key, ca_cer
 
 
+class DualStackPolyglotServer(http.server.ThreadingHTTPServer):
+    """
+    Приймає і IPv4, і IPv6 підключення (`::` з IPV6_V6ONLY=0) та автоматично розпізнає
+    HTTP чи HTTPS (TLS ClientHello 0x16) на одному й тому самому порту!
+    """
+
+    address_family = socket.AF_INET6
+    allow_reuse_address = True
+
+    def __init__(
+        self,
+        server_address: Tuple[str, int],
+        RequestHandlerClass: Any,
+        ssl_ctx: Optional[ssl.SSLContext],
+    ) -> None:
+        self.ssl_ctx = ssl_ctx
+        super().__init__(server_address, RequestHandlerClass, bind_and_activate=False)
+        try:
+            self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        except OSError:
+            pass
+        self.server_bind()
+        self.server_activate()
+
+    def get_request(self) -> Tuple[socket.socket, Any]:
+        conn, addr = super().get_request()
+        client_host = addr[0].replace("::ffff:", "") if isinstance(addr, tuple) and addr else str(addr)
+        conn.settimeout(5.0)
+        try:
+            first_byte = conn.recv(1, socket.MSG_PEEK)
+            conn.settimeout(None)
+            if first_byte == b"\x16" and self.ssl_ctx is not None:
+                print(f"🔒 Вхідне HTTPS-з'єднання від {client_host}")
+                tls_conn = self.ssl_ctx.wrap_socket(conn, server_side=True)
+                return tls_conn, addr
+            print(f"📲 Вхідне HTTP-з'єднання від {client_host}")
+        except ssl.SSLError as exc:
+            print(f"⚠️ TLS-попередження від {client_host} ({exc.reason}) — натисніть у Safari «Детальніше ➔ Відвідати цей вебсайт» або використайте http://")
+            conn.close()
+            raise
+        except Exception:
+            conn.settimeout(None)
+        return conn, addr
+
+
 class IPadPwaHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
         **mimetypes.types_map,
@@ -178,8 +229,8 @@ class IPadPwaHandler(http.server.SimpleHTTPRequestHandler):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Сервер розгортання Лапо-Місія v3.0 для iPad Pro 10.5\"")
-    parser.add_argument("--port", type=int, default=0, help="Порт (за замовчуванням 8080 для HTTP або 8443 для HTTPS)")
-    parser.add_argument("--https", action="store_true", help="Увімкнути локальний HTTPS для повної активації офлайн Service Worker у Safari")
+    parser.add_argument("--port", type=int, default=0, help="Порт (за замовчуванням 8080, або 8443 з --https)")
+    parser.add_argument("--https", action="store_true", help="Режим пріоритетного HTTPS (порт 8443 за замовчуванням)")
     parser.add_argument("--no-build", action="store_true", help="Не запускати попередню збірку build_ipad_pwa.py")
     args = parser.parse_args()
 
@@ -188,40 +239,36 @@ def main() -> None:
 
     port = args.port if args.port > 0 else (8443 if args.https else 8080)
     lan_ips = detect_lan_ips()
-    scheme = "https" if args.https else "http"
+    bonjour_host = detect_bonjour_hostname()
 
-    handler = functools.partial(IPadPwaHandler, directory=str(DIST_DIR))
-    httpd = http.server.ThreadingHTTPServer(("0.0.0.0", port), handler)
-
-    if args.https:
-        crt_path, key_path, _ = ensure_local_https_certs(lan_ips)
+    ssl_ctx: Optional[ssl.SSLContext] = None
+    try:
+        crt_path, key_path, _ = ensure_local_https_certs(lan_ips, bonjour_host)
         ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ssl_ctx.load_cert_chain(certfile=str(crt_path), keyfile=str(key_path))
-        httpd.socket = ssl_ctx.wrap_socket(httpd.socket, server_side=True)
+    except Exception:
+        ssl_ctx = None
 
-    print("\n" + "=" * 72)
-    print("🐾 «Лапо-Місія» v3.0 (Цуценя Тося) — Сервер для iPad Pro 10.5\" запущено!")
-    print("=" * 72)
+    handler = functools.partial(IPadPwaHandler, directory=str(DIST_DIR))
+    httpd = DualStackPolyglotServer(("::", port), handler, ssl_ctx)
+
+    scheme = "https" if args.https else "http"
+    print("\n" + "=" * 74)
+    print("🐾 «Лапо-Місія» v3.0 (Цуценя Тося) — Сервер для iPad Pro 10.5\" АКТИВНИЙ!")
+    print("=" * 74)
     if lan_ips:
         for ip in lan_ips:
-            print(f"👉 Відкрийте в Safari на iPad:  {scheme}://{ip}:{port}/")
-    else:
-        print(f"👉 Локальна адреса на Mac:      {scheme}://localhost:{port}/")
+            print(f"👉 Адреса 1 (за IP):      {scheme}://{ip}:{port}/")
+    if bonjour_host:
+        print(f"👉 Адреса 2 (Bonjour):    {scheme}://{bonjour_host.lower()}:{port}/")
 
-    if args.https and lan_ips:
-        print(
-            f"\n✈️ Щоб гра працювала на iPad 100% в Авіарежимі (Service Worker):\n"
-            f"   1. Спочатку раз завантажте профіль CA: http(s)://{lan_ips[0]}:{port}/tosia-ipad-rootCA.cer\n"
-            f"   2. Увімкніть його в «Параметри ➔ Загальні ➔ VPN і керування пристроєм» та\n"
-            f"      «Параметри ➔ Загальні ➔ Про пристрій ➔ Параметри довіри сертифікатів».\n"
-            f"   3. Відкрийте {scheme}://{lan_ips[0]}:{port}/ у Safari ➔ Поділитися ➔ На Початковий екран!"
-        )
-    else:
-        print(
-            "\n💡 Підказка: додайте в Safari «Поділитися ➔ На Початковий екран», щоб отримати\n"
-            "   іконку Тосі 167×167 pt і повноекранний 120Hz режим без панелі вкладок!"
-        )
-    print("\nНатисніть Ctrl+C для зупинки сервера.\n")
+    print("\n🔍 ВАЖЛИВО (якщо Safari на iPad пише «could not connect to the server»):")
+    print("   1. Перевірте, щоб цей термінал залишався ВІДКРИТИМ під час входу з iPad.")
+    print("   2. Обов'язково вводьте префікс  http://  перед адресою у Safari.")
+    print("   3. iPad і Mac мають бути в ОДНІЙ основній мережі Wi-Fi (не Guest Wi-Fi та без VPN).")
+    print("   4. У macOS: «Системні параметри ➔ Конфіденційність і безпека ➔ Локальна мережа»")
+    print("      перевірте, чи увімкнено доступ для вашого Термінала.")
+    print("\nОчікую підключення з вашого iPad (тут одразу з'явиться лог 📲)...\n")
 
     try:
         httpd.serve_forever()
