@@ -224,6 +224,26 @@ export function syncRetinaCanvas(
 
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    if (typeof ctx.roundRect !== 'function') {
+      (ctx as CanvasRenderingContext2D & { roundRect: (...a: number[]) => void }).roundRect = function (
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+        r: number = 0
+      ): void {
+        const rad = Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+        this.moveTo(x + rad, y);
+        this.lineTo(x + w - rad, y);
+        this.quadraticCurveTo(x + w, y, x + w, y + rad);
+        this.lineTo(x + w, y + h - rad);
+        this.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        this.lineTo(x + rad, y + h);
+        this.quadraticCurveTo(x, y + h, x, y + h - rad);
+        this.lineTo(x, y + rad);
+        this.quadraticCurveTo(x, y, x + rad, y);
+      };
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   return { ctx, width, height, dpr };

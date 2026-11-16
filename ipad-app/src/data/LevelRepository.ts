@@ -113,6 +113,10 @@ export class LevelRepository {
     return PHONEME_AUDIO_MAP[letter] || 'snd_pop';
   }
 
+  static getPhonemeAudioId(letter: string): string | null {
+    return PHONEME_AUDIO_MAP[letter] || null;
+  }
+
   static getSyllableTasks(): SyllableTask[] {
     return [
       {

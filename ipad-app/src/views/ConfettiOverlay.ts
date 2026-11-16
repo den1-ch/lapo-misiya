@@ -66,14 +66,20 @@ export class ConfettiOverlay {
     this.spawnParticles(w * 0.5, h * 0.24, true, theme);
   }
 
-  burstAt(centerX: number, centerY: number, theme: ParticleTheme): void {
-    this.spawnParticles(centerX, centerY, false, theme);
+  burstAt(centerX: number, centerY: number, theme: ParticleTheme, customCount?: number): void {
+    this.spawnParticles(centerX, centerY, false, theme, customCount);
   }
 
-  private spawnParticles(originX: number, originY: number, wideSpread: boolean, theme: ParticleTheme): void {
+  private spawnParticles(
+    originX: number,
+    originY: number,
+    wideSpread: boolean,
+    theme: ParticleTheme,
+    customCount?: number
+  ): void {
     const w = window.innerWidth || 1112;
     const h = window.innerHeight || 834;
-    const count = theme === ParticleTheme.DANDELION_PUFFS ? 40 : 58;
+    const count = customCount && customCount > 0 ? customCount : theme === ParticleTheme.DANDELION_PUFFS ? 40 : 58;
     const lifeSec = theme === ParticleTheme.DANDELION_PUFFS ? 2.6 : 2.1;
 
     for (let i = 0; i < count; i++) {

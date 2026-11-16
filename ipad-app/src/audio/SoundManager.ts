@@ -22,6 +22,8 @@ export interface AudioStep {
   onStepStart?: (() => void) | null;
 }
 
+export type VoiceSequenceStep = AudioStep;
+
 const PRAISE_IDS = ['snd_praise', 'snd_praise_2', 'snd_praise_3', 'snd_praise_4', 'snd_praise_5'];
 
 export class SoundManager {
@@ -48,11 +50,11 @@ export class SoundManager {
     return SoundManager.instance;
   }
 
-  static step(clipId: string, pauseAfterMs: number = 0): AudioStep {
+  static step(clipId: string | null, pauseAfterMs: number = 0): AudioStep {
     return { clipId, pauseAfterMs: Math.max(0, pauseAfterMs), onStepStart: null };
   }
 
-  static stepWithAction(clipId: string, pauseAfterMs: number, onStepStart: () => void): AudioStep {
+  static stepWithAction(clipId: string | null, pauseAfterMs: number, onStepStart: () => void): AudioStep {
     return { clipId, pauseAfterMs: Math.max(0, pauseAfterMs), onStepStart };
   }
 
@@ -257,6 +259,11 @@ export class SoundManager {
     }
   }
 
+  playVoice(clipId: string | null): void {
+    if (!clipId) return;
+    this.playSound(clipId);
+  }
+
   playVoiceAfterPause(clipId: string, pauseBeforeMs: number): void {
     if (!clipId) return;
     this.playSequence([SoundManager.pauseStep(pauseBeforeMs, null), SoundManager.step(clipId, 0)]);
@@ -315,6 +322,10 @@ export class SoundManager {
       this.sequenceTimerId = null;
     }
     this.stopActiveVoice();
+  }
+
+  cancelPendingSequences(): void {
+    this.cancelSequence();
   }
 
   playSequence(steps: AudioStep[], onComplete?: (() => void) | null): void {

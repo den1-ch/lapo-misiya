@@ -160,6 +160,8 @@ def ensure_local_https_certs(lan_ips: List[str], bonjour_host: Optional[str]) ->
             "-CAkey",
             str(ca_key),
             "-CAcreateserial",
+            "-CAserial",
+            str(CERTS_DIR / "tosia-rootCA.srl"),
             "-out",
             str(srv_crt),
             "-days",
@@ -240,11 +242,12 @@ class IPadPwaHandler(http.server.SimpleHTTPRequestHandler):
     }
 
     def end_headers(self) -> None:
-        if self.path.endswith("sw.js") or self.path.endswith("precache-manifest.json"):
-            self.send_header("Cache-Control", "no-cache")
+        clean_path = self.path.split("?", 1)[0]
+        if clean_path.endswith(("sw.js", "precache-manifest.json", ".html", ".js", ".css", "/")):
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.send_header("Service-Worker-Allowed", "/")
         else:
-            self.send_header("Cache-Control", "public, max-age=60")
+            self.send_header("Cache-Control", "public, max-age=300")
         super().end_headers()
 
 

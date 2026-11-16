@@ -51,6 +51,10 @@ export class BubblePartyOverlay {
     }
   }
 
+  startParty(onFinished?: (() => void) | null): void {
+    this.startBubbleParty(SoundManager.getInstance(), onFinished || null);
+  }
+
   startBubbleParty(soundManager: SoundManager, onFinished?: (() => void) | null): void {
     this.stopParty(false);
     this.finishCallback = onFinished || null;

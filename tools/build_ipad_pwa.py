@@ -507,6 +507,15 @@ def build_dist() -> Tuple[int, str]:
                 hasher.update(str(f.stat().st_size).encode("utf-8"))
 
     version_hash = hasher.hexdigest()[:10]
+
+    # Додаємо ?v=<hash> до index.html, щоб Safari на iPad завжди миттєво підтягував свіжий JS/CSS
+    index_Versioned = (
+        index_html
+        .replace('assets/ipad-1112x834.css', f'assets/ipad-1112x834.css?v={version_hash}')
+        .replace('assets/app.bundle.js', f'assets/app.bundle.js?v={version_hash}')
+    )
+    (DIST_DIR / "index.html").write_text(index_Versioned, encoding="utf-8")
+
     precache_payload = {
         "cacheVersion": f"pawreading-ipad-v3-{version_hash}",
         "totalFiles": len(precache_files),
@@ -521,6 +530,10 @@ def build_dist() -> Tuple[int, str]:
     if sw_dist.exists():
         sw_code = sw_dist.read_text(encoding="utf-8").replace("__CACHE_VERSION__", precache_payload["cacheVersion"])
         sw_dist.write_text(sw_code, encoding="utf-8")
+
+    ca_pem = IPAD_DIR / ".certs" / "tosia-rootCA.pem"
+    if ca_pem.exists():
+        (DIST_DIR / "tosia-ipad-rootCA.cer").write_bytes(ca_pem.read_bytes())
 
     return len(precache_files), precache_payload["cacheVersion"]
 
