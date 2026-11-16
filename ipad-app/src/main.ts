@@ -42,11 +42,18 @@ function registerOfflineServiceWorker(): void {
     window.location.hostname === '127.0.0.1';
   if (!isSecureContextForSw) return;
 
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Тихо ігноруємо, якщо браузер запущено в тимчасовому HTTP LAN-режимі без HTTPS
+  const doRegister = (): void => {
+    navigator.serviceWorker.register('./sw.js').catch((err: unknown) => {
+      const win = window as unknown as { __tosiaSwError?: string };
+      win.__tosiaSwError = err instanceof Error ? err.message : String(err);
     });
-  });
+  };
+
+  if (document.readyState === 'complete') {
+    doRegister();
+  } else {
+    window.addEventListener('load', doRegister, { once: true });
+  }
 }
 
 function bootstrapApp(): void {

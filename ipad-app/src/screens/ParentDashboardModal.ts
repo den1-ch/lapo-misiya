@@ -115,6 +115,30 @@ export class ParentDashboardModal {
     const mastered = this.progressManager.getMasteredItems();
     const practice = this.progressManager.getPracticeItems();
     const swActive = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller);
+    const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
+    const httpsHref =
+      typeof window !== 'undefined' ? `https://${window.location.host}${window.location.pathname}` : '#';
+    const swErr =
+      typeof window !== 'undefined'
+        ? (window as unknown as { __tosiaSwError?: string }).__tosiaSwError || ''
+        : '';
+
+    const offlineSetupCard = swActive
+      ? ''
+      : `
+      <div id="offline-setup-box" style="background:#FEFCE8;border:2px solid #FACC15;border-radius:22px;padding:14px 18px;margin-bottom:16px;font-size:15px;line-height:1.45;color:#713F12;font-weight:700;">
+        <div style="font-size:17px;color:#854D0E;margin-bottom:6px;">
+          ${!isHttps ? '🔓 Зараз гру відкрито по HTTP (працює поки увімкнений сервер на Mac)' : '⏳ Завершіть довіру сертифікату для 100% роботи без Mac:'}
+        </div>
+        ${swErr ? `<div style="font-size:13px;color:#B91C1C;margin-bottom:6px;">Деталі Safari: ${swErr}</div>` : ''}
+        <div>1. Натисніть кнопку нижче, щоб завантажити профіль сертифіката ➔ увімкніть його у <em>Параметри ➔ Загальні ➔ VPN і керування пристроєм</em> та у <em>Параметри ➔ Загальні ➔ Про пристрій ➔ Параметри довіри сертифікатів</em>.</div>
+        <div>2. Після цього натисніть «Перейти на HTTPS» та додайте гру «На Початковий екран».</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+          <a href="./tosia-ipad-rootCA.cer" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:22px;background:#FFFFFF;border:2px solid #F59E0B;color:#92400E;text-decoration:none;font-size:15px;">📥 1. Завантажити сертифікат (.cer)</a>
+          <a href="${httpsHref}" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:22px;background:#0284C7;color:#FFFFFF;text-decoration:none;font-size:15px;">🔒 2. Перейти на HTTPS</a>
+        </div>
+      </div>
+    `;
 
     const card = document.createElement('div');
     card.className = 'modal-card';
@@ -136,12 +160,13 @@ export class ParentDashboardModal {
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
         <div>
           <h2 style="margin:0;font-size:30px;">👨‍👩‍👧 Батьківський куточок</h2>
-          <div style="font-size:15px;font-weight:700;color:#0284C7;margin-top:2px;">
-            Лапо-Місія v3.0 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний' : '🌐 Готується офлайн-кеш'})
+          <div id="sw-status-line" style="font-size:15px;font-weight:700;color:${swActive ? '#15803D' : '#0284C7'};margin-top:2px;">
+            Лапо-Місія v3.0 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний — Mac можна вимикати!' : isHttps ? '🌐 Підключено по HTTPS (перевірка офлайн-кешу…)' : '🌐 Режим Wi-Fi HTTP'})
           </div>
         </div>
         <button id="btn-dash-close" class="btn-circle" style="width:52px;height:52px;font-size:24px;" aria-label="Закрити">✕</button>
       </div>
+      ${offlineSetupCard}
 
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:18px;">
         <div style="background:#FFFBEB;border:3px solid #FDE68A;border-radius:22px;padding:14px 18px;">
