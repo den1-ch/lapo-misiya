@@ -8,7 +8,7 @@ Generates clean 24000Hz 16-bit Mono RIFF WAV audio files for 6 new words:
   - word_sik.wav ("Сік")
   - word_osa.wav ("Оса")
 
-Places them into shared-assets/res/raw/ and app/src/main/res/raw/.
+Places them into shared-assets/res/raw/ (Android reads shared-assets/res via Gradle sourceSets).
 """
 
 import os
@@ -27,7 +27,6 @@ NEW_WORDS = [
 
 TARGET_DIRS = [
     "/Users/denysch/projects/ideas/shared-assets/res/raw",
-    "/Users/denysch/projects/ideas/app/src/main/res/raw",
 ]
 
 def main():
