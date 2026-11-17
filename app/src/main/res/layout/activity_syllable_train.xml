@@ -150,6 +150,7 @@
                                 android:layout_width="72dp"
                                 android:layout_height="72dp"
                                 android:importantForAccessibility="no"
+                                android:scaleX="-1"
                                 app:srcCompat="@drawable/img_train" />
 
                             <TextView
