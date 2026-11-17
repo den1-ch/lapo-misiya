@@ -150,16 +150,16 @@ export class SyllableTrainScreen implements AppScreen {
     trainRow.style.gap = '10px';
     trainRow.style.willChange = 'transform';
 
-    // Локомотив (перший склад ліворуч): пропорційний великий потяг 280×186px
+    // Локомотив (перший склад ліворуч): великий потяг 280×186px, повернутий носиком і трубою ліворуч (на захід)
     const locoBtn = document.createElement('button');
     locoBtn.style.position = 'relative';
     locoBtn.style.width = '280px';
     locoBtn.style.height = '186px';
     locoBtn.style.willChange = 'transform';
     locoBtn.innerHTML = `
-      <img src="assets/svg/img_train.svg" width="280" height="186" alt="" style="transform:scaleX(-1);display:block;" />
+      <img src="assets/svg/img_train.svg" width="280" height="186" alt="" style="display:block;" />
       <div id="loco-syl-badge" style="
-        position:absolute;left:64px;top:62px;min-width:104px;height:68px;padding:0 16px;
+        position:absolute;left:76px;top:62px;min-width:104px;height:68px;padding:0 16px;
         border-radius:20px;background:linear-gradient(180deg,#FEF08A,#FACC15);border:3px solid #FFFFFF;
         box-shadow:0 6px 0 #CA8A04;display:flex;align-items:center;justify-content:center;
         font-size:42px;color:#451A03;">РИ</div>
