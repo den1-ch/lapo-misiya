@@ -244,7 +244,9 @@ class IPadPwaHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         clean_path = self.path.split("?", 1)[0]
         if clean_path.endswith(("sw.js", "precache-manifest.json", ".html", ".js", ".css", "/")):
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
             self.send_header("Service-Worker-Allowed", "/")
         else:
             self.send_header("Cache-Control", "public, max-age=300")

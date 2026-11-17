@@ -42,11 +42,24 @@ function registerOfflineServiceWorker(): void {
     window.location.hostname === '127.0.0.1';
   if (!isSecureContextForSw) return;
 
+  let isRefreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!isRefreshing) {
+      isRefreshing = true;
+      window.location.reload();
+    }
+  });
+
   const doRegister = (): void => {
-    navigator.serviceWorker.register('./sw.js').catch((err: unknown) => {
-      const win = window as unknown as { __tosiaSwError?: string };
-      win.__tosiaSwError = err instanceof Error ? err.message : String(err);
-    });
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => {
+        reg.update().catch(() => undefined);
+      })
+      .catch((err: unknown) => {
+        const win = window as unknown as { __tosiaSwError?: string };
+        win.__tosiaSwError = err instanceof Error ? err.message : String(err);
+      });
   };
 
   if (document.readyState === 'complete') {
@@ -59,6 +72,13 @@ function registerOfflineServiceWorker(): void {
 function bootstrapApp(): void {
   installChildProofSafariGuards();
   registerOfflineServiceWorker();
+
+  const win = window as unknown as { __APP_VERSION__?: string };
+  win.__APP_VERSION__ = 'v3.4';
+  console.log(
+    '%c🐾 Лапо-Місія v3.4 • Цуценя Тося завантажено!',
+    'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
+  );
 
   const soundManager = SoundManager.getInstance();
   soundManager.init();

@@ -61,6 +61,46 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  const pathname = url.pathname.toLowerCase();
+  const isCodeOrDocument =
+    req.mode === 'navigate' ||
+    pathname.endsWith('.html') ||
+    pathname.endsWith('.js') ||
+    pathname.endsWith('.css') ||
+    pathname.endsWith('.json') ||
+    pathname.endsWith('.webmanifest') ||
+    pathname === '/' ||
+    pathname.endsWith('/');
+
+  if (isCodeOrDocument) {
+    // Network-First: завжди завантажуємо найсвіжіший код з локального сервера/мережі.
+    // Якщо мережа відсутня (Авіарежим на iPad), миттєво віддаємо офлайн-копію з кешу!
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await fetch(req);
+          if (fresh && fresh.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            cache.put(req, fresh.clone()).catch(() => undefined);
+            return fresh;
+          }
+        } catch (_) {
+          // Мережа недоступна — працюємо в офлайні
+        }
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(req, { ignoreSearch: true });
+        if (cached) return cached;
+        if (req.mode === 'navigate') {
+          const fallback = await cache.match('./index.html') || await cache.match('/index.html');
+          if (fallback) return fallback;
+        }
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      })()
+    );
+    return;
+  }
+
+  // Для важких медіа-асетів (SVG, аудіо m4a/wav, png-іконки) — швидкий Cache-First
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -68,7 +108,6 @@ self.addEventListener('fetch', (event) => {
       if (cached) {
         return cached;
       }
-
       try {
         const fresh = await fetch(req);
         if (fresh && fresh.ok) {
@@ -76,11 +115,7 @@ self.addEventListener('fetch', (event) => {
         }
         return fresh;
       } catch {
-        if (req.mode === 'navigate') {
-          const fallback = await cache.match('./index.html');
-          if (fallback) return fallback;
-        }
-        return new Response('Offline', { status: 503, statusText: 'Offline' });
+        return new Response('Asset offline', { status: 503, statusText: 'Asset offline' });
       }
     })()
   );
