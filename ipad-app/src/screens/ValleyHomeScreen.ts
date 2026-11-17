@@ -242,6 +242,7 @@ export class ValleyHomeScreen implements AppScreen {
   private timGroup: SVGGElement | null = null;
   private timShadow: SVGEllipseElement | null = null;
   private timBubbleText: SVGTextElement | null = null;
+  private timBubbleRect: SVGRectElement | null = null;
   private stationCardEl: HTMLElement | null = null;
 
   // Ambient canvas data
@@ -337,7 +338,7 @@ export class ValleyHomeScreen implements AppScreen {
         <div>
           <div style="display:flex;align-items:center;gap:8px;">
             <h1 id="valley-title" class="valley-header-title">Лапо-Місія</h1>
-            <span id="app-version-badge" class="hud-pill" style="font-size:12px;padding:3px 9px;background:#F0FDF4;color:#15803D;border:2px solid #86EFAC;">v3.2 • Тося</span>
+            <span id="app-version-badge" class="hud-pill" style="font-size:12px;padding:3px 9px;background:#F0FDF4;color:#15803D;border:2px solid #86EFAC;">v3.3 • Тося</span>
           </div>
           <div id="valley-sub" style="font-size:17px;font-weight:700;color:#0369A1;">Пригоди з Цуценям Тосею</div>
         </div>
@@ -362,7 +363,9 @@ export class ValleyHomeScreen implements AppScreen {
     }
     this.timGroup = root.querySelector('#timCharacter') as SVGGElement;
     this.timShadow = root.querySelector('#timShadow') as SVGEllipseElement;
+    this.timBubbleRect = root.querySelector('#timBubbleRect') as SVGRectElement;
     this.timBubbleText = root.querySelector('#timBubbleText') as SVGTextElement;
+    this.setBubbleText('Куди вирушимо, друже?');
 
     // Встановлення Тосі на стартову точку стежки
     this.setTimAtPathT(this.currentT, 0);
@@ -440,9 +443,7 @@ export class ValleyHomeScreen implements AppScreen {
           }
         } catch (_) {}
 
-        if (this.timBubbleText) {
-          this.timBubbleText.textContent = st.speech;
-        }
+        this.setBubbleText(st.speech);
 
         // Миттєвий запуск обраної гри
         this.launchTarget(st.id);
@@ -483,9 +484,7 @@ export class ValleyHomeScreen implements AppScreen {
     closeBtn.addEventListener('click', () => {
       this.hideStationCard();
       this.highlightStation(null);
-      if (this.timBubbleText) {
-        this.timBubbleText.textContent = 'Куди вирушимо далі?';
-      }
+      this.setBubbleText('Куди вирушимо далі?');
     });
 
     playBtn.addEventListener('click', (e) => {
@@ -603,7 +602,7 @@ export class ValleyHomeScreen implements AppScreen {
     }
 
     if (dist < 0.015) {
-      if (this.timBubbleText) this.timBubbleText.textContent = st.speech;
+      this.setBubbleText(st.speech);
       if (autoLaunch) {
         this.launchTarget(st.id);
       } else {
@@ -615,7 +614,7 @@ export class ValleyHomeScreen implements AppScreen {
     const hops = Math.max(2, Math.round(dist * 9));
     const durationMs = Math.max(480, Math.min(1350, dist * 1650));
     const startTime = performance.now();
-    if (this.timBubbleText) this.timBubbleText.textContent = 'Біжу стежкою! 🐾';
+    this.setBubbleText('Біжу стежкою! 🐾');
     this.hideStationCard();
 
     const step = (now: number) => {
@@ -634,7 +633,7 @@ export class ValleyHomeScreen implements AppScreen {
         this.currentT = targetT;
         this.setTimAtPathT(this.currentT, 0);
         this.timAnimFrame = null;
-        if (this.timBubbleText) this.timBubbleText.textContent = st.speech;
+        this.setBubbleText(st.speech);
         if (autoLaunch) {
           this.launchTarget(st.id);
         } else {
@@ -691,6 +690,24 @@ export class ValleyHomeScreen implements AppScreen {
   private hideStationCard(): void {
     if (this.stationCardEl) {
       this.stationCardEl.classList.add('hidden');
+    }
+  }
+
+  private setBubbleText(text: string): void {
+    if (!this.timBubbleText) return;
+    this.timBubbleText.textContent = text;
+    if (this.timBubbleRect) {
+      try {
+        const bbox = this.timBubbleText.getBBox();
+        const padX = 20;
+        const w = Math.max(180, Math.ceil(bbox.width + padX * 2));
+        this.timBubbleRect.setAttribute('x', (-w * 0.5).toFixed(1));
+        this.timBubbleRect.setAttribute('width', w.toFixed(1));
+      } catch (_) {
+        const approxW = Math.max(180, Math.ceil(text.length * 8.8 + 40));
+        this.timBubbleRect.setAttribute('x', (-approxW * 0.5).toFixed(1));
+        this.timBubbleRect.setAttribute('width', approxW.toFixed(1));
+      }
     }
   }
 
@@ -1297,12 +1314,11 @@ export class ValleyHomeScreen implements AppScreen {
           </g>
 
           <!-- Мовна бульбашка Тосі -->
-          <g id="timBubbleGroup" transform="translate(42, -12)">
-            <rect x="-78" y="-22" width="156" height="28" rx="14" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.5" />
-            <polygon points="-6,6 6,6 0,13" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2" />
-            <text id="timBubbleText" x="0" y="-4" text-anchor="middle" font-size="13" font-weight="800" fill="#0C4A6E">
-              Куди вирушимо, друже?
-            </text>
+          <g id="timBubbleGroup" transform="translate(42, -14)">
+            <rect id="timBubbleRect" x="-115" y="-23" width="230" height="30" rx="15" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.5" />
+            <polygon points="-6,7 6,7 0,14" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2" />
+            <line x1="-5" y1="7" x2="5" y2="7" stroke="#FEF3C7" stroke-width="3" />
+            <text id="timBubbleText" x="0" y="-8" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="800" fill="#0C4A6E">Куди вирушимо, друже?</text>
           </g>
         </g>
 
