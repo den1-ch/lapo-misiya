@@ -607,8 +607,14 @@ def main() -> None:
             if svg_file.stem.startswith(("ic_", "img_")):
                 out_xml = ANDROID_DRAWABLE_DIR / f"{svg_file.stem}.xml"
                 if sync_svg_to_android_vector(svg_file, out_xml):
+                    # Якщо раніше цей ресурс був растровим (.png/.webp/.jpg), видаляємо дублікат для AAPT2
+                    for ext in (".png", ".webp", ".jpg", ".jpeg"):
+                        dup_raster = ANDROID_DRAWABLE_DIR / f"{svg_file.stem}{ext}"
+                        if dup_raster.exists():
+                            dup_raster.unlink()
                     synced += 1
         print(f"✅ Синхронізовано {synced} спільних SVG-ілюстрацій у Android VectorDrawable XML.")
+        subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True)
         return
 
     # 1. Заповнюємо канонічну папку shared-assets/svg/ (якщо файл ще не створено або --force-xml-to-svg)
@@ -663,6 +669,7 @@ def main() -> None:
         f"({m4a_count} M4A AAC 96kbps + {wav_count} безшовних PCM WAV)\n"
         f"   • Іконки Тосі: 167×167 (iPad Pro 10.5\"), 180×180, 192×192, 512×512"
     )
+    subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True)
 
 
 if __name__ == "__main__":
