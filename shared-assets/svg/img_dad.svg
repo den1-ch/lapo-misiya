@@ -1,21 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <!-- Neat Dark Hair (Back) -->
-  <path d="M50,16 C66,16 74,24 74,38 L74,48 C70,44 68,36 68,30 C68,22 60,20 50,20 C40,20 32,22 32,30 C32,36 30,44 26,48 L26,38 C26,24 34,16 50,16 Z" fill="#451A03" />
-  <!-- Warm Friendly Face -->
-  <path d="M50,24 C62,24 70,34 70,48 C70,62 62,70 50,70 C38,70 30,62 30,48 C30,34 38,24 50,24 Z" fill="#FED7AA" />
-  <!-- Stylish Hair Front Part -->
-  <path d="M28,30 C34,18 52,18 68,24 C72,28 72,34 70,38 C66,28 54,24 40,26 C34,26 30,28 28,30 Z" fill="#78350F" />
-  <!-- Cozy Blue Polo Sweater -->
-  <path d="M24,84 C24,74 36,70 50,70 C64,70 76,74 76,84 L78,92 C78,94 22,94 22,92 Z" fill="#2563EB" />
-  <!-- White Polo Collar -->
-  <path d="M42,70 L50,78 L58,70 L50,73 Z" fill="#FFFFFF" />
-  <!-- Friendly Eyebrows & Smiling Eyes -->
-  <path d="M38,40 C41,38 45,39 47,41" stroke="#451A03" stroke-width="2.2" stroke-linecap="round" fill="none" />
-  <path d="M42,45 C44,45 45,47 45,48 C45,50 44,51 42,51 C40,51 39,50 39,48 C39,47 40,45 42,45 Z" fill="#1E293B" />
-  <path d="M53,41 C55,39 59,38 62,40" stroke="#451A03" stroke-width="2.2" stroke-linecap="round" fill="none" />
-  <path d="M58,45 C60,45 61,47 61,48 C61,50 60,51 58,51 C56,51 55,50 55,48 C55,47 56,45 58,45 Z" fill="#1E293B" />
-  <!-- Cheerful Warm Smile -->
-  <path d="M44,58 C47,62 53,62 56,58" stroke="#9A3412" stroke-width="2.4" stroke-linecap="round" fill="none" />
-  <path d="M34,52 C36,52 38,54 38,55 C38,57 36,58 34,58 C32,58 30,57 30,55 C30,54 32,52 34,52 Z" fill="#FCA5A5" fill-opacity="0.5" />
-  <path d="M66,52 C68,52 70,54 70,55 C70,57 68,58 66,58 C64,58 62,57 62,55 C62,54 64,52 66,52 Z" fill="#FCA5A5" fill-opacity="0.5" />
+  <!-- Dark Hair Mass (Back & Sides) -->
+  <path d="M50,14 C66,14 75,22 75,36 L75,50 C71,46 69,38 69,30 C69,20 60,18 50,18 C40,18 31,20 31,30 C31,38 29,46 25,50 L25,36 C25,22 34,14 50,14 Z" fill="#3B2213" />
+
+  <!-- Ears -->
+  <path d="M26,46 C23,46 23,54 26,56 Z" fill="#FDBA74" />
+  <path d="M74,46 C77,46 77,54 74,56 Z" fill="#FDBA74" />
+
+  <!-- Broad Friendly Face -->
+  <path d="M50,22 C64,22 73,30 73,46 C73,62 65,72 50,72 C35,72 27,62 27,46 C27,30 36,22 50,22 Z" fill="#FED7AA" />
+
+  <!-- Subtle Neat Stubble Along Jaw & Chin (Matching user sketch) -->
+  <path d="M30,56 C30,66 38,72 50,72 C62,72 70,66 70,56 C70,64 62,70 50,70 C38,70 30,64 30,56 Z" fill="#B45309" fill-opacity="0.22" />
+  <path d="M46,67 C48,68 52,68 54,67 C54,69 46,69 46,67 Z" fill="#B45309" fill-opacity="0.30" />
+
+  <!-- Textured Hair & Forehead Fringe (Bangs matching user sketch) -->
+  <path d="M26,30 C34,17 50,16 70,22 C74,26 74,34 71,38 C67,28 55,22 42,24 C34,25 28,28 26,30 Z" fill="#52311C" />
+  <!-- Forehead Bang Strands (exact drawing likeness) -->
+  <path d="M46,24 C48,32 47,38 45,41 C47,38 49,32 48,24 Z" fill="#3B2213" />
+  <path d="M49,24 C51,33 53,38 52,41 C53,37 54,32 52,24 Z" fill="#3B2213" />
+  <path d="M38,26 C41,31 42,36 40,38 C42,35 43,30 40,25 Z" fill="#52311C" />
+  <path d="M56,25 C58,30 60,34 62,37 C61,33 60,29 58,25 Z" fill="#52311C" />
+
+  <!-- Blue Crewneck T-Shirt (Matching drawing) -->
+  <path d="M22,82 C22,74 34,70 50,70 C66,70 78,74 78,82 L80,94 C80,95 20,95 20,94 Z" fill="#2563EB" />
+  <!-- Crewneck Collar Ribbing -->
+  <path d="M40,70 C40,78 60,78 60,70 C57,75 43,75 40,70 Z" fill="#1D4ED8" />
+  <path d="M42,70 C42,76 58,76 58,70 C56,74 44,74 42,70 Z" fill="#DBEAFE" />
+
+  <!-- Kind Dark Eyebrows -->
+  <path d="M35,39 C39,37 44,38 46,40" stroke="#2D180B" stroke-width="2.4" stroke-linecap="round" fill="none" />
+  <path d="M54,40 C56,38 61,37 65,39" stroke="#2D180B" stroke-width="2.4" stroke-linecap="round" fill="none" />
+
+  <!-- Glasses Lenses (Light transparent reflection) -->
+  <path d="M34,42 H47 V53 H34 Z" fill="#FFFFFF" fill-opacity="0.32" />
+  <path d="M53,42 H66 V53 H53 Z" fill="#FFFFFF" fill-opacity="0.32" />
+
+  <!-- Dark Rectangular Glasses Frames (Matching the photo) -->
+  <!-- Left Rim -->
+  <path d="M33,41 H48 C49,41 49,42 49,43 V52 C49,54 47,55 45,55 H36 C34,55 32,54 32,52 V43 C32,42 32,41 33,41 Z" stroke="#1E293B" stroke-width="2.4" stroke-linejoin="round" fill="none" />
+  <!-- Right Rim -->
+  <path d="M52,41 H67 C68,41 68,42 68,43 V52 C68,54 66,55 64,55 H55 C53,55 51,54 51,52 V43 C51,42 51,41 52,41 Z" stroke="#1E293B" stroke-width="2.4" stroke-linejoin="round" fill="none" />
+  <!-- Glasses Bridge -->
+  <path d="M48,43 C50,42 50,42 52,43" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" fill="none" />
+  <!-- Glasses Temples to Ears -->
+  <path d="M32,43 L26,44" stroke="#1E293B" stroke-width="2" stroke-linecap="round" fill="none" />
+  <path d="M68,43 L74,44" stroke="#1E293B" stroke-width="2" stroke-linecap="round" fill="none" />
+
+  <!-- Kind Smiling Eyes Behind Glasses -->
+  <path d="M41,45 C43,45 44,47 44,49 C44,51 43,52 41,52 C39,52 38,51 38,49 C38,47 39,45 41,45 Z" fill="#1E293B" />
+  <path d="M40,47 C41,47 41,48 41,48 C41,49 41,49 40,49 C40,49 39,49 39,48 C39,48 40,47 40,47 Z" fill="#FFFFFF" />
+  <path d="M59,45 C61,45 62,47 62,49 C62,51 61,52 59,52 C57,52 56,51 56,49 C56,47 57,45 59,45 Z" fill="#1E293B" />
+  <path d="M58,47 C59,47 59,48 59,48 C59,49 59,49 58,49 C58,49 57,49 57,48 C57,48 58,47 58,47 Z" fill="#FFFFFF" />
+
+  <!-- Nose (Strong, friendly bridge) -->
+  <path d="M50,44 L50,54 C48,56 46,55 45,55" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round" fill="none" />
+  <path d="M50,54 C52,56 54,55 55,55" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+  <!-- Warm Rosy Cheeks -->
+  <path d="M33,52 C35,52 37,54 37,56 C37,57 35,58 33,58 C31,58 30,57 30,56 C30,54 31,52 33,52 Z" fill="#FCA5A5" fill-opacity="0.45" />
+  <path d="M67,52 C69,52 71,54 71,56 C71,57 69,58 67,58 C65,58 63,57 63,56 C63,54 65,52 67,52 Z" fill="#FCA5A5" fill-opacity="0.45" />
+
+  <!-- Warm Kind Smile -->
+  <path d="M43,61 C47,64 53,64 57,61" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round" fill="none" />
 </svg>
