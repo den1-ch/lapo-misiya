@@ -218,6 +218,10 @@ export class SoundManager {
     this.playEffectPitched(clipId, 1.0, 0.85);
   }
 
+  playPop(): void {
+    this.playEffectPitched('snd_pop', 1.15, 0.9);
+  }
+
   playEffectPitched(clipId: string, rate: number = 1.0, volume: number = 0.85): void {
     if (!clipId) return;
     const ctx = this.ensureContext();

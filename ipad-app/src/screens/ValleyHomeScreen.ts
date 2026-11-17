@@ -338,7 +338,7 @@ export class ValleyHomeScreen implements AppScreen {
         <div>
           <div style="display:flex;align-items:center;gap:8px;">
             <h1 id="valley-title" class="valley-header-title">Лапо-Місія</h1>
-            <span id="app-version-badge" class="hud-pill" style="font-size:13px;font-weight:900;padding:4px 12px;background:#DCFCE7;color:#166534;border:2px solid #22C55E;box-shadow:0 2px 6px rgba(22,101,52,0.2);">v3.4 • Тося</span>
+            <span id="app-version-badge" class="hud-pill" style="font-size:13px;font-weight:900;padding:4px 12px;background:#DCFCE7;color:#166534;border:2px solid #22C55E;box-shadow:0 2px 6px rgba(22,101,52,0.2);">v3.5 • Тося</span>
           </div>
           <div id="valley-sub" style="font-size:17px;font-weight:700;color:#0369A1;">Пригоди з Цуценям Тосею</div>
         </div>
@@ -428,7 +428,19 @@ export class ValleyHomeScreen implements AppScreen {
 
         this.highlightStation(key);
         this.activeStationKey = key;
-        this.ctx.soundManager.playPop();
+        try {
+          if (typeof this.ctx.soundManager.playPop === 'function') {
+            try {
+          if (typeof this.ctx.soundManager.playPop === 'function') {
+            this.ctx.soundManager.playPop();
+          } else {
+            this.ctx.soundManager.playEffect('snd_pop');
+          }
+        } catch (_) {}
+          } else {
+            this.ctx.soundManager.playEffect('snd_pop');
+          }
+        } catch (_) {}
 
         // Соковитий салют часток у центрі станції
         try {
@@ -471,7 +483,13 @@ export class ValleyHomeScreen implements AppScreen {
       el.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        this.ctx.soundManager.playPop();
+        try {
+          if (typeof this.ctx.soundManager.playPop === 'function') {
+            this.ctx.soundManager.playPop();
+          } else {
+            this.ctx.soundManager.playEffect('snd_pop');
+          }
+        } catch (_) {}
         const st = STATIONS[key];
         if (st) {
           this.highlightStation(key);
@@ -718,7 +736,13 @@ export class ValleyHomeScreen implements AppScreen {
 
   private launchTarget(targetId: ScreenIdValue): void {
     if (this.launchTimerId !== null) return;
-    this.ctx.soundManager.playPop();
+    try {
+      if (typeof this.ctx.soundManager.playPop === 'function') {
+        this.ctx.soundManager.playPop();
+      } else {
+        this.ctx.soundManager.playEffect('snd_pop');
+      }
+    } catch (_) {}
     this.mascot?.celebrate(1200);
     this.spawnCelebrationBurst();
 
