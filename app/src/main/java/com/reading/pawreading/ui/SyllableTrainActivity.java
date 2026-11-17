@@ -278,16 +278,16 @@ public class SyllableTrainActivity extends BaseChildActivity {
         for (int i = 0; i < currentOptions.size(); i++) {
             SyllableTrainTask.WagonOption option = currentOptions.get(i);
             TextView wagon = new TextView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(100), dpToPx(84));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(118), dpToPx(96));
             if (i > 0) {
-                lp.setMarginStart(dpToPx(12));
+                lp.setMarginStart(dpToPx(14));
             }
             wagon.setLayoutParams(lp);
             wagon.setBackgroundResource(WAGON_BGS[i % WAGON_BGS.length]);
             wagon.setGravity(Gravity.CENTER);
             wagon.setText(option.getSyllable());
             wagon.setTextColor(Color.WHITE);
-            wagon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f);
+            wagon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f);
             wagon.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
             wagon.setElevation(dpToPx(5));
 
@@ -487,7 +487,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
                             .setInterpolator(new OvershootInterpolator(2.0f))
                             .start();
 
-                    tvCharacterBadge.setText(task.getFullWord() + "!");
+                    tvCharacterBadge.setText(task.getFullWord());
                     tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
                     tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
 

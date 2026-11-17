@@ -150,19 +150,19 @@ export class SyllableTrainScreen implements AppScreen {
     trainRow.style.gap = '10px';
     trainRow.style.willChange = 'transform';
 
-    // Локомотив (перший склад ліворуч? За правилами читання зліва направо: ПЕРШИЙ склад ліворуч на локомотиві, ДРУГИЙ праворуч у вагончику!)
+    // Локомотив (перший склад ліворуч): пропорційний великий потяг 280×186px
     const locoBtn = document.createElement('button');
     locoBtn.style.position = 'relative';
-    locoBtn.style.width = '238px';
-    locoBtn.style.height = '158px';
+    locoBtn.style.width = '280px';
+    locoBtn.style.height = '186px';
     locoBtn.style.willChange = 'transform';
     locoBtn.innerHTML = `
-      <img src="assets/svg/img_train.svg" width="238" height="158" alt="" style="transform:scaleX(-1);display:block;" />
+      <img src="assets/svg/img_train.svg" width="280" height="186" alt="" style="transform:scaleX(-1);display:block;" />
       <div id="loco-syl-badge" style="
-        position:absolute;left:56px;top:52px;min-width:96px;height:62px;padding:0 14px;
-        border-radius:18px;background:linear-gradient(180deg,#FEF08A,#FACC15);border:3px solid #FFFFFF;
-        box-shadow:0 5px 0 #CA8A04;display:flex;align-items:center;justify-content:center;
-        font-size:38px;color:#451A03;">РИ</div>
+        position:absolute;left:64px;top:62px;min-width:104px;height:68px;padding:0 16px;
+        border-radius:20px;background:linear-gradient(180deg,#FEF08A,#FACC15);border:3px solid #FFFFFF;
+        box-shadow:0 6px 0 #CA8A04;display:flex;align-items:center;justify-content:center;
+        font-size:42px;color:#451A03;">РИ</div>
     `;
     trainRow.appendChild(locoBtn);
     this.locoBtnEl = locoBtn;
@@ -170,26 +170,26 @@ export class SyllableTrainScreen implements AppScreen {
 
     // Металеве кільце зчіпки між локомотивом і вагончиком
     const coupler = document.createElement('div');
-    coupler.style.width = '22px';
-    coupler.style.height = '12px';
-    coupler.style.marginBottom = '34px';
-    coupler.style.borderRadius = '6px';
+    coupler.style.width = '26px';
+    coupler.style.height = '14px';
+    coupler.style.marginBottom = '38px';
+    coupler.style.borderRadius = '7px';
     coupler.style.background = '#475569';
     coupler.style.border = '2px solid #94A3B8';
     trainRow.appendChild(coupler);
 
-    // Слот для другого вагончика («?»)
+    // Слот для другого вагончика («?») - 250×166px
     const dropSlot = document.createElement('div');
     dropSlot.style.position = 'relative';
-    dropSlot.style.width = '214px';
-    dropSlot.style.height = '142px';
-    dropSlot.style.borderRadius = '28px';
+    dropSlot.style.width = '250px';
+    dropSlot.style.height = '166px';
+    dropSlot.style.borderRadius = '32px';
     dropSlot.style.border = '4px dashed #38BDF8';
     dropSlot.style.background = 'rgba(240, 249, 255, 0.84)';
     dropSlot.style.display = 'flex';
     dropSlot.style.alignItems = 'center';
     dropSlot.style.justifyContent = 'center';
-    dropSlot.style.fontSize = '48px';
+    dropSlot.style.fontSize = '54px';
     dropSlot.style.color = '#0284C7';
     dropSlot.textContent = '?';
     trainRow.appendChild(dropSlot);
@@ -288,12 +288,12 @@ export class SyllableTrainScreen implements AppScreen {
 
   private renderWagonMarkup(syllable: string): string {
     return `
-      <img src="assets/svg/ic_train_wagon.svg" width="206" height="138" alt="" style="display:block;" />
+      <img src="assets/svg/ic_train_wagon.svg" width="240" height="160" alt="" style="display:block;" />
       <div class="wagon-syl-pill" style="
         position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
-        min-width:96px;height:60px;padding:0 16px;border-radius:18px;
+        min-width:104px;height:66px;padding:0 18px;border-radius:20px;
         background:#FFFFFF;border:3px solid #BAE6FD;box-shadow:0 4px 0 rgba(12,74,110,0.14);
-        display:flex;align-items:center;justify-content:center;font-size:38px;color:#0C4A6E;">${syllable}</div>
+        display:flex;align-items:center;justify-content:center;font-size:42px;color:#0C4A6E;">${syllable}</div>
     `;
   }
 
@@ -334,8 +334,8 @@ export class SyllableTrainScreen implements AppScreen {
       for (const opt of shuffled) {
         const wEl = document.createElement('div');
         wEl.style.position = 'relative';
-        wEl.style.width = '206px';
-        wEl.style.height = '138px';
+        wEl.style.width = '240px';
+        wEl.style.height = '160px';
         wEl.style.cursor = 'grab';
         wEl.style.touchAction = 'none';
         wEl.style.willChange = 'transform';
@@ -543,7 +543,7 @@ export class SyllableTrainScreen implements AppScreen {
     // Розкриваємо загадковий силует персонажа у повному кольорі!
     if (this.charImgEl && this.charBadgeEl && this.charCardEl) {
       this.charImgEl.classList.remove('silhouette-mystery');
-      this.charBadgeEl.textContent = `${task.firstSyllable}-${task.secondSyllable} • ${task.fullWord}!`;
+      this.charBadgeEl.textContent = `${task.firstSyllable}-${task.secondSyllable} • ${task.fullWord}`;
       this.charBadgeEl.classList.add('revealed');
       JuicySpring.bounceJoyfully(this.charCardEl);
     }
