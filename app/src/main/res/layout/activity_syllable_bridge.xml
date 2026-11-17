@@ -209,7 +209,7 @@
                 android:id="@+id/tvWinSyllable"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="МА!"
+                android:text="МА"
                 android:textColor="@color/paw_blue_dark"
                 android:textSize="42sp"
                 android:textStyle="bold" />
@@ -218,7 +218,7 @@
                 android:id="@+id/tvWinSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="«М» + «А» = МА!"
+                android:text="«М» + «А» = МА"
                 android:textColor="@color/text_slate"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -228,7 +228,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="як у слові МАК!"
+                android:text="як у слові МАК"
                 android:textColor="@color/paw_emerald_dark"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -254,7 +254,7 @@
     <LinearLayout
         android:id="@+id/targetIslandView"
         android:layout_width="86dp"
-        android:layout_height="90dp"
+        android:layout_height="86dp"
         android:background="@drawable/bg_vowel_island_dock"
         android:elevation="8dp"
         android:gravity="center"
@@ -266,7 +266,7 @@
             android:layout_height="wrap_content"
             android:text="А"
             android:textColor="@color/white"
-            android:textSize="48sp"
+            android:textSize="44sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -274,7 +274,7 @@
     <LinearLayout
         android:id="@+id/secondIslandView"
         android:layout_width="86dp"
-        android:layout_height="90dp"
+        android:layout_height="86dp"
         android:background="@drawable/bg_vowel_island_dock"
         android:elevation="8dp"
         android:gravity="center"
@@ -287,60 +287,60 @@
             android:layout_height="wrap_content"
             android:text="О"
             android:textColor="@color/white"
-            android:textSize="48sp"
+            android:textSize="44sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <!-- 7. Горизонтальний рятувальний пікап цуценяти з обертовими колесами та синім кубиком приголосної -->
     <FrameLayout
         android:id="@+id/carView"
-        android:layout_width="146dp"
-        android:layout_height="104dp"
+        android:layout_width="170dp"
+        android:layout_height="116dp"
         android:clipChildren="false"
         android:elevation="12dp">
 
         <ImageView
             android:id="@+id/ivPuppyCarSprite"
-            android:layout_width="146dp"
-            android:layout_height="94dp"
+            android:layout_width="170dp"
+            android:layout_height="102dp"
             android:layout_gravity="bottom"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_puppy_pickup" />
 
-        <!-- Синій кубик приголосної в кузові пікапа -->
+        <!-- Синій кубик приголосної в кузові пікапа (розмір 76×76dp та шрифт 44sp - однаковий з голосним кубиком на острові!) -->
         <TextView
             android:id="@+id/tvCarLetter"
-            android:layout_width="58dp"
-            android:layout_height="58dp"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
             android:layout_gravity="top|start"
-            android:layout_marginStart="11dp"
+            android:layout_marginStart="8dp"
             android:layout_marginTop="2dp"
             android:background="@drawable/bg_consonant_cargo_cube"
-            android:elevation="3dp"
+            android:elevation="4dp"
             android:gravity="center"
             android:text="М"
             android:textColor="@color/white"
-            android:textSize="36sp"
+            android:textSize="44sp"
             android:textStyle="bold" />
 
         <!-- Заднє та переднє колеса, які крутяться під час руху пальчика -->
         <ImageView
             android:id="@+id/ivWheelRear"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:layout_gravity="bottom|start"
-            android:layout_marginStart="21dp"
-            android:layout_marginBottom="7dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginBottom="6dp"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_car_wheel" />
 
         <ImageView
             android:id="@+id/ivWheelFront"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:layout_gravity="bottom|start"
-            android:layout_marginStart="96dp"
-            android:layout_marginBottom="7dp"
+            android:layout_marginStart="112dp"
+            android:layout_marginBottom="6dp"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_car_wheel" />
     </FrameLayout>

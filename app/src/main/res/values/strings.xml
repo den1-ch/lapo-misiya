@@ -23,10 +23,10 @@
     <string name="btn_next">Далі! 🚀</string>
     <string name="btn_replay">Ще раз</string>
     <string name="who_is_hiding">?</string>
-    <string name="syllable_friends_fmt">«%1$s» + «%2$s» = %3$s!</string>
+    <string name="syllable_friends_fmt">«%1$s» + «%2$s» = %3$s</string>
     <string name="bridge_mode_1">1 • Місток</string>
     <string name="bridge_mode_2">2 • Острови</string>
-    <string name="bridge_word_example_fmt">як у слові %1$s!</string>
+    <string name="bridge_word_example_fmt">як у слові %1$s</string>
     <string name="dragging_sound_fmt">«%1$s-%2$s-%2$s…»</string>
     <string name="balloon_find_fmt">Знайди: %1$s</string>
     <string name="train_coupled_fmt">%1$s + %2$s = %3$s!</string>

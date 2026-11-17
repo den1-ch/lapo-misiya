@@ -94,13 +94,13 @@ export class SyllableBridgeScreen implements AppScreen {
     playLayer.style.pointerEvents = 'auto';
     root.appendChild(playLayer);
 
-    // Плитки голосних на островах
+    // Плитки голосних на островах (розмір 96×96px, шрифт 48px - 1:1 однаковий з кубиком приголосної на пікапі!)
     const vTop = document.createElement('button');
     vTop.className = 'bukvar-tile vowel';
     vTop.style.position = 'absolute';
-    vTop.style.width = '104px';
-    vTop.style.height = '104px';
-    vTop.style.fontSize = '54px';
+    vTop.style.width = '96px';
+    vTop.style.height = '96px';
+    vTop.style.fontSize = '48px';
     vTop.style.zIndex = '18';
     playLayer.appendChild(vTop);
     this.vowelTileTopEl = vTop;
@@ -108,19 +108,19 @@ export class SyllableBridgeScreen implements AppScreen {
     const vBottom = document.createElement('button');
     vBottom.className = 'bukvar-tile vowel';
     vBottom.style.position = 'absolute';
-    vBottom.style.width = '104px';
-    vBottom.style.height = '104px';
-    vBottom.style.fontSize = '54px';
+    vBottom.style.width = '96px';
+    vBottom.style.height = '96px';
+    vBottom.style.fontSize = '48px';
     vBottom.style.zIndex = '18';
     vBottom.style.display = 'none';
     playLayer.appendChild(vBottom);
     this.vowelTileBottomEl = vBottom;
 
-    // Відкритий ретро-пікап Цуценяти Тосі з обертовими колесами та кубиком приголосної
+    // Відкритий ретро-пікап Цуценяти Тосі з обертовими колесами та кубиком приголосної (розширено під кубик 96×96px 48px)
     const pickup = document.createElement('div');
     pickup.style.position = 'absolute';
-    pickup.style.width = '186px';
-    pickup.style.height = '132px';
+    pickup.style.width = '210px';
+    pickup.style.height = '140px';
     pickup.style.zIndex = '22';
     pickup.style.cursor = 'grab';
     pickup.style.touchAction = 'none';
@@ -132,11 +132,11 @@ export class SyllableBridgeScreen implements AppScreen {
         box-shadow:0 6px 14px rgba(12,74,110,0.16);opacity:0;transition:opacity 0.16s ease;
         pointer-events:none;white-space:nowrap;">М-м-м…</div>
       <div id="pickup-cargo" class="bukvar-tile consonant" style="
-        position:absolute;left:16px;top:4px;width:72px;height:72px;font-size:40px;border-radius:20px;
+        position:absolute;left:10px;top:0px;width:96px;height:96px;font-size:48px;border-radius:24px;
         pointer-events:none;">М</div>
-      <img src="assets/svg/ic_puppy_pickup.svg" width="186" height="112" alt="" style="position:absolute;left:0;bottom:8px;" />
-      <img id="wheel-rear" src="assets/svg/ic_car_wheel.svg" width="40" height="40" alt="" style="position:absolute;left:25px;bottom:0;will-change:transform;" />
-      <img id="wheel-front" src="assets/svg/ic_car_wheel.svg" width="40" height="40" alt="" style="position:absolute;left:123px;bottom:0;will-change:transform;" />
+      <img src="assets/svg/ic_puppy_pickup.svg" width="210" height="126" alt="" style="position:absolute;left:0;bottom:8px;" />
+      <img id="wheel-rear" src="assets/svg/ic_car_wheel.svg" width="44" height="44" alt="" style="position:absolute;left:28px;bottom:0;will-change:transform;" />
+      <img id="wheel-front" src="assets/svg/ic_car_wheel.svg" width="44" height="44" alt="" style="position:absolute;left:140px;bottom:0;will-change:transform;" />
     `;
     playLayer.appendChild(pickup);
     this.pickupEl = pickup;
@@ -157,13 +157,13 @@ export class SyllableBridgeScreen implements AppScreen {
     winCard.style.padding = '24px 34px';
     winCard.style.display = 'none';
     winCard.innerHTML = `
-      <div id="win-syllable-big" style="font-size:74px;line-height:1;color:#E11D48;text-shadow:0 4px 0 rgba(225,29,72,0.16);">МА!</div>
-      <div id="win-formula" style="font-size:24px;color:#0C4A6E;">«М» + «А» = МА!</div>
+      <div id="win-syllable-big" style="font-size:74px;line-height:1;color:#E11D48;text-shadow:0 4px 0 rgba(225,29,72,0.16);">МА</div>
+      <div id="win-formula" style="font-size:24px;color:#0C4A6E;">«М» + «А» = МА</div>
       <div style="display:flex;align-items:center;gap:16px;margin:8px 0;background:#F0F9FF;padding:12px 22px;border-radius:24px;border:2px solid #BAE6FD;">
         <img id="win-word-img" src="assets/svg/img_poppy.svg" width="84" height="84" alt="" style="object-fit:contain;" />
         <div style="text-align:left;">
           <div style="font-size:17px;color:#0284C7;font-weight:700;">як у слові</div>
-          <div id="win-word-title" style="font-size:34px;color:#0C4A6E;">МАК!</div>
+          <div id="win-word-title" style="font-size:34px;color:#0C4A6E;">МАК</div>
         </div>
       </div>
       <div style="display:flex;gap:14px;margin-top:8px;">
@@ -500,10 +500,10 @@ export class SyllableBridgeScreen implements AppScreen {
       const imgEl = this.winCardEl.querySelector('#win-word-img') as HTMLImageElement;
       const wordEl = this.winCardEl.querySelector('#win-word-title') as HTMLElement;
 
-      sylEl.textContent = `${task.resultSyllable}!`;
-      formEl.textContent = `«${task.consonant}» + «${task.vowel}» = ${task.resultSyllable}!`;
+      sylEl.textContent = `${task.resultSyllable}`;
+      formEl.textContent = `«${task.consonant}» + «${task.vowel}» = ${task.resultSyllable}`;
       imgEl.src = task.exampleImageSvg;
-      wordEl.textContent = `${task.exampleWord}!`;
+      wordEl.textContent = `${task.exampleWord}`;
 
       this.winCardEl.style.display = 'flex';
       this.winCardEl.style.transform = 'translate(-50%, -50%) scale(1)';
@@ -586,27 +586,27 @@ export class SyllableBridgeScreen implements AppScreen {
       this.wheelRightEl.style.transform = rot;
     }
 
-    // Позиціонуємо голосні на островах
+    // Позиціонуємо голосні на островах (центруємо плитку 96×96px: зсув -48px)
     if (!this.twoIslandsMode) {
       const vAnchor = this.riverCanvas.getVowelIslandAnchor(0, w, h);
-      this.vowelTileTopEl.style.left = `${(vAnchor.x - 52).toFixed(1)}px`;
-      this.vowelTileTopEl.style.top = `${(vAnchor.y - 52).toFixed(1)}px`;
+      this.vowelTileTopEl.style.left = `${(vAnchor.x - 48).toFixed(1)}px`;
+      this.vowelTileTopEl.style.top = `${(vAnchor.y - 48).toFixed(1)}px`;
 
       this.riverCanvas.setFusionAnchors(
-        { x: truckX + 52, y: truckY + 40 },
+        { x: truckX + 58, y: truckY + 48 },
         { x: vAnchor.x, y: vAnchor.y }
       );
     } else {
       const topAnchor = this.riverCanvas.getVowelIslandAnchor(0, w, h);
       const botAnchor = this.riverCanvas.getVowelIslandAnchor(1, w, h);
-      this.vowelTileTopEl.style.left = `${(topAnchor.x - 52).toFixed(1)}px`;
-      this.vowelTileTopEl.style.top = `${(topAnchor.y - 52).toFixed(1)}px`;
-      this.vowelTileBottomEl.style.left = `${(botAnchor.x - 52).toFixed(1)}px`;
-      this.vowelTileBottomEl.style.top = `${(botAnchor.y - 52).toFixed(1)}px`;
+      this.vowelTileTopEl.style.left = `${(topAnchor.x - 48).toFixed(1)}px`;
+      this.vowelTileTopEl.style.top = `${(topAnchor.y - 48).toFixed(1)}px`;
+      this.vowelTileBottomEl.style.left = `${(botAnchor.x - 48).toFixed(1)}px`;
+      this.vowelTileBottomEl.style.top = `${(botAnchor.y - 48).toFixed(1)}px`;
 
       const targetAnchor = this.targetBranch === 0 ? topAnchor : botAnchor;
       this.riverCanvas.setFusionAnchors(
-        { x: truckX + 52, y: truckY + 40 },
+        { x: truckX + 58, y: truckY + 48 },
         { x: targetAnchor.x, y: targetAnchor.y }
       );
     }

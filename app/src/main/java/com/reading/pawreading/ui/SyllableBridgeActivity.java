@@ -697,7 +697,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
     }
 
     private void showInWorldMergeShowcase(SyllableTask task) {
-        tvWinSyllable.setText(task.getResultSyllable() + "!");
+        tvWinSyllable.setText(task.getResultSyllable());
         tvWinSubtitle.setText(getString(
                 R.string.syllable_friends_fmt,
                 task.getConsonant(),
