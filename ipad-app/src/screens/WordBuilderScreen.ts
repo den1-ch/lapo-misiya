@@ -48,6 +48,9 @@ export class WordBuilderScreen implements AppScreen {
   private wrongTries: number = 0;
   private idleSec: number = 0;
   private hintShown: boolean = false;
+  private isFirstWordLoad: boolean = true;
+  private isPromptPlaying: boolean = false;
+  private lastTapMs: number = 0;
 
   private dragState: {
     tile: LetterTileItem;
@@ -338,15 +341,49 @@ export class WordBuilderScreen implements AppScreen {
 
   private playWordPrompt(): void {
     const task = this.currentTask();
-    this.mascot?.listen(2100);
-    this.ctx.soundManager.playSequence([
-      SoundManager.step('prompt_word', 140),
-      SoundManager.step(task.wordAudioId, 0),
-    ]);
+    this.isPromptPlaying = true;
+    this.setTilesInteractive(false);
+
+    if (this.isFirstWordLoad) {
+      this.isFirstWordLoad = false;
+      this.mascot?.listen(5200);
+      this.ctx.soundManager.playSequence(
+        [
+          SoundManager.pauseStep(250),
+          SoundManager.step('prompt_word', 360),
+          SoundManager.step(task.wordAudioId, 150),
+        ],
+        () => {
+          this.isPromptPlaying = false;
+          this.setTilesInteractive(true);
+        }
+      );
+    } else {
+      this.mascot?.listen(1600);
+      this.ctx.soundManager.playSequence(
+        [
+          SoundManager.pauseStep(220),
+          SoundManager.step(task.wordAudioId, 150),
+        ],
+        () => {
+          this.isPromptPlaying = false;
+          this.setTilesInteractive(true);
+        }
+      );
+    }
+  }
+
+  private setTilesInteractive(enabled: boolean): void {
+    for (const t of this.tiles) {
+      if (!t.used) {
+        t.el.style.pointerEvents = enabled ? 'auto' : 'none';
+        t.el.style.opacity = enabled ? '1' : '0.65';
+      }
+    }
   }
 
   private onTilePointerDown(tile: LetterTileItem, e: PointerEvent): void {
-    if (this.roundCompleted || tile.used || this.dragState !== null) return;
+    if (this.roundCompleted || this.isPromptPlaying || tile.used || this.dragState !== null) return;
     this.idleSec = 0;
     e.preventDefault();
 
@@ -407,6 +444,14 @@ export class WordBuilderScreen implements AppScreen {
       const chars = Array.from(this.currentTask().targetWord);
 
       if (!state.movedEnough) {
+        const now = performance.now();
+        // Анти-спам: відкидаємо хаотичні кліки частіше ніж раз на 340мс
+        if (now - this.lastTapMs < 340) {
+          this.springTileBack(state.tile);
+          return;
+        }
+        this.lastTapMs = now;
+
         // Режим зручного натискання: перевіряємо першу вільну комірку зліва направо!
         const nextEmptyIdx = this.filledFlags.findIndex((f) => !f);
         if (nextEmptyIdx !== -1 && chars[nextEmptyIdx] === state.tile.letter) {
@@ -611,7 +656,7 @@ export class WordBuilderScreen implements AppScreen {
     if (!this.charImgEl || !this.charBadgeEl || !this.charCardEl) return;
 
     this.charImgEl.classList.remove('silhouette-mystery');
-    this.charBadgeEl.textContent = `${word}!`;
+    this.charBadgeEl.textContent = `${word}`;
     this.charBadgeEl.classList.add('revealed');
     JuicySpring.bounceJoyfully(this.charCardEl);
 

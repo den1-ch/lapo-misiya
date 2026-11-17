@@ -37,7 +37,9 @@ import com.reading.pawreading.ui.view.ConfettiView;
 import com.reading.pawreading.ui.view.SyllableArcsView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import android.os.SystemClock;
 
 /**
  * Четверта гра: «Конструктор слів» (v3.0 — 3D-магнітні літери та Складові Дуги Букваря із Тосею):
@@ -79,6 +81,8 @@ public class WordBuilderActivity extends BaseChildActivity {
     private final List<TextView> tileViews = new ArrayList<>();
     private boolean[] slotFilled;
     private boolean isWordCompleted = false;
+    private boolean isPromptPlaying = false;
+    private long lastTapTimestamp = 0L;
     private int activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
     private int touchSlop;
 
@@ -258,18 +262,48 @@ public class WordBuilderActivity extends BaseChildActivity {
         }
         buildLetterTiles(task);
 
-        mascotListen(isFirstWordLoad ? 2400L : 1500L);
+        // Пояснення завдання: блокуємо випадковий спам кнопок, поки Тося говорить!
+        isPromptPlaying = true;
+        setTilesInteractive(false);
+
         if (isFirstWordLoad) {
             isFirstWordLoad = false;
+            mascotListen(5200L);
             soundManager.playSequence(
-                    SoundManager.pauseStep(280L, null),
-                    SoundManager.step(R.raw.prompt_word, 480L),
-                    SoundManager.step(task.getWordAudioResId(), 0L)
+                    Arrays.asList(
+                            SoundManager.pauseStep(280L, null),
+                            SoundManager.step(R.raw.prompt_word, 420L),
+                            SoundManager.step(task.getWordAudioResId(), 150L)
+                    ),
+                    () -> {
+                        isPromptPlaying = false;
+                        setTilesInteractive(true);
+                        resetIdleHintTimer();
+                    }
             );
         } else {
-            soundManager.playVoiceAfterPause(task.getWordAudioResId(), 450L);
+            mascotListen(1600L);
+            soundManager.playSequence(
+                    Arrays.asList(
+                            SoundManager.pauseStep(240L, null),
+                            SoundManager.step(task.getWordAudioResId(), 150L)
+                    ),
+                    () -> {
+                        isPromptPlaying = false;
+                        setTilesInteractive(true);
+                        resetIdleHintTimer();
+                    }
+            );
         }
-        resetIdleHintTimer();
+    }
+
+    private void setTilesInteractive(boolean enabled) {
+        for (TextView tile : tileViews) {
+            if (tile.getVisibility() == View.VISIBLE) {
+                tile.setEnabled(enabled);
+                tile.setAlpha(enabled ? 1.0f : 0.65f);
+            }
+        }
     }
 
     private void resetIdleHintTimer() {
@@ -406,7 +440,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         final float[] prevRawX = new float[1];
 
         tile.setOnTouchListener((v, event) -> {
-            if (isWordCompleted || !v.isEnabled()) return false;
+            if (isWordCompleted || isPromptPlaying || !v.isEnabled()) return false;
 
             int action = event.getActionMasked();
             switch (action) {
@@ -477,6 +511,13 @@ public class WordBuilderActivity extends BaseChildActivity {
     }
 
     private void handleTileTap(TextView tile, String letter) {
+        long now = SystemClock.uptimeMillis();
+        // Анти-спам: ігноруємо хаотичні кліки частіше ніж раз на 340мс
+        if (now - lastTapTimestamp < 340L) {
+            return;
+        }
+        lastTapTimestamp = now;
+
         WordTask task = roundWords.get(currentWordIndex);
         String targetWord = task.getTargetWord();
 
@@ -648,7 +689,7 @@ public class WordBuilderActivity extends BaseChildActivity {
             lottieWordGlow.setVisibility(View.VISIBLE);
             lottieWordGlow.playAnimation();
 
-            tvCharacterBadge.setText(word + "!");
+            tvCharacterBadge.setText(word);
             tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
             tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
 
