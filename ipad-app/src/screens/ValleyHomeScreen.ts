@@ -55,7 +55,10 @@ export class ValleyHomeScreen implements AppScreen {
         </button>
         <button id="btn-hero-tosia" class="mascot-canvas-btn" style="width:94px;height:94px;border-radius:47px;" aria-label="Цуценя Тося"></button>
         <div>
-          <h1 id="valley-title" class="valley-header-title${isEvening ? ' evening' : ''}">Лапо-Місія</h1>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <h1 id="valley-title" class="valley-header-title${isEvening ? ' evening' : ''}">Лапо-Місія</h1>
+            <span id="app-version-badge" class="hud-pill" style="font-size:12px;padding:3px 9px;background:#F0FDF4;color:#15803D;border:2px solid #86EFAC;">v3.1 • Тося</span>
+          </div>
           <div id="valley-sub" style="font-size:17px;font-weight:700;color:${isEvening ? '#E0F2FE' : '#0369A1'};">Пригоди з Цуценям Тосею</div>
         </div>
       </div>
