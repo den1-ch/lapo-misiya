@@ -297,15 +297,48 @@ button {
 .river-sparkle { stroke-dasharray: 14 18; animation: riverShimmer 4s ease-in-out infinite; }
 
 .station-node {
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.22s ease;
   cursor: pointer;
+  transform-box: view-box;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+  outline: none;
 }
+
+#station-bridge { transform-origin: 205px 500px; }
+#station-balloons { transform-origin: 272px 235px; }
+#station-train { transform-origin: 565px 195px; }
+#station-words { transform-origin: 845px 330px; }
+#station-album { transform-origin: 845px 525px; }
+
 .station-node:hover {
-  transform: scale(1.06);
-  filter: drop-shadow(0 8px 14px rgba(12, 74, 110, 0.22));
+  transform: scale(1.05);
 }
+
 .station-node:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
+}
+
+.station-node:focus,
+.station-node:focus-visible {
+  outline: none;
+}
+
+.pulse-halo,
+.steam-1,
+.steam-2,
+.steam-3,
+.balloon-a,
+.balloon-b,
+.river-sparkle,
+.cloud-a,
+.cloud-b,
+#timCharacter {
+  pointer-events: none;
+}
+
+.station-hitarea {
+  pointer-events: all;
+  cursor: pointer;
 }
 .pulse-halo {
   animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;

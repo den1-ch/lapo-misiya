@@ -337,7 +337,7 @@ export class ValleyHomeScreen implements AppScreen {
         <div>
           <div style="display:flex;align-items:center;gap:8px;">
             <h1 id="valley-title" class="valley-header-title">Лапо-Місія</h1>
-            <span id="app-version-badge" class="hud-pill" style="font-size:12px;padding:3px 9px;background:#F0FDF4;color:#15803D;border:2px solid #86EFAC;">v3.1 • Тося</span>
+            <span id="app-version-badge" class="hud-pill" style="font-size:12px;padding:3px 9px;background:#F0FDF4;color:#15803D;border:2px solid #86EFAC;">v3.2 • Тося</span>
           </div>
           <div id="valley-sub" style="font-size:17px;font-weight:700;color:#0369A1;">Пригоди з Цуценям Тосею</div>
         </div>
@@ -409,19 +409,49 @@ export class ValleyHomeScreen implements AppScreen {
       this.moveTimToStation('album', false);
     });
 
-    // Прив'язка станцій на SVG-мапі
+    // Прив'язка станцій на SVG-мапі (миттєвий плавний запуск гри при кліку)
     root.querySelectorAll('.station-node').forEach((node) => {
-      const el = node as HTMLElement;
-      const key = el.dataset.station;
-      if (!key) return;
+      const el = node as SVGGraphicsElement;
+      const key = el.getAttribute('data-station') || el.id.replace('station-', '');
+      if (!key || !STATIONS[key]) return;
 
-      el.addEventListener('click', () => {
+      const triggerStation = (e?: Event) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        const st = STATIONS[key];
+        if (!st) return;
+
+        this.highlightStation(key);
+        this.activeStationKey = key;
         this.ctx.soundManager.playPop();
-        if (this.activeStationKey === key) {
-          // Повторне натискання на активну станцію запускає гру!
-          this.launchTarget(STATIONS[key].id);
-        } else {
-          this.moveTimToStation(key, false);
+
+        // Соковитий салют часток у центрі станції
+        try {
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            this.ctx.confetti.burstAt(
+              rect.left + rect.width * 0.5,
+              rect.top + rect.height * 0.5,
+              ParticleTheme.RAINBOW_STARS,
+              28
+            );
+          }
+        } catch (_) {}
+
+        if (this.timBubbleText) {
+          this.timBubbleText.textContent = st.speech;
+        }
+
+        // Миттєвий запуск обраної гри
+        this.launchTarget(st.id);
+      };
+
+      el.addEventListener('click', triggerStation);
+      el.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          triggerStation(e);
         }
       });
     });
@@ -429,12 +459,19 @@ export class ValleyHomeScreen implements AppScreen {
     // Прив'язка кнопок швидкого переходу
     root.querySelectorAll('.quick-jump-pill').forEach((btn) => {
       const el = btn as HTMLElement;
-      const key = el.dataset.jump;
-      if (!key) return;
+      const key = el.getAttribute('data-jump') || el.dataset.jump;
+      if (!key || !STATIONS[key]) return;
       JuicySpring.attachSubtle(el, true);
-      el.addEventListener('click', () => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         this.ctx.soundManager.playPop();
-        this.moveTimToStation(key, false);
+        const st = STATIONS[key];
+        if (st) {
+          this.highlightStation(key);
+          this.activeStationKey = key;
+          this.launchTarget(st.id);
+        }
       });
     });
 
@@ -451,10 +488,14 @@ export class ValleyHomeScreen implements AppScreen {
       }
     });
 
-    playBtn.addEventListener('click', () => {
+    playBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       if (!this.activeStationKey) return;
       const st = STATIONS[this.activeStationKey];
-      this.launchTarget(st.id);
+      if (st) {
+        this.launchTarget(st.id);
+      }
     });
   }
 
@@ -1013,7 +1054,8 @@ export class ValleyHomeScreen implements AppScreen {
         <!-- ==================== 5 ІНТЕРАКТИВНИХ СТАНЦІЙ ==================== -->
 
         <!-- СТАНЦІЯ 1: МІСТОК СКЛАДІВ -->
-        <g id="station-bridge" class="station-node" data-station="bridge" filter="url(#softShadow)">
+        <g id="station-bridge" class="station-node" data-station="bridge" filter="url(#softShadow)" role="button" tabindex="0" aria-label="Місток складів">
+          <circle class="station-hitarea" cx="205" cy="500" r="95" fill="#FFFFFF" opacity="0.001" style="pointer-events:all;" />
           <circle class="station-ring pulse-halo" cx="205" cy="500" r="58" fill="none" stroke="#FEF3C7" stroke-width="4" opacity="0" />
           <path d="M 132 500 Q 205 462 278 500 L 278 524 Q 205 488 132 524 Z" fill="#B45309" stroke="#78350F" stroke-width="2.5" />
           <g stroke="#FDE68A" stroke-width="3" opacity="0.65">
@@ -1053,7 +1095,8 @@ export class ValleyHomeScreen implements AppScreen {
         </g>
 
         <!-- СТАНЦІЯ 2: ПОВІТРЯНІ КУЛЬКИ -->
-        <g id="station-balloons" class="station-node" data-station="balloons" filter="url(#softShadow)">
+        <g id="station-balloons" class="station-node" data-station="balloons" filter="url(#softShadow)" role="button" tabindex="0" aria-label="Повітряні кульки">
+          <circle class="station-hitarea" cx="272" cy="235" r="95" fill="#FFFFFF" opacity="0.001" style="pointer-events:all;" />
           <circle class="station-ring pulse-halo" cx="272" cy="235" r="58" fill="none" stroke="#FEF3C7" stroke-width="4" opacity="0" />
           <ellipse cx="272" cy="278" rx="64" ry="22" fill="#6EE7B7" opacity="0.65" />
 
@@ -1088,7 +1131,8 @@ export class ValleyHomeScreen implements AppScreen {
         </g>
 
         <!-- СТАНЦІЯ 3: СКЛАДОВИЙ ПОТЯГ -->
-        <g id="station-train" class="station-node" data-station="train" filter="url(#softShadow)">
+        <g id="station-train" class="station-node" data-station="train" filter="url(#softShadow)" role="button" tabindex="0" aria-label="Складовий потяг">
+          <ellipse class="station-hitarea" cx="565" cy="195" rx="115" ry="78" fill="#FFFFFF" opacity="0.001" style="pointer-events:all;" />
           <circle class="station-ring pulse-halo" cx="565" cy="195" r="62" fill="none" stroke="#FEF3C7" stroke-width="4" opacity="0" />
 
           <circle class="steam-1" cx="520" cy="132" r="10" fill="#FFFFFF" />
@@ -1122,7 +1166,8 @@ export class ValleyHomeScreen implements AppScreen {
         </g>
 
         <!-- СТАНЦІЯ 4: СКЛАДИ СЛОВО -->
-        <g id="station-words" class="station-node" data-station="words" filter="url(#softShadow)">
+        <g id="station-words" class="station-node" data-station="words" filter="url(#softShadow)" role="button" tabindex="0" aria-label="Склади слово">
+          <circle class="station-hitarea" cx="845" cy="330" r="95" fill="#FFFFFF" opacity="0.001" style="pointer-events:all;" />
           <circle class="station-ring pulse-halo" cx="845" cy="315" r="58" fill="none" stroke="#FEF3C7" stroke-width="4" opacity="0" />
           <ellipse cx="845" cy="336" rx="76" ry="26" fill="#FEF3C7" stroke="#F59E0B" stroke-width="3" />
           <ellipse cx="845" cy="336" rx="64" ry="19" fill="#FDE68A" />
@@ -1159,7 +1204,8 @@ export class ValleyHomeScreen implements AppScreen {
         </g>
 
         <!-- СТАНЦІЯ 5: АЛЬБОМ ДРУЗІВ (Будиночок) -->
-        <g id="station-album" class="station-node" data-station="album" filter="url(#softShadow)">
+        <g id="station-album" class="station-node" data-station="album" filter="url(#softShadow)" role="button" tabindex="0" aria-label="Альбом друзів">
+          <circle class="station-hitarea" cx="845" cy="525" r="98" fill="#FFFFFF" opacity="0.001" style="pointer-events:all;" />
           <circle class="station-ring pulse-halo" cx="845" cy="525" r="66" fill="none" stroke="#FEF3C7" stroke-width="4" opacity="0" />
           <ellipse id="cottageGrassGlow" cx="845" cy="568" rx="95" ry="26" fill="#FDE047" opacity="0" class="sky-transition" />
 
