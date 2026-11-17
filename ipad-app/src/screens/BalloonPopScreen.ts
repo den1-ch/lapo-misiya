@@ -44,6 +44,8 @@ export class BalloonPopScreen implements AppScreen {
 
   private slots: ActiveBalloonSlot[] = [];
   private roundLocked: boolean = false;
+  private flightStarted: boolean = false;
+  private isFirstRound: boolean = true;
   private solvedFirstTry: boolean = true;
   private wrongTries: number = 0;
   private idleSec: number = 0;
@@ -181,7 +183,8 @@ export class BalloonPopScreen implements AppScreen {
     const stageH = this.playLayerEl.clientHeight || window.innerHeight;
     const laneRatios = [0.23, 0.50, 0.77];
 
-    this.roundLocked = false;
+    this.roundLocked = true; // Заблоковано для натискання до завершення пояснення!
+    this.flightStarted = false;
     this.solvedFirstTry = true;
     this.wrongTries = 0;
     this.idleSec = 0;
@@ -192,7 +195,8 @@ export class BalloonPopScreen implements AppScreen {
       slot.choice = shuffledChoices[i];
       slot.laneIndex = i;
       slot.baseX = stageW * laneRatios[i] - 106;
-      slot.y = stageH * (0.58 + (i % 2) * 0.14) + Math.random() * 45;
+      // Кульки спочатку сховані внизу за екраном
+      slot.y = stageH + 40 + i * 35;
       slot.speedPtPerSec = 60 + Math.random() * 18;
       slot.swayPhase = Math.random() * Math.PI * 2;
       slot.swayAmp = 16 + Math.random() * 9;
@@ -200,21 +204,58 @@ export class BalloonPopScreen implements AppScreen {
       slot.popped = false;
       slot.popAnimSec = 0;
 
-      slot.view.rootEl.style.opacity = '1';
-      slot.view.rootEl.style.pointerEvents = 'auto';
+      slot.view.rootEl.style.opacity = '0';
+      slot.view.rootEl.style.pointerEvents = 'none';
       slot.view.configure(slot.choice.text, shuffledShapes[i], shuffledPalettes[i]);
     }
 
-    this.playTargetPrompt();
+    this.playTargetPromptAndLaunch();
+  }
+
+  private playTargetPromptAndLaunch(): void {
+    const task = this.currentTask();
+    if (this.isFirstRound) {
+      this.isFirstRound = false;
+      this.mascot?.listen(5200);
+      this.ctx.soundManager.playSequence(
+        [
+          SoundManager.pauseStep(250),
+          SoundManager.step('prompt_balloon', 320),
+          SoundManager.step(task.targetAudioId, 150),
+        ],
+        () => this.launchBalloonsFlight()
+      );
+    } else {
+      this.mascot?.listen(1600);
+      this.ctx.soundManager.playSequence(
+        [
+          SoundManager.pauseStep(220),
+          SoundManager.step(task.targetAudioId, 150),
+        ],
+        () => this.launchBalloonsFlight()
+      );
+    }
+  }
+
+  private launchBalloonsFlight(): void {
+    if (!this.playLayerEl) return;
+    const stageH = this.playLayerEl.clientHeight || window.innerHeight;
+
+    for (let i = 0; i < 3; i++) {
+      const slot = this.slots[i];
+      slot.y = stageH * (0.64 + (i % 2) * 0.16) + Math.random() * 30;
+      slot.view.rootEl.style.opacity = '1';
+      slot.view.rootEl.style.pointerEvents = 'auto';
+    }
+
+    this.flightStarted = true;
+    this.roundLocked = false;
   }
 
   private playTargetPrompt(): void {
     const task = this.currentTask();
-    this.mascot?.listen(2100);
-    this.ctx.soundManager.playSequence([
-      SoundManager.step('prompt_balloon', 130),
-      SoundManager.step(task.targetAudioId, 0),
-    ]);
+    this.mascot?.listen(1800);
+    this.ctx.soundManager.playVoice(task.targetAudioId);
   }
 
   private onBalloonTapped(slotIndex: number): void {
@@ -323,6 +364,11 @@ export class BalloonPopScreen implements AppScreen {
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
       slot.baseX = stageW * laneRatios[slot.laneIndex] - 106;
+
+      if (!this.flightStarted) {
+        // Поки Тося пояснює завдання, кульки залишаються схованими внизу
+        continue;
+      }
 
       if (slot.popped) {
         slot.popAnimSec += dt;

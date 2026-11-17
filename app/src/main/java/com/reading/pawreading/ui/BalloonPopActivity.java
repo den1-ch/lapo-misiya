@@ -205,30 +205,67 @@ public class BalloonPopActivity extends BaseChildActivity {
 
             FloatingBalloon fb = createBalloonView(choice, shape, palette, balloonW, balloonH);
             fb.baseX = (i * laneWidth) + (laneWidth - balloonW) * 0.5f;
-            fb.y = stageH * (0.64f + (i % 2) * 0.16f);
+            // Початкова позиція внизу під екраном: кульки з'являються та злітають ТІЛЬКИ ПІСЛЯ завершення пояснення!
+            fb.y = stageH + dpToPx(30) + (i * dpToPx(28));
             fb.speedY = (42f + (i * 7f)) * density;
             fb.phase = i * 2.1f;
 
             fb.view.setX(fb.baseX);
             fb.view.setY(fb.y);
+            fb.view.setAlpha(0f);
+            fb.view.setEnabled(false);
 
             balloonsStage.addView(fb.view);
             activeBalloons.add(fb);
         }
 
-        mascotListen(isInitialLaunch ? 2300L : 1500L);
+        // Пояснення Тосі: кульки НЕ злітають, доки Тося не закінчить пояснення та назву складу!
         if (isInitialLaunch) {
+            mascotListen(5200L);
             soundManager.playSequence(
-                    SoundManager.pauseStep(260L, null),
-                    SoundManager.step(R.raw.prompt_balloon, 460L),
-                    SoundManager.step(task.getTargetAudioResId(), 0L)
+                    Arrays.asList(
+                            SoundManager.pauseStep(260L, null),
+                            SoundManager.step(R.raw.prompt_balloon, 350L),
+                            SoundManager.step(task.getTargetAudioResId(), 150L)
+                    ),
+                    this::launchBalloonsFlight
             );
         } else {
-            soundManager.playVoiceAfterPause(task.getTargetAudioResId(), 420L);
+            mascotListen(1600L);
+            soundManager.playSequence(
+                    Arrays.asList(
+                            SoundManager.pauseStep(250L, null),
+                            SoundManager.step(task.getTargetAudioResId(), 150L)
+                    ),
+                    this::launchBalloonsFlight
+            );
         }
+    }
+
+    private void launchBalloonsFlight() {
+        if (isFinishing() || isDestroyed() || roundSolved) return;
+
+        int stageH = Math.max(balloonsStage.getHeight(), dpToPx(500));
+        int balloonH = dpToPx(148);
+
+        for (int i = 0; i < activeBalloons.size(); i++) {
+            FloatingBalloon fb = activeBalloons.get(i);
+            fb.y = stageH * (0.64f + (i % 2) * 0.16f);
+            fb.view.setY(fb.y);
+            fb.view.setEnabled(true);
+            fb.view.animate()
+                    .alpha(1f)
+                    .scaleX(1f).scaleY(1f)
+                    .setDuration(360)
+                    .start();
+        }
+
         scheduleIdleHint();
 
         lastTickMs = System.currentTimeMillis();
+        if (flightAnimator != null) {
+            flightAnimator.cancel();
+        }
         flightAnimator = ValueAnimator.ofFloat(0f, 1f);
         flightAnimator.setDuration(60000L);
         flightAnimator.setRepeatCount(ValueAnimator.INFINITE);
