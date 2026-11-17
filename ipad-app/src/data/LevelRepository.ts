@@ -142,7 +142,7 @@ export class LevelRepository {
         distractorVowel: 'У',
         distractorAudioId: 'snd_u',
         exampleWord: 'БАБА',
-        exampleImageSvg: svgPath('img_family'),
+        exampleImageSvg: svgPath('img_grandma'),
         exampleWordAudioId: 'word_baba',
       },
       {
@@ -168,7 +168,7 @@ export class LevelRepository {
         distractorVowel: 'О',
         distractorAudioId: 'snd_to',
         exampleWord: 'ТАТО',
-        exampleImageSvg: svgPath('img_family'),
+        exampleImageSvg: svgPath('img_dad'),
         exampleWordAudioId: 'word_tato',
       },
       {
@@ -236,6 +236,8 @@ export class LevelRepository {
       ['ЖА', 'snd_zha', 'ЛО', 'snd_lo', 'ТА', 'snd_ta'],
       ['КІТ', 'word_kit', 'МАК', 'word_mak', 'ЖУК', 'word_zhuk'],
       ['ПЕС', 'word_pes', 'ДІМ', 'word_dim', 'СИР', 'word_syr'],
+      ['ЛЕВ', 'word_lev', 'ЛИС', 'word_lys', 'КИТ', 'word_kyt'],
+      ['РАК', 'word_rak', 'СІК', 'word_sik', 'ОСА', 'word_osa'],
       ['МАМА', 'word_mama', 'ТАТО', 'word_tato', 'КАША', 'word_kasha'],
       ['СОВА', 'word_sova', 'РИБА', 'word_ryba', 'ЖАБА', 'word_zhaba'],
     ];
@@ -257,12 +259,12 @@ export class LevelRepository {
       ['СО', 'snd_so', 'ВА', 'snd_va', 'МА', 'snd_ma', 'ЛО', 'snd_lo', 'СОВА', 'img_owl', 'word_sova'],
       ['ЖА', 'snd_zha', 'БА', 'snd_ba', 'ТО', 'snd_to', 'СУ', 'snd_su', 'ЖАБА', 'img_frog', 'word_zhaba'],
       ['КА', 'snd_ka', 'ША', 'snd_sha', 'ВА', 'snd_va', 'ДО', 'snd_do', 'КАША', 'img_porridge', 'word_kasha'],
-      ['МА', 'snd_ma', 'МА', 'snd_ma', 'КО', 'snd_ko', 'РИ', 'snd_ry', 'МАМА', 'img_family', 'word_mama'],
-      ['ТА', 'snd_ta', 'ТО', 'snd_to', 'БА', 'snd_ba', 'ЛІ', 'snd_li', 'ТАТО', 'img_family', 'word_tato'],
+      ['МА', 'snd_ma', 'МА', 'snd_ma', 'КО', 'snd_ko', 'РИ', 'snd_ry', 'МАМА', 'img_mom', 'word_mama'],
+      ['ТА', 'snd_ta', 'ТО', 'snd_to', 'БА', 'snd_ba', 'ЛІ', 'snd_li', 'ТАТО', 'img_dad', 'word_tato'],
       ['ВО', 'snd_vo', 'ДА', 'snd_da', 'ША', 'snd_sha', 'СУ', 'snd_su', 'ВОДА', 'img_water', 'word_voda'],
       ['КО', 'snd_ko', 'ЛО', 'snd_lo', 'БА', 'snd_ba', 'МА', 'snd_ma', 'КОЛО', 'img_wheel', 'word_kolo'],
-      ['БА', 'snd_ba', 'БА', 'snd_ba', 'ТО', 'snd_to', 'ВА', 'snd_va', 'БАБА', 'img_family', 'word_baba'],
-      ['ДІ', 'snd_di', 'ДО', 'snd_do', 'МА', 'snd_ma', 'ША', 'snd_sha', 'ДІДО', 'img_family', 'word_dido'],
+      ['БА', 'snd_ba', 'БА', 'snd_ba', 'ТО', 'snd_to', 'ВА', 'snd_va', 'БАБА', 'img_grandma', 'word_baba'],
+      ['ДІ', 'snd_di', 'ДО', 'snd_do', 'МА', 'snd_ma', 'ША', 'snd_sha', 'ДІДО', 'img_grandpa', 'word_dido'],
       ['ҐА', 'snd_ga', 'ВА', 'snd_va', 'КО', 'snd_ko', 'ЛО', 'snd_lo', 'ҐАВА', 'img_crow', 'word_gava'],
     ];
 
@@ -284,9 +286,15 @@ export class LevelRepository {
 
   static getAllWordTasks(): WordTask[] {
     return [
-      // Раунд 1: Стартові слова з 3 літер (CVC)
+      // Раунд 1: Стартові слова з 3 літер (CVC / VCV)
       { roundNumber: 1, targetWord: 'КІТ', distractorLetter: 'О', imageSvg: svgPath('img_cat'), wordAudioId: 'word_kit' },
       { roundNumber: 1, targetWord: 'ПЕС', distractorLetter: 'А', imageSvg: svgPath('img_dog'), wordAudioId: 'word_pes' },
+      { roundNumber: 1, targetWord: 'ЛЕВ', distractorLetter: 'А', imageSvg: svgPath('img_lion'), wordAudioId: 'word_lev' },
+      { roundNumber: 1, targetWord: 'КИТ', distractorLetter: 'О', imageSvg: svgPath('img_whale'), wordAudioId: 'word_kyt' },
+      { roundNumber: 1, targetWord: 'ЛИС', distractorLetter: 'А', imageSvg: svgPath('img_fox'), wordAudioId: 'word_lys' },
+      { roundNumber: 1, targetWord: 'РАК', distractorLetter: 'У', imageSvg: svgPath('img_crayfish'), wordAudioId: 'word_rak' },
+      { roundNumber: 1, targetWord: 'СІК', distractorLetter: 'О', imageSvg: svgPath('img_juice'), wordAudioId: 'word_sik' },
+      { roundNumber: 1, targetWord: 'ОСА', distractorLetter: 'И', imageSvg: svgPath('img_wasp'), wordAudioId: 'word_osa' },
       { roundNumber: 1, targetWord: 'МАК', distractorLetter: 'У', imageSvg: svgPath('img_poppy'), wordAudioId: 'word_mak' },
       { roundNumber: 1, targetWord: 'ДІМ', distractorLetter: 'О', imageSvg: svgPath('img_house'), wordAudioId: 'word_dim' },
       { roundNumber: 1, targetWord: 'ЖУК', distractorLetter: 'І', imageSvg: svgPath('img_beetle'), wordAudioId: 'word_zhuk' },
@@ -295,10 +303,10 @@ export class LevelRepository {
       { roundNumber: 1, targetWord: 'ЛІС', distractorLetter: 'О', imageSvg: svgPath('img_forest'), wordAudioId: 'word_lis' },
 
       // Раунд 2: Прості 4-літерні слова з повторюваними складами
-      { roundNumber: 2, targetWord: 'МАМА', distractorLetter: 'О', imageSvg: svgPath('img_family'), wordAudioId: 'word_mama' },
-      { roundNumber: 2, targetWord: 'ТАТО', distractorLetter: 'У', imageSvg: svgPath('img_family'), wordAudioId: 'word_tato' },
-      { roundNumber: 2, targetWord: 'БАБА', distractorLetter: 'І', imageSvg: svgPath('img_family'), wordAudioId: 'word_baba' },
-      { roundNumber: 2, targetWord: 'ДІДО', distractorLetter: 'А', imageSvg: svgPath('img_family'), wordAudioId: 'word_dido' },
+      { roundNumber: 2, targetWord: 'МАМА', distractorLetter: 'О', imageSvg: svgPath('img_mom'), wordAudioId: 'word_mama' },
+      { roundNumber: 2, targetWord: 'ТАТО', distractorLetter: 'У', imageSvg: svgPath('img_dad'), wordAudioId: 'word_tato' },
+      { roundNumber: 2, targetWord: 'БАБА', distractorLetter: 'І', imageSvg: svgPath('img_grandma'), wordAudioId: 'word_baba' },
+      { roundNumber: 2, targetWord: 'ДІДО', distractorLetter: 'А', imageSvg: svgPath('img_grandpa'), wordAudioId: 'word_dido' },
       { roundNumber: 2, targetWord: 'КАША', distractorLetter: 'О', imageSvg: svgPath('img_porridge'), wordAudioId: 'word_kasha' },
 
       // Раунд 3: 4-літерні слова з різними відкритими складами

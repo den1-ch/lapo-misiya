@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Soft Wavy Hair (Back) -->
+  <path d="M50,16 C66,16 78,26 78,44 C78,60 74,74 72,82 C68,78 64,74 64,68 C64,60 70,52 70,44 C70,30 62,22 50,22 C38,22 30,30 30,44 C30,52 36,60 36,68 C36,74 32,78 28,82 C26,74 22,60 22,44 C22,26 34,16 50,16 Z" fill="#78350F" />
+  <!-- Floral Hairpin -->
+  <path d="M28,28 C26,26 28,22 31,23 C34,24 33,28 30,29 Z" fill="#FB7185" />
+  <path d="M30,26 C30,25 31,25 31,26 C31,27 30,27 30,26 Z" fill="#FDE047" />
+  <!-- Warm Cozy Sweater -->
+  <path d="M26,84 C26,76 38,72 50,72 C62,72 74,76 74,84 L76,92 C76,94 24,94 24,92 Z" fill="#F43F5E" />
+  <path d="M44,72 C44,76 56,76 56,72 Z" fill="#FED7AA" />
+  <!-- Warm Friendly Face -->
+  <path d="M50,26 C62,26 70,36 70,48 C70,62 60,70 50,70 C40,70 30,62 30,48 C30,36 38,26 50,26 Z" fill="#FED7AA" />
+  <!-- Hair Framing Face (Front) -->
+  <path d="M32,36 C38,26 50,24 64,28 C68,36 68,46 66,50 C62,40 54,32 42,32 C36,32 32,34 32,36 Z" fill="#9A3412" />
+  <!-- Gentle Kind Eyes with Soft Lashes -->
+  <path d="M38,44 C40,42 45,42 47,44" stroke="#1E293B" stroke-width="2" stroke-linecap="round" fill="none" />
+  <path d="M42,45 C43,45 44,46 44,47 C44,48 43,49 42,49 C41,49 40,48 40,47 C40,46 41,45 42,45 Z" fill="#1E293B" />
+  <path d="M53,44 C55,42 60,42 62,44" stroke="#1E293B" stroke-width="2" stroke-linecap="round" fill="none" />
+  <path d="M58,45 C59,45 60,46 60,47 C60,48 59,49 58,49 C57,49 56,48 56,47 C56,46 57,45 58,45 Z" fill="#1E293B" />
+  <!-- Rosy Cheeks -->
+  <path d="M34,51 C36,51 38,53 38,55 C38,57 36,58 34,58 C32,58 30,57 30,55 C30,53 32,51 34,51 Z" fill="#FDA4AF" fill-opacity="0.75" />
+  <path d="M66,51 C68,51 70,53 70,55 C70,57 68,58 66,58 C64,58 62,57 62,55 C62,53 64,51 66,51 Z" fill="#FDA4AF" fill-opacity="0.75" />
+  <!-- Sweet Loving Smile -->
+  <path d="M44,58 C47,62 53,62 56,58" stroke="#E11D48" stroke-width="2.2" stroke-linecap="round" fill="none" />
+</svg>

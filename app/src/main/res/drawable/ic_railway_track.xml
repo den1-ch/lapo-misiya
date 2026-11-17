@@ -4,8 +4,6 @@
     android:height="24dp"
     android:viewportWidth="320"
     android:viewportHeight="24">
-
-    <!-- Дерев'яні шпали вздовж усієї колії -->
     <path android:fillColor="#92400E" android:pathData="M8,2 H20 V22 H8 Z" />
     <path android:fillColor="#92400E" android:pathData="M34,2 H46 V22 H34 Z" />
     <path android:fillColor="#92400E" android:pathData="M60,2 H72 V22 H60 Z" />
@@ -18,8 +16,6 @@
     <path android:fillColor="#92400E" android:pathData="M242,2 H254 V22 H242 Z" />
     <path android:fillColor="#92400E" android:pathData="M268,2 H280 V22 H268 Z" />
     <path android:fillColor="#92400E" android:pathData="M294,2 H306 V22 H294 Z" />
-
-    <!-- Подвійні сталеві рейки з відблиском -->
     <path android:fillColor="#475569" android:pathData="M0,5 H320 V9 H0 Z" />
     <path android:fillColor="#CBD5E1" android:pathData="M0,5 H320 V6.8 H0 Z" />
     <path android:fillColor="#475569" android:pathData="M0,15 H320 V19 H0 Z" />

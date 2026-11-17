@@ -4,9 +4,15 @@
     android:height="120dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <path android:fillColor="#78350F" android:pathData="M50,68 m-36,0 a36,16 0 1,0 72,0 a36,16 0 1,0 -72,0" />
-    <path android:fillColor="#451A03" android:pathData="M50,70 m-28,0 a28,11 0 1,0 56,0 a28,11 0 1,0 -56,0" />
-    <path android:fillColor="#F97316" android:pathData="M50,18 L34,58 H66 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M41,40 L59,40 L62,48 L38,48 Z" />
-    <path android:fillColor="#EA580C" android:pathData="M32,56 H68 A2,2 0 0 1 70,58 V60 A2,2 0 0 1 68,62 H32 A2,2 0 0 1 30,60 V58 A2,2 0 0 1 32,56 Z" />
+    <path android:fillColor="#D97706" android:pathData="M50,54 C72,54 88,64 88,74 C88,84 72,92 50,92 C28,92 12,84 12,74 C12,64 28,54 50,54 Z" />
+    <path android:fillColor="#78350F" android:pathData="M50,60 C68,60 80,68 80,74 C80,80 68,86 50,86 C32,86 20,80 20,74 C20,68 32,60 50,60 Z" />
+    <path android:fillColor="#451A03" android:pathData="M50,64 C64,64 74,70 74,74 C74,78 64,82 50,82 C36,82 26,78 26,74 C26,70 36,64 50,64 Z" />
+    <path android:fillColor="#B2FEF3C7" android:pathData="M38,72 C41,72 43,74 43,76 C43,78 41,80 38,80 C36,80 34,78 34,76 C34,74 36,72 38,72 Z" />
+    <path android:fillColor="#B2FEF3C7" android:pathData="M35,69 C36,69 37,70 37,71 C37,72 36,73 35,73 C34,73 33,72 33,71 C33,70 34,69 35,69 Z" />
+    <path android:fillColor="#B2FEF3C7" android:pathData="M38,68 C39,68 40,69 40,70 C40,71 39,72 38,72 C37,72 36,71 36,70 C36,69 37,68 38,68 Z" />
+    <path android:fillColor="#B2FEF3C7" android:pathData="M41,69 C42,69 43,70 43,71 C43,72 42,73 41,73 C40,73 39,72 39,71 C39,70 40,69 41,69 Z" />
+    <path android:fillColor="#F59E0B" android:pathData="M62,18 L68,22 L54,58 L48,54 Z" />
+    <path android:fillColor="#EF4444" android:pathData="M64,14 C66,12 72,16 70,20 L68,22 L62,18 Z" />
+    <path android:fillColor="#EF4444" android:pathData="M44,52 L56,60 L50,72 L38,64 Z" />
+    <path android:fillColor="#FBBF24" android:pathData="M72,70 C74,70 75,71 75,72 C75,73 74,74 72,74 C71,74 70,73 70,72 C70,71 71,70 72,70 Z" />
 </vector>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Striped Bendy Drinking Straw -->
+  <path d="M58,36 L66,18 L76,14" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <path d="M60,32 L62,28" stroke="#EF4444" stroke-width="6" stroke-linecap="butt" fill="none" />
+  <path d="M64,24 L66,20" stroke="#EF4444" stroke-width="6" stroke-linecap="butt" fill="none" />
+  <path d="M70,16 L74,15" stroke="#EF4444" stroke-width="6" stroke-linecap="butt" fill="none" />
+  <!-- Splash Droplets -->
+  <path d="M78,24 C79,22 82,23 82,25 C81,27 78,26 78,24 Z" fill="#F97316" />
+  <path d="M70,8 C71,6 74,7 74,9 C73,11 70,10 70,8 Z" fill="#F59E0B" />
+  <!-- Carton Gabled Top -->
+  <path d="M30,38 L50,28 L70,38 L50,42 Z" fill="#D97706" />
+  <path d="M30,38 L50,42 L50,34 L30,30 Z" fill="#F59E0B" />
+  <!-- Juice Box Body -->
+  <path d="M30,38 L70,38 L68,86 C68,88 32,88 32,86 Z" fill="#F59E0B" />
+  <!-- Side Shadow for 3D Feel -->
+  <path d="M62,38 L70,38 L68,86 L60,86 Z" fill="#D97706" fill-opacity="0.35" />
+  <!-- Fresh Orange Slice Emblem on Box -->
+  <path d="M50,62 C58,62 64,68 64,74 C64,75 36,75 36,74 C36,68 42,62 50,62 Z" fill="#EA580C" />
+  <path d="M50,64 C56,64 61,69 61,73 C61,74 39,74 39,73 C39,69 44,64 50,64 Z" fill="#FDBA74" />
+  <path d="M50,65 C55,65 59,69 59,73 L41,73 C41,69 45,65 50,65 Z" fill="#F97316" />
+  <!-- Little Green Leaf -->
+  <path d="M50,56 C56,52 60,56 58,60 C52,60 50,56 50,56 Z" fill="#22C55E" />
+  <!-- Sweet Strawberry Badge -->
+  <path d="M42,50 C40,46 46,46 46,50 C46,54 42,56 42,56 C42,56 38,54 38,50 C38,46 42,46 42,50 Z" fill="#EF4444" />
+  <!-- Glossy Highlight Streak -->
+  <path d="M34,42 L38,42 L40,84 L36,84 Z" fill="#FFFFFF" fill-opacity="0.35" />
+</svg>

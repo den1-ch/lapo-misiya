@@ -4,7 +4,6 @@
     android:height="96dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <!-- Відкритий кабріолет із карамельним цуценям Тосею (без сирени) -->
     <path android:fillColor="#FBBF24" android:pathData="M48,34 m-15,0 a15,13 0 1,0 30,0 a15,13 0 1,0 -30,0" />
     <path android:fillColor="#FEF3C7" android:pathData="M53,37 m-8,0 a8,6 0 1,0 16,0 a8,6 0 1,0 -16,0" />
     <path android:fillColor="#78350F" android:pathData="M34,35 m-5.5,0 a5.5,11 0 1,0 11,0 a5.5,11 0 1,0 -11,0" />

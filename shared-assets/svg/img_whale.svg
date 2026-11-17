@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Playful Water Spout -->
+  <path d="M38,36 C38,24 30,16 26,18 C28,14 36,12 40,20 C42,12 48,12 50,18 C52,14 58,16 56,22 C52,26 42,28 40,36 Z" fill="#38BDF8" />
+  <path d="M26,14 C27,12 30,13 30,15 C29,17 26,16 26,14 Z" fill="#7DD3FC" />
+  <path d="M54,12 C55,10 58,11 58,13 C57,15 54,14 54,12 Z" fill="#7DD3FC" />
+  <!-- Smooth Whale Body -->
+  <path d="M14,54 C14,38 34,36 52,38 C68,40 82,48 88,52 C94,46 95,43 96,44 C96,52 92,57 88,60 C92,64 96,69 95,72 C94,72 88,68 84,62 C74,66 64,74 48,74 C30,74 14,68 14,54 Z" fill="#0284C7" />
+  <!-- Light Curved Underbelly -->
+  <path d="M16,56 C22,66 34,72 48,72 C60,72 70,66 78,60 C66,66 50,68 36,66 C24,64 18,59 16,56 Z" fill="#E0F2FE" />
+  <!-- Underbelly Grooves -->
+  <path d="M28,62 C36,66 46,67 56,66" stroke="#BAE6FD" stroke-width="1.6" stroke-linecap="round" fill="none" />
+  <path d="M32,66 C39,69 48,70 56,69" stroke="#BAE6FD" stroke-width="1.6" stroke-linecap="round" fill="none" />
+  <!-- Flipper Fin -->
+  <path d="M42,56 C44,64 50,69 56,68 C58,67 54,61 48,56 Z" fill="#0369A1" />
+  <!-- Big Friendly Smiling Eye -->
+  <path d="M25,48 C27,48 29,50 29,53 C29,56 27,58 25,58 C23,58 21,56 21,53 C21,50 23,48 25,48 Z" fill="#1E293B" />
+  <path d="M24,50 C25,50 26,51 26,52 C26,53 25,54 24,54 C23,54 22,53 22,52 C22,51 23,50 24,50 Z" fill="#FFFFFF" />
+  <!-- Sweet Smile -->
+  <path d="M17,56 C20,60 25,60 28,58" stroke="#0C4A6E" stroke-width="2" stroke-linecap="round" fill="none" />
+  <!-- Rosy Cheek -->
+  <path d="M30,55 C32,55 34,57 34,59 C34,61 32,62 30,62 C28,62 26,61 26,59 C26,57 28,55 30,55 Z" fill="#FDA4AF" fill-opacity="0.7" />
+</svg>

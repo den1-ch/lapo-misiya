@@ -4,84 +4,23 @@
     android:height="98dp"
     android:viewportWidth="160"
     android:viewportHeight="104">
-
-    <!-- Відкритий коралово-червоний ретро-пікап Тосі (без сирен і касок) -->
-    <path
-        android:fillColor="#DC2626"
-        android:pathData="M10,50 H84 V78 H14 A6,6 0 0 1 8,72 V52 A2,2 0 0 1 10,50 Z" />
-    <path
-        android:fillColor="#FCA5A5"
-        android:pathData="M12,50 H82 V56 H12 Z" />
-
-    <!-- Кабіна та капот пікапа справа -->
-    <path
-        android:fillColor="#EF4444"
-        android:pathData="M80,26 H118 L138,48 H148 A6,6 0 0 1 154,54 V74 A4,4 0 0 1 150,78 H80 Z" />
-
-    <!-- Тепла вершкова декоративна смужка вздовж борту -->
-    <path
-        android:fillColor="#FEF3C7"
-        android:pathData="M10,64 H152 V68 H10 Z" />
-
-    <!-- Світле вікно кабіни -->
-    <path
-        android:fillColor="#E0F2FE"
-        android:pathData="M88,31 H115 L131,49 H88 Z" />
-
-    <!-- Пухнастий карамельний хвостик Тосі позаду сидіння -->
-    <path
-        android:fillColor="#F59E0B"
-        android:pathData="M90,46 C84,42 84,35 89,35 C92,35 93,41 95,46 Z" />
-
-    <!-- Карамельне цуценя Тося за кермом у блакитній хустинці із соняшником -->
-    <path
-        android:fillColor="#FBBF24"
-        android:pathData="M106,40 m-10,0 a10,9 0 1,0 20,0 a10,9 0 1,0 -20,0" />
-    <path
-        android:fillColor="#FEF3C7"
-        android:pathData="M112,42 m-5.5,0 a5.5,4.2 0 1,0 11,0 a5.5,4.2 0 1,0 -11,0" />
-    <!-- М'яке шоколадне висяче вушко Тосі -->
-    <path
-        android:fillColor="#78350F"
-        android:pathData="M97,41 m-4.5,0 a4.5,8 0 1,0 9,0 a4.5,8 0 1,0 -9,0" />
-    <!-- Небесно-блакитна хустинка з жовтим соняшником -->
-    <path
-        android:fillColor="#38BDF8"
-        android:pathData="M98,47 H114 L108,54 Z" />
-    <path
-        android:fillColor="#FACC15"
-        android:pathData="M108,50 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
-    <!-- Око та носик Тосі -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M110,38.5 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
-    <path
-        android:fillColor="#0F172A"
-        android:pathData="M110.8,38.5 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
-    <path
-        android:fillColor="#1E293B"
-        android:pathData="M116,41 m-2.2,0 a2.2,1.6 0 1,0 4.4,0 a2.2,1.6 0 1,0 -4.4,0" />
-
-    <!-- Кермо -->
-    <path
-        android:strokeColor="#334155"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.4"
-        android:pathData="M122,49 L117,44" />
-
-    <!-- Передня фара та сріблястий бампер -->
-    <path
-        android:fillColor="#FDE047"
-        android:pathData="M146,54 H154 V63 H146 A3,3 0 0 1 143,60 V57 A3,3 0 0 1 146,54 Z" />
-    <path
-        android:fillColor="#CBD5E1"
-        android:pathData="M144,72 H156 A3,3 0 0 1 159,75 V78 A3,3 0 0 1 156,81 H144 Z" />
-
-    <!-- Темні арки під обертові колеса -->
-    <path
-        android:fillColor="#0F172A"
-        android:pathData="M40,78 m-17,0 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
-    <path
-        android:fillColor="#0F172A"
-        android:pathData="M122,78 m-17,0 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
+    <path android:fillColor="#DC2626" android:pathData="M10,50 H84 V78 H14 A6,6 0 0 1 8,72 V52 A2,2 0 0 1 10,50 Z" />
+    <path android:fillColor="#FCA5A5" android:pathData="M12,50 H82 V56 H12 Z" />
+    <path android:fillColor="#EF4444" android:pathData="M80,26 H118 L138,48 H148 A6,6 0 0 1 154,54 V74 A4,4 0 0 1 150,78 H80 Z" />
+    <path android:fillColor="#FEF3C7" android:pathData="M10,64 H152 V68 H10 Z" />
+    <path android:fillColor="#E0F2FE" android:pathData="M88,31 H115 L131,49 H88 Z" />
+    <path android:fillColor="#F59E0B" android:pathData="M90,46 C84,42 84,35 89,35 C92,35 93,41 95,46 Z" />
+    <path android:fillColor="#FBBF24" android:pathData="M106,40 m-10,0 a10,9 0 1,0 20,0 a10,9 0 1,0 -20,0" />
+    <path android:fillColor="#FEF3C7" android:pathData="M112,42 m-5.5,0 a5.5,4.2 0 1,0 11,0 a5.5,4.2 0 1,0 -11,0" />
+    <path android:fillColor="#78350F" android:pathData="M97,41 m-4.5,0 a4.5,8 0 1,0 9,0 a4.5,8 0 1,0 -9,0" />
+    <path android:fillColor="#38BDF8" android:pathData="M98,47 H114 L108,54 Z" />
+    <path android:fillColor="#FACC15" android:pathData="M108,50 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M110,38.5 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+    <path android:fillColor="#0F172A" android:pathData="M110.8,38.5 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+    <path android:fillColor="#1E293B" android:pathData="M116,41 m-2.2,0 a2.2,1.6 0 1,0 4.4,0 a2.2,1.6 0 1,0 -4.4,0" />
+    <path android:strokeColor="#334155" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M122,49 L117,44" />
+    <path android:fillColor="#FDE047" android:pathData="M146,54 H154 V63 H146 A3,3 0 0 1 143,60 V57 A3,3 0 0 1 146,54 Z" />
+    <path android:fillColor="#CBD5E1" android:pathData="M144,72 H156 A3,3 0 0 1 159,75 V78 A3,3 0 0 1 156,81 H144 Z" />
+    <path android:fillColor="#0F172A" android:pathData="M40,78 m-17,0 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
+    <path android:fillColor="#0F172A" android:pathData="M122,78 m-17,0 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
 </vector>

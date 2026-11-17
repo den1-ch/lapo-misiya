@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Bushy Tail Behind with White Tip -->
+  <path d="M56,66 C68,64 84,68 88,54 C92,42 82,34 76,40 C70,46 72,56 56,66 Z" fill="#EA580C" />
+  <path d="M82,38 C86,34 91,40 88,48 C85,52 80,48 82,38 Z" fill="#FFFFFF" />
+  <!-- Big Pointy Ears -->
+  <path d="M24,42 L20,16 L44,32 Z" fill="#EA580C" />
+  <path d="M25,38 L22,22 L38,33 Z" fill="#FFEDD5" />
+  <path d="M76,42 L80,16 L56,32 Z" fill="#EA580C" />
+  <path d="M75,38 L78,22 L62,33 Z" fill="#FFEDD5" />
+  <!-- Fox Body -->
+  <path d="M36,64 C36,54 64,54 64,64 L66,84 C66,88 34,88 34,84 Z" fill="#EA580C" />
+  <path d="M44,64 C44,58 56,58 56,64 L58,80 C58,84 42,84 42,80 Z" fill="#FFFFFF" />
+  <!-- Head Silhouette -->
+  <path d="M50,30 C64,30 76,40 76,52 C76,64 62,72 50,72 C38,72 24,64 24,52 C24,40 36,30 50,30 Z" fill="#EA580C" />
+  <!-- White Fluffy Cheeks & Muzzle -->
+  <path d="M50,52 C58,52 74,58 74,66 C74,70 64,72 50,72 C36,72 26,70 26,66 C26,58 42,52 50,52 Z" fill="#FFFFFF" />
+  <!-- Little Black Nose -->
+  <path d="M47,60 C47,58 53,58 53,60 C53,62 51,64 50,64 C49,64 47,62 47,60 Z" fill="#1E293B" />
+  <path d="M50,64 L50,67 C48,68 46,68 45,67" stroke="#1E293B" stroke-width="1.8" stroke-linecap="round" fill="none" />
+  <path d="M50,67 C52,68 54,68 55,67" stroke="#1E293B" stroke-width="1.8" stroke-linecap="round" fill="none" />
+  <!-- Cheerful Bright Eyes -->
+  <path d="M38,46 C40,46 42,48 42,51 C42,54 40,56 38,56 C36,56 34,54 34,51 C34,48 36,46 38,46 Z" fill="#1E293B" />
+  <path d="M37,48 C38,48 39,49 39,50 C39,51 38,52 37,52 C36,52 35,51 35,50 C35,49 36,48 37,48 Z" fill="#FFFFFF" />
+  <path d="M62,46 C64,46 66,48 66,51 C66,54 64,56 62,56 C60,56 58,54 58,51 C58,48 60,46 62,46 Z" fill="#1E293B" />
+  <path d="M61,48 C62,48 63,49 63,50 C63,51 62,52 61,52 C60,52 59,51 59,50 C59,49 60,48 61,48 Z" fill="#FFFFFF" />
+  <!-- Cute Front Paws -->
+  <path d="M40,82 C40,78 46,78 46,82 L46,86 C46,88 40,88 40,86 Z" fill="#C2410C" />
+  <path d="M54,82 C54,78 60,78 60,82 L60,86 C60,88 54,88 54,86 Z" fill="#C2410C" />
+</svg>

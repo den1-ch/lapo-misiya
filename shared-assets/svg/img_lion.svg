@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Fluffy Scalloped Mane -->
+  <path d="M50,14 C56,14 62,17 66,22 C72,21 78,25 80,31 C86,34 88,41 87,48 C91,54 90,62 85,67 C87,74 83,81 77,84 C72,89 64,89 59,88 C54,92 46,92 41,88 C36,89 28,89 23,84 C17,81 13,74 15,67 C10,62 9,54 13,48 C12,41 14,34 20,31 C22,25 28,21 34,22 C38,17 44,14 50,14 Z" fill="#D97706" />
+  <path d="M50,19 C55,19 60,22 63,26 C68,25 73,28 75,33 C80,36 81,42 80,47 C83,52 82,59 78,63 C80,69 76,75 71,77 C67,81 60,81 56,80 C52,83 48,83 44,80 C40,81 33,81 29,77 C24,75 20,69 22,63 C18,59 17,52 20,47 C19,42 20,36 25,33 C27,28 32,25 37,26 C40,22 45,19 50,19 Z" fill="#F59E0B" />
+  <!-- Rounded Ears -->
+  <path d="M28,30 C24,24 30,16 37,20 C38,26 33,32 28,30 Z" fill="#D97706" />
+  <path d="M29,28 C26,24 30,19 35,21 C36,25 32,29 29,28 Z" fill="#FDA4AF" />
+  <path d="M72,30 C76,24 70,16 63,20 C62,26 67,32 72,30 Z" fill="#D97706" />
+  <path d="M71,28 C74,24 70,19 65,21 C64,25 68,29 71,28 Z" fill="#FDA4AF" />
+  <!-- Golden Head -->
+  <path d="M50,26 C63,26 73,36 73,49 C73,63 62,72 50,72 C38,72 27,63 27,49 C27,36 37,26 50,26 Z" fill="#FBBF24" />
+  <!-- Soft Cream Muzzle -->
+  <path d="M50,47 C58,47 64,52 64,59 C64,65 58,69 50,69 C42,69 36,65 36,59 C36,52 42,47 50,47 Z" fill="#FEF3C7" />
+  <!-- Nose & Mouth -->
+  <path d="M46,52 C46,50 54,50 54,52 C54,55 51,57 50,57 C49,57 46,55 46,52 Z" fill="#B45309" />
+  <path d="M50,57 L50,62 C48,64 45,64 43,62" stroke="#92400E" stroke-width="2" stroke-linecap="round" fill="none" />
+  <path d="M50,62 C52,64 55,64 57,62" stroke="#92400E" stroke-width="2" stroke-linecap="round" fill="none" />
+  <!-- Big Friendly Sparkle Eyes -->
+  <path d="M40,43 C42,43 44,45 44,48 C44,51 42,53 40,53 C38,53 36,51 36,48 C36,45 38,43 40,43 Z" fill="#1E293B" />
+  <path d="M39,45 C40,45 41,46 41,47 C41,48 40,49 39,49 C38,49 37,48 37,47 C37,46 38,45 39,45 Z" fill="#FFFFFF" />
+  <path d="M60,43 C62,43 64,45 64,48 C64,51 62,53 60,53 C58,53 56,51 56,48 C56,45 58,43 60,43 Z" fill="#1E293B" />
+  <path d="M59,45 C60,45 61,46 61,47 C61,48 60,49 59,49 C58,49 57,48 57,47 C57,46 58,45 59,45 Z" fill="#FFFFFF" />
+  <!-- Rosy Cheeks -->
+  <path d="M32,54 C34,54 36,56 36,58 C36,60 34,61 32,61 C30,61 28,60 28,58 C28,56 30,54 32,54 Z" fill="#FCA5A5" fill-opacity="0.6" />
+  <path d="M68,54 C70,54 72,56 72,58 C72,60 70,61 68,61 C66,61 64,60 64,58 C64,56 66,54 68,54 Z" fill="#FCA5A5" fill-opacity="0.6" />
+  <!-- Cute Front Paws -->
+  <path d="M34,80 C34,74 42,74 42,80 L42,86 C42,89 34,89 34,86 Z" fill="#FBBF24" />
+  <path d="M37,82 L37,86" stroke="#D97706" stroke-width="1.5" stroke-linecap="round" fill="none" />
+  <path d="M39,82 L39,86" stroke="#D97706" stroke-width="1.5" stroke-linecap="round" fill="none" />
+  <path d="M58,80 C58,74 66,74 66,80 L66,86 C66,89 58,89 58,86 Z" fill="#FBBF24" />
+  <path d="M61,82 L61,86" stroke="#D97706" stroke-width="1.5" stroke-linecap="round" fill="none" />
+  <path d="M63,82 L63,86" stroke="#D97706" stroke-width="1.5" stroke-linecap="round" fill="none" />
+</svg>

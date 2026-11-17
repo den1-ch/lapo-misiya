@@ -92,7 +92,7 @@
                             android:paddingTop="2dp"
                             android:paddingEnd="8dp"
                             android:paddingBottom="2dp"
-                            android:text="v3.5 • Тося"
+                            android:text="v3.6 • Тося"
                             android:textColor="@color/paw_emerald_dark"
                             android:textSize="11sp"
                             android:textStyle="bold" />

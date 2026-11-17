@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Neat Dark Hair (Back) -->
+  <path d="M50,16 C66,16 74,24 74,38 L74,48 C70,44 68,36 68,30 C68,22 60,20 50,20 C40,20 32,22 32,30 C32,36 30,44 26,48 L26,38 C26,24 34,16 50,16 Z" fill="#451A03" />
+  <!-- Warm Friendly Face -->
+  <path d="M50,24 C62,24 70,34 70,48 C70,62 62,70 50,70 C38,70 30,62 30,48 C30,34 38,24 50,24 Z" fill="#FED7AA" />
+  <!-- Stylish Hair Front Part -->
+  <path d="M28,30 C34,18 52,18 68,24 C72,28 72,34 70,38 C66,28 54,24 40,26 C34,26 30,28 28,30 Z" fill="#78350F" />
+  <!-- Cozy Blue Polo Sweater -->
+  <path d="M24,84 C24,74 36,70 50,70 C64,70 76,74 76,84 L78,92 C78,94 22,94 22,92 Z" fill="#2563EB" />
+  <!-- White Polo Collar -->
+  <path d="M42,70 L50,78 L58,70 L50,73 Z" fill="#FFFFFF" />
+  <!-- Friendly Eyebrows & Smiling Eyes -->
+  <path d="M38,40 C41,38 45,39 47,41" stroke="#451A03" stroke-width="2.2" stroke-linecap="round" fill="none" />
+  <path d="M42,45 C44,45 45,47 45,48 C45,50 44,51 42,51 C40,51 39,50 39,48 C39,47 40,45 42,45 Z" fill="#1E293B" />
+  <path d="M53,41 C55,39 59,38 62,40" stroke="#451A03" stroke-width="2.2" stroke-linecap="round" fill="none" />
+  <path d="M58,45 C60,45 61,47 61,48 C61,50 60,51 58,51 C56,51 55,50 55,48 C55,47 56,45 58,45 Z" fill="#1E293B" />
+  <!-- Cheerful Warm Smile -->
+  <path d="M44,58 C47,62 53,62 56,58" stroke="#9A3412" stroke-width="2.4" stroke-linecap="round" fill="none" />
+  <path d="M34,52 C36,52 38,54 38,55 C38,57 36,58 34,58 C32,58 30,57 30,55 C30,54 32,52 34,52 Z" fill="#FCA5A5" fill-opacity="0.5" />
+  <path d="M66,52 C68,52 70,54 70,55 C70,57 68,58 66,58 C64,58 62,57 62,55 C62,54 64,52 66,52 Z" fill="#FCA5A5" fill-opacity="0.5" />
+</svg>

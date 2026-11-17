@@ -78,11 +78,11 @@ public class LevelRepository {
                 new SyllableTask("М", "А", "МА", R.raw.snd_m_loop, R.raw.snd_a, R.raw.snd_ma,
                         "О", R.raw.snd_o, "МАК", R.drawable.img_poppy, R.raw.word_mak),
                 new SyllableTask("Б", "А", "БА", R.raw.snd_b_loop, R.raw.snd_a, R.raw.snd_ba,
-                        "У", R.raw.snd_u, "БАБА", R.drawable.img_family, R.raw.word_baba),
+                        "У", R.raw.snd_u, "БАБА", R.drawable.img_grandma, R.raw.word_baba),
                 new SyllableTask("К", "О", "КО", R.raw.snd_k_loop, R.raw.snd_o, R.raw.snd_ko,
                         "А", R.raw.snd_ka, "КОЛО", R.drawable.img_wheel, R.raw.word_kolo),
                 new SyllableTask("Т", "А", "ТА", R.raw.snd_t_loop, R.raw.snd_a, R.raw.snd_ta,
-                        "О", R.raw.snd_to, "ТАТО", R.drawable.img_family, R.raw.word_tato),
+                        "О", R.raw.snd_to, "ТАТО", R.drawable.img_dad, R.raw.word_tato),
                 new SyllableTask("С", "О", "СО", R.raw.snd_s_loop, R.raw.snd_o, R.raw.snd_so,
                         "У", R.raw.snd_su, "СОВА", R.drawable.img_owl, R.raw.word_sova),
                 new SyllableTask("Р", "И", "РИ", R.raw.snd_r_loop, R.raw.snd_y, R.raw.snd_ry,
@@ -112,9 +112,15 @@ public class LevelRepository {
      */
     public static List<WordTask> getAllWordTasks() {
         return Arrays.asList(
-                // Раунд 1: Стартові слова з 3 літер (CVC)
+                // Раунд 1: Стартові слова з 3 літер (CVC / VCV)
                 new WordTask(1, "КІТ", "О", R.drawable.img_cat, R.raw.word_kit),
                 new WordTask(1, "ПЕС", "А", R.drawable.img_dog, R.raw.word_pes),
+                new WordTask(1, "ЛЕВ", "А", R.drawable.img_lion, R.raw.word_lev),
+                new WordTask(1, "КИТ", "О", R.drawable.img_whale, R.raw.word_kyt),
+                new WordTask(1, "ЛИС", "А", R.drawable.img_fox, R.raw.word_lys),
+                new WordTask(1, "РАК", "У", R.drawable.img_crayfish, R.raw.word_rak),
+                new WordTask(1, "СІК", "О", R.drawable.img_juice, R.raw.word_sik),
+                new WordTask(1, "ОСА", "И", R.drawable.img_wasp, R.raw.word_osa),
                 new WordTask(1, "МАК", "У", R.drawable.img_poppy, R.raw.word_mak),
                 new WordTask(1, "ДІМ", "О", R.drawable.img_house, R.raw.word_dim),
                 new WordTask(1, "ЖУК", "І", R.drawable.img_beetle, R.raw.word_zhuk),
@@ -123,10 +129,10 @@ public class LevelRepository {
                 new WordTask(1, "ЛІС", "О", R.drawable.img_forest, R.raw.word_lis),
 
                 // Раунд 2: Прості 4-літерні слова з повторюваними складами
-                new WordTask(2, "МАМА", "О", R.drawable.img_family, R.raw.word_mama),
-                new WordTask(2, "ТАТО", "У", R.drawable.img_family, R.raw.word_tato),
-                new WordTask(2, "БАБА", "І", R.drawable.img_family, R.raw.word_baba),
-                new WordTask(2, "ДІДО", "А", R.drawable.img_family, R.raw.word_dido),
+                new WordTask(2, "МАМА", "О", R.drawable.img_mom, R.raw.word_mama),
+                new WordTask(2, "ТАТО", "У", R.drawable.img_dad, R.raw.word_tato),
+                new WordTask(2, "БАБА", "І", R.drawable.img_grandma, R.raw.word_baba),
+                new WordTask(2, "ДІДО", "А", R.drawable.img_grandpa, R.raw.word_dido),
                 new WordTask(2, "КАША", "О", R.drawable.img_porridge, R.raw.word_kasha),
 
                 // Раунд 3: 4-літерні слова з різними відкритими складами
@@ -157,6 +163,8 @@ public class LevelRepository {
                 new BalloonTask("ЖА", R.raw.snd_zha, "ЛО", R.raw.snd_lo, "ТА", R.raw.snd_ta),
                 new BalloonTask("КІТ", R.raw.word_kit, "МАК", R.raw.word_mak, "ЖУК", R.raw.word_zhuk),
                 new BalloonTask("ПЕС", R.raw.word_pes, "ДІМ", R.raw.word_dim, "СИР", R.raw.word_syr),
+                new BalloonTask("ЛЕВ", R.raw.word_lev, "ЛИС", R.raw.word_lys, "КИТ", R.raw.word_kyt),
+                new BalloonTask("РАК", R.raw.word_rak, "СІК", R.raw.word_sik, "ОСА", R.raw.word_osa),
                 new BalloonTask("МАМА", R.raw.word_mama, "ТАТО", R.raw.word_tato, "КАША", R.raw.word_kasha),
                 new BalloonTask("СОВА", R.raw.word_sova, "РИБА", R.raw.word_ryba, "ЖАБА", R.raw.word_zhaba)
         );
@@ -181,10 +189,10 @@ public class LevelRepository {
                         "КАША", R.drawable.img_porridge, R.raw.word_kasha),
                 new SyllableTrainTask("МА", R.raw.snd_ma, "МА", R.raw.snd_ma,
                         "КО", R.raw.snd_ko, "РИ", R.raw.snd_ry,
-                        "МАМА", R.drawable.img_family, R.raw.word_mama),
+                        "МАМА", R.drawable.img_mom, R.raw.word_mama),
                 new SyllableTrainTask("ТА", R.raw.snd_ta, "ТО", R.raw.snd_to,
                         "БА", R.raw.snd_ba, "ЛІ", R.raw.snd_li,
-                        "ТАТО", R.drawable.img_family, R.raw.word_tato),
+                        "ТАТО", R.drawable.img_dad, R.raw.word_tato),
                 new SyllableTrainTask("ВО", R.raw.snd_vo, "ДА", R.raw.snd_da,
                         "ША", R.raw.snd_sha, "СУ", R.raw.snd_su,
                         "ВОДА", R.drawable.img_water, R.raw.word_voda),
@@ -193,10 +201,10 @@ public class LevelRepository {
                         "КОЛО", R.drawable.img_wheel, R.raw.word_kolo),
                 new SyllableTrainTask("БА", R.raw.snd_ba, "БА", R.raw.snd_ba,
                         "ТО", R.raw.snd_to, "ВА", R.raw.snd_va,
-                        "БАБА", R.drawable.img_family, R.raw.word_baba),
+                        "БАБА", R.drawable.img_grandma, R.raw.word_baba),
                 new SyllableTrainTask("ДІ", R.raw.snd_di, "ДО", R.raw.snd_do,
                         "МА", R.raw.snd_ma, "ША", R.raw.snd_sha,
-                        "ДІДО", R.drawable.img_family, R.raw.word_dido),
+                        "ДІДО", R.drawable.img_grandpa, R.raw.word_dido),
                 new SyllableTrainTask("ҐА", R.raw.snd_ga, "ВА", R.raw.snd_va,
                         "КО", R.raw.snd_ko, "ЛО", R.raw.snd_lo,
                         "ҐАВА", R.drawable.img_crow, R.raw.word_gava)
