@@ -51,7 +51,7 @@ export class ValleyHomeScreen implements AppScreen {
     hud.innerHTML = `
       <div class="hud-group">
         <button id="btn-parent-lock" class="btn-circle" aria-label="Батьківський куточок" title="Для батьків">
-          <img src="assets/svg/ic_lock_parent.svg" width="30" height="30" alt="" />
+          <img src="assets/svg/ic_parent_gate.svg" width="30" height="30" alt="" />
         </button>
         <button id="btn-hero-tosia" class="mascot-canvas-btn" style="width:94px;height:94px;border-radius:47px;" aria-label="Цуценя Тося"></button>
         <div>
@@ -86,7 +86,7 @@ export class ValleyHomeScreen implements AppScreen {
       {
         id: ScreenId.BALLOONS,
         colorClass: 'coral',
-        iconSvg: 'assets/svg/ic_balloon.svg',
+        iconSvg: 'assets/svg/ic_balloon_coral.svg',
         badgeText: 'Лусни МА!',
         title: 'Повітряні кульки',
         subtitle: 'Слухай Тосю та лови склад!',
@@ -94,7 +94,7 @@ export class ValleyHomeScreen implements AppScreen {
       {
         id: ScreenId.TRAIN,
         colorClass: 'emerald',
-        iconSvg: 'assets/svg/ic_train_loco.svg',
+        iconSvg: 'assets/svg/img_train.svg',
         badgeText: 'РИ + БА',
         title: 'Складовий потяг',
         subtitle: 'Приєднай правильний вагончик!',

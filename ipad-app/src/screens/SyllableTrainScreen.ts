@@ -157,7 +157,7 @@ export class SyllableTrainScreen implements AppScreen {
     locoBtn.style.height = '158px';
     locoBtn.style.willChange = 'transform';
     locoBtn.innerHTML = `
-      <img src="assets/svg/ic_train_loco.svg" width="238" height="158" alt="" style="transform:scaleX(-1);display:block;" />
+      <img src="assets/svg/img_train.svg" width="238" height="158" alt="" style="transform:scaleX(-1);display:block;" />
       <div id="loco-syl-badge" style="
         position:absolute;left:56px;top:52px;min-width:96px;height:62px;padding:0 14px;
         border-radius:18px;background:linear-gradient(180deg,#FEF08A,#FACC15);border:3px solid #FFFFFF;
