@@ -354,13 +354,6 @@ export class BalloonPopScreen implements AppScreen {
     const stageH = this.playLayerEl.clientHeight || window.innerHeight;
     const laneRatios = [0.23, 0.50, 0.77];
 
-    if (!this.roundLocked && !this.smartHintActive) {
-      this.idleSec += dt;
-      if (this.idleSec >= 5.2) {
-        this.activateSmartHint();
-      }
-    }
-
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
       slot.baseX = stageW * laneRatios[slot.laneIndex] - 106;

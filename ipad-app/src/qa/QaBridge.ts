@@ -423,18 +423,24 @@ export class QaBridge {
   openBugReporter(): void {
     this.closeBugReporter();
 
-    // Знімаємо чистий кадр ДО появи вікна репортера!
+    // Знімаємо чистий кадр та повний розмір вікна ДО появи вікна репортера й клавіатури iPad!
     const baseSnapshot = this.captureScreenCanvas();
+    const initialViewport = {
+      width: baseSnapshot.width,
+      height: baseSnapshot.height,
+      dpr: typeof window !== 'undefined' ? window.devicePixelRatio || 2 : 2,
+    };
 
     let tapPoint: { x: number; y: number } | null = null;
     let hitElement: QaHitElementInfo | null = null;
     let selectedCategory = QUICK_CATEGORIES[0];
+    let manuallyMovedPanel = false;
 
     const overlay = document.createElement('div');
     overlay.style.position = 'fixed';
     overlay.style.inset = '0';
     overlay.style.zIndex = '980';
-    overlay.style.background = 'rgba(15, 23, 42, 0.22)';
+    overlay.style.background = 'rgba(15, 23, 42, 0.18)';
     overlay.style.border = '5px solid #EF4444';
     this.overlayEl = overlay;
 
@@ -455,48 +461,108 @@ export class QaBridge {
     marker.textContent = '🎯';
     overlay.appendChild(marker);
 
-    // Компактна панель керування (автоматично перестрибує вгору, якщо торкнулися внизу!)
+    // Міні-підказка зверху, коли вікно тимчасово сховано для точного кліку
+    const miniPickBanner = document.createElement('div');
+    miniPickBanner.style.position = 'absolute';
+    miniPickBanner.style.left = '50%';
+    miniPickBanner.style.top = '14px';
+    miniPickBanner.style.transform = 'translateX(-50%)';
+    miniPickBanner.style.padding = '8px 18px';
+    miniPickBanner.style.borderRadius = '20px';
+    miniPickBanner.style.background = '#B91C1C';
+    miniPickBanner.style.color = '#FFFFFF';
+    miniPickBanner.style.fontSize = '16px';
+    miniPickBanner.style.pointerEvents = 'none';
+    miniPickBanner.style.display = 'none';
+    miniPickBanner.textContent = '🎯 Торкніться проблемного місця на екрані — вікно повернеться автоматично!';
+    overlay.appendChild(miniPickBanner);
+
+    // Перетягувана панель керування (можна рухати за шапку ⠿ або згорнути кнопкою 🎯!)
     const panel = document.createElement('div');
     panel.style.position = 'absolute';
-    panel.style.left = '50%';
-    panel.style.bottom = '18px';
-    panel.style.transform = 'translateX(-50%)';
-    panel.style.width = 'min(680px, 94vw)';
+    panel.style.left = `${Math.max(12, Math.round((initialViewport.width - Math.min(620, initialViewport.width * 0.92)) * 0.5))}px`;
+    panel.style.top = `${Math.max(12, initialViewport.height - 252)}px`;
+    panel.style.width = 'min(620px, 92vw)';
     panel.style.background = 'rgba(255, 255, 255, 0.97)';
-    panel.style.borderRadius = '28px';
+    panel.style.borderRadius = '26px';
     panel.style.border = '3px solid #FCA5A5';
     panel.style.boxShadow = '0 18px 42px rgba(15, 23, 42, 0.35)';
-    panel.style.padding = '16px 20px';
+    panel.style.padding = '12px 18px 16px 18px';
     panel.innerHTML = `
-      <div id="qa-aim-status" style="font-size:18px;color:#B91C1C;margin-bottom:10px;">
-        👆 Крок 1: торкніться пальцем місця на екрані, де проблема!
+      <div id="qa-drag-bar" style="
+        display:flex;align-items:center;justify-content:space-between;gap:10px;
+        padding:6px 10px;margin-bottom:8px;border-radius:14px;background:#FEF2F2;
+        cursor:grab;touch-action:none;">
+        <span style="font-size:15px;color:#991B1B;">⠿ Перетягни це вікно вбік</span>
+        <button id="qa-btn-pick-spot" style="height:34px;padding:0 12px;border-radius:17px;background:#FEE2E2;border:2px solid #EF4444;color:#991B1B;font-size:14px;">🎯 Сховати й ткнути місце</button>
+      </div>
+      <div id="qa-aim-status" style="font-size:16px;color:#B91C1C;margin-bottom:8px;">
+        👆 Торкніться екрана поза вікном (або натисніть «🎯 Сховати й ткнути місце»)!
       </div>
       <div id="qa-cats" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"></div>
       <input id="qa-note-input" type="text" placeholder="Коротко що не так (необов'язково — можна 🎤 диктуванням)"
-        style="width:100%;height:46px;border-radius:16px;border:2px solid #CBD5E1;padding:0 14px;font-size:17px;font-weight:700;color:#0F172A;margin-bottom:12px;" />
+        style="width:100%;height:44px;border-radius:15px;border:2px solid #CBD5E1;padding:0 14px;font-size:16px;font-weight:700;color:#0F172A;margin-bottom:10px;" />
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-        <button id="qa-btn-cancel" style="height:48px;padding:0 20px;border-radius:24px;background:#F1F5F9;color:#334155;font-size:18px;">Скасувати</button>
-        <button id="qa-btn-send" style="height:50px;padding:0 26px;border-radius:25px;background:linear-gradient(180deg,#EF4444,#B91C1C);color:#FFFFFF;font-size:19px;box-shadow:0 5px 0 #7F1D1D;">📤 Надіслати на Mac</button>
+        <button id="qa-btn-cancel" style="height:46px;padding:0 18px;border-radius:23px;background:#F1F5F9;color:#334155;font-size:17px;">Скасувати</button>
+        <button id="qa-btn-send" style="height:48px;padding:0 24px;border-radius:24px;background:linear-gradient(180deg,#EF4444,#B91C1C);color:#FFFFFF;font-size:18px;box-shadow:0 5px 0 #7F1D1D;">📤 Надіслати на Mac</button>
       </div>
     `;
     panel.addEventListener('pointerdown', (e) => e.stopPropagation());
     overlay.appendChild(panel);
 
+    const dragBar = panel.querySelector('#qa-drag-bar') as HTMLDivElement;
+    const pickSpotBtn = panel.querySelector('#qa-btn-pick-spot') as HTMLButtonElement;
     const statusEl = panel.querySelector('#qa-aim-status') as HTMLElement;
     const catsBox = panel.querySelector('#qa-cats') as HTMLDivElement;
     const noteInput = panel.querySelector('#qa-note-input') as HTMLInputElement;
     const cancelBtn = panel.querySelector('#qa-btn-cancel') as HTMLButtonElement;
     const sendBtn = panel.querySelector('#qa-btn-send') as HTMLButtonElement;
 
+    // Вільне перетягування вікна баг-репорту пальцем за верхню плашку ⠿
+    let panelDrag: { pid: number; startX: number; startY: number; origLeft: number; origTop: number } | null = null;
+    dragBar.addEventListener('pointerdown', (e: PointerEvent) => {
+      if ((e.target as HTMLElement)?.id === 'qa-btn-pick-spot') return;
+      e.stopPropagation();
+      manuallyMovedPanel = true;
+      panelDrag = {
+        pid: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        origLeft: parseFloat(panel.style.left || '40') || 40,
+        origTop: parseFloat(panel.style.top || '40') || 40,
+      };
+      dragBar.setPointerCapture(e.pointerId);
+    });
+    dragBar.addEventListener('pointermove', (e: PointerEvent) => {
+      if (!panelDrag || e.pointerId !== panelDrag.pid) return;
+      const nx = Math.max(6, Math.min((window.innerWidth || 1112) - 120, panelDrag.origLeft + (e.clientX - panelDrag.startX)));
+      const ny = Math.max(6, Math.min((window.innerHeight || 834) - 80, panelDrag.origTop + (e.clientY - panelDrag.startY)));
+      panel.style.left = `${Math.round(nx)}px`;
+      panel.style.top = `${Math.round(ny)}px`;
+    });
+    const endPanelDrag = (e: PointerEvent): void => {
+      if (panelDrag && e.pointerId === panelDrag.pid) panelDrag = null;
+    };
+    dragBar.addEventListener('pointerup', endPanelDrag);
+    dragBar.addEventListener('pointercancel', endPanelDrag);
+
+    // Режим «Сховати вікно й ткнути точне місце» (закриває клавіатуру і відкриває 100% екрана!)
+    pickSpotBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      noteInput.blur();
+      panel.style.display = 'none';
+      miniPickBanner.style.display = 'block';
+    });
+
     const rebuildCategoryPills = (): void => {
       catsBox.innerHTML = '';
       for (const cat of QUICK_CATEGORIES) {
         const active = cat === selectedCategory;
         const cBtn = document.createElement('button');
-        cBtn.style.height = '38px';
-        cBtn.style.padding = '0 14px';
-        cBtn.style.borderRadius = '19px';
-        cBtn.style.fontSize = '15px';
+        cBtn.style.height = '36px';
+        cBtn.style.padding = '0 13px';
+        cBtn.style.borderRadius = '18px';
+        cBtn.style.fontSize = '14px';
         cBtn.style.background = active ? '#FEE2E2' : '#F8FAFC';
         cBtn.style.border = `2px solid ${active ? '#EF4444' : '#CBD5E1'}`;
         cBtn.style.color = active ? '#991B1B' : '#475569';
@@ -510,7 +576,7 @@ export class QaBridge {
     };
     rebuildCategoryPills();
 
-    // Торкання будь-де по екрану ставить або переставляє приціл 🎯
+    // Торкання будь-де по екрану ставить або переставляє приціл 🎯 і повертає вікно, якщо воно було сховане
     overlay.addEventListener('pointerdown', (e: PointerEvent) => {
       const x = Math.round(e.clientX);
       const y = Math.round(e.clientY);
@@ -521,13 +587,15 @@ export class QaBridge {
       marker.style.left = `${x - 34}px`;
       marker.style.top = `${y - 34}px`;
 
-      // Якщо торкнулися нижньої третини екрана — переносимо панель угору, щоб не затуляла приціл!
-      if (y > (window.innerHeight || 834) * 0.62) {
-        panel.style.bottom = 'auto';
-        panel.style.top = '18px';
-      } else {
-        panel.style.top = 'auto';
-        panel.style.bottom = '18px';
+      miniPickBanner.style.display = 'none';
+      panel.style.display = 'block';
+
+      if (!manuallyMovedPanel) {
+        if (y > initialViewport.height * 0.56) {
+          panel.style.top = '16px';
+        } else {
+          panel.style.top = `${Math.max(16, initialViewport.height - 252)}px`;
+        }
       }
 
       const elDesc = hitElement
@@ -547,7 +615,8 @@ export class QaBridge {
         tapPoint,
         hitElement,
         selectedCategory,
-        noteInput.value.trim()
+        noteInput.value.trim(),
+        initialViewport
       );
       this.submitReportPayload(payload).then((sentLive) => {
         this.closeBugReporter();
@@ -567,7 +636,8 @@ export class QaBridge {
     tapPoint: { x: number; y: number } | null,
     hitElement: QaHitElementInfo | null,
     category: string,
-    note: string
+    note: string,
+    viewportOverride?: { width: number; height: number; dpr: number }
   ): QaReportPayload {
     const pm = ProgressManager.getInstance();
     const annotatedPng = this.renderAnnotatedDataUrl(baseSnapshot, tapPoint, category);
@@ -578,7 +648,7 @@ export class QaBridge {
       note,
       url: typeof window !== 'undefined' ? window.location.href || '' : '',
       userAgent: typeof navigator !== 'undefined' ? navigator.userAgent || '' : '',
-      viewport: {
+      viewport: viewportOverride || {
         width: typeof window !== 'undefined' ? window.innerWidth || 1112 : 1112,
         height: typeof window !== 'undefined' ? window.innerHeight || 834 : 834,
         dpr: typeof window !== 'undefined' ? window.devicePixelRatio || 2 : 2,

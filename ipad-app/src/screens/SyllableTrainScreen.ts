@@ -121,25 +121,29 @@ export class SyllableTrainScreen implements AppScreen {
     this.charImgEl = charCard.querySelector('#train-char-img') as HTMLImageElement;
     this.charBadgeEl = charCard.querySelector('#train-char-badge') as HTMLDivElement;
 
-    // 2. Залізнична колія + Локомотив з 1-м складом + Магнітний слот 2-го вагончика
+    // 2. Залізнична колія на всю ширину екрана (від краю до краю!) + Локомотив впритул до вагончика
     const trackStage = document.createElement('div');
     trackStage.style.position = 'relative';
-    trackStage.style.width = '100%';
-    trackStage.style.maxWidth = '920px';
-    trackStage.style.height = '186px';
+    trackStage.style.width = '100vw';
+    trackStage.style.marginLeft = '-24px';
+    trackStage.style.marginRight = '-24px';
+    trackStage.style.height = '192px';
     trackStage.style.display = 'flex';
-    trackStage.style.alignItems = 'center';
+    trackStage.style.alignItems = 'flex-end';
     trackStage.style.justifyContent = 'center';
+    trackStage.style.paddingBottom = '18px';
 
     const trackBar = document.createElement('div');
+    trackBar.id = 'train-fullwidth-track';
     trackBar.style.position = 'absolute';
     trackBar.style.left = '0';
     trackBar.style.right = '0';
-    trackBar.style.bottom = '10px';
-    trackBar.style.height = '26px';
+    trackBar.style.width = '100%';
+    trackBar.style.bottom = '8px';
+    trackBar.style.height = '28px';
     trackBar.style.backgroundImage = 'url("assets/svg/ic_railway_track.svg")';
     trackBar.style.backgroundRepeat = 'repeat-x';
-    trackBar.style.backgroundSize = 'auto 26px';
+    trackBar.style.backgroundSize = 'auto 28px';
     trackStage.appendChild(trackBar);
 
     const trainRow = document.createElement('div');
@@ -147,49 +151,55 @@ export class SyllableTrainScreen implements AppScreen {
     trainRow.style.zIndex = '5';
     trainRow.style.display = 'flex';
     trainRow.style.alignItems = 'flex-end';
-    trainRow.style.gap = '10px';
+    trainRow.style.gap = '0px';
     trainRow.style.willChange = 'transform';
 
-    // Локомотив (перший склад ліворуч): великий потяг 280×186px, повернутий носиком і трубою ліворуч (на захід)
+    // Локомотив (перший склад ліворуч) підігнаний впритул до зчіпки та рівень коліс точно на рейках
     const locoBtn = document.createElement('button');
     locoBtn.style.position = 'relative';
-    locoBtn.style.width = '280px';
-    locoBtn.style.height = '186px';
+    locoBtn.style.width = '204px';
+    locoBtn.style.height = '204px';
+    locoBtn.style.marginRight = '-34px';
+    locoBtn.style.marginBottom = '-20px';
+    locoBtn.style.zIndex = '3';
     locoBtn.style.willChange = 'transform';
     locoBtn.innerHTML = `
-      <img src="assets/svg/img_train.svg" width="280" height="186" alt="" style="display:block;" />
+      <img src="assets/svg/img_train.svg" width="204" height="204" alt="" style="display:block;" />
       <div id="loco-syl-badge" style="
-        position:absolute;left:76px;top:62px;min-width:104px;height:68px;padding:0 16px;
-        border-radius:20px;background:linear-gradient(180deg,#FEF08A,#FACC15);border:3px solid #FFFFFF;
-        box-shadow:0 6px 0 #CA8A04;display:flex;align-items:center;justify-content:center;
-        font-size:42px;color:#451A03;">РИ</div>
+        position:absolute;left:46px;top:76px;min-width:96px;height:58px;padding:0 14px;
+        border-radius:18px;background:linear-gradient(180deg,#FEF08A,#FACC15);border:3px solid #FFFFFF;
+        box-shadow:0 5px 0 #CA8A04;display:flex;align-items:center;justify-content:center;
+        font-size:38px;color:#451A03;">РИ</div>
     `;
     trainRow.appendChild(locoBtn);
     this.locoBtnEl = locoBtn;
     this.locoSylEl = locoBtn.querySelector('#loco-syl-badge') as HTMLElement;
 
-    // Металеве кільце зчіпки між локомотивом і вагончиком
+    // Компактна металева зчіпка прямо між кормою локомотива і гаком вагончика
     const coupler = document.createElement('div');
-    coupler.style.width = '26px';
-    coupler.style.height = '14px';
-    coupler.style.marginBottom = '38px';
-    coupler.style.borderRadius = '7px';
+    coupler.style.width = '18px';
+    coupler.style.height = '12px';
+    coupler.style.marginBottom = '46px';
+    coupler.style.zIndex = '2';
+    coupler.style.borderRadius = '6px';
     coupler.style.background = '#475569';
     coupler.style.border = '2px solid #94A3B8';
     trainRow.appendChild(coupler);
 
-    // Слот для другого вагончика («?») - 250×166px
+    // Слот для другого вагончика («?») впритул до зчіпки (240×160px)
     const dropSlot = document.createElement('div');
     dropSlot.style.position = 'relative';
-    dropSlot.style.width = '250px';
-    dropSlot.style.height = '166px';
-    dropSlot.style.borderRadius = '32px';
+    dropSlot.style.width = '240px';
+    dropSlot.style.height = '160px';
+    dropSlot.style.marginLeft = '-6px';
+    dropSlot.style.zIndex = '3';
+    dropSlot.style.borderRadius = '28px';
     dropSlot.style.border = '4px dashed #38BDF8';
     dropSlot.style.background = 'rgba(240, 249, 255, 0.84)';
     dropSlot.style.display = 'flex';
     dropSlot.style.alignItems = 'center';
     dropSlot.style.justifyContent = 'center';
-    dropSlot.style.fontSize = '54px';
+    dropSlot.style.fontSize = '52px';
     dropSlot.style.color = '#0284C7';
     dropSlot.textContent = '?';
     trainRow.appendChild(dropSlot);
@@ -567,7 +577,8 @@ export class SyllableTrainScreen implements AppScreen {
     const task = this.currentTask();
     this.ctx.soundManager.playSequence(
       [
-        SoundManager.step(task.firstSyllableAudioId, 110),
+        SoundManager.pauseStep(320),
+        SoundManager.step(task.firstSyllableAudioId, 140),
         SoundManager.step(task.secondSyllableAudioId, 190),
         SoundManager.step(task.wordAudioId, 180),
         SoundManager.step('snd_success', 120),
@@ -594,13 +605,6 @@ export class SyllableTrainScreen implements AppScreen {
         const bounceY = -Math.abs(Math.sin(this.chugAnimSec * 16)) * 6;
         const shiftX = Math.sin(this.chugAnimSec * 5) * 10;
         this.trainRowEl.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${bounceY.toFixed(1)}px, 0)`;
-      }
-    }
-
-    if (!this.roundSolved && !this.dragState && !this.hintShown) {
-      this.idleSec += dt;
-      if (this.idleSec >= 5.5) {
-        this.activateSmartHint();
       }
     }
   }

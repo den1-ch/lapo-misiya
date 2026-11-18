@@ -516,7 +516,8 @@ export class SyllableBridgeScreen implements AppScreen {
     const task = this.currentTask();
     this.ctx.soundManager.playSequence(
       [
-        SoundManager.step(task.soundVowelId, 110),
+        SoundManager.pauseStep(320),
+        SoundManager.step(task.soundVowelId, 140),
         SoundManager.step(task.soundResultId, 240),
         SoundManager.step(task.exampleWordAudioId, 180),
         SoundManager.step('snd_success', 120),

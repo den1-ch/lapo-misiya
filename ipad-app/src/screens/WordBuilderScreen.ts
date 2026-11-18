@@ -226,16 +226,6 @@ export class WordBuilderScreen implements AppScreen {
     this.resizeHandler = () => this.arcsCanvas?.render();
     window.addEventListener('resize', this.resizeHandler);
 
-    this.unsubscribeLoop = proMotionLoop.subscribe((dt) => {
-      if (!this.roundCompleted && !this.dragState && !this.hintShown) {
-        this.idleSec += dt;
-        if (this.idleSec >= 5.5) {
-          this.activateSmartHint();
-        }
-      }
-      return true;
-    });
-
     requestAnimationFrame(() => {
       this.startWordRound();
     });
@@ -568,7 +558,8 @@ export class WordBuilderScreen implements AppScreen {
     slotEl.textContent = tile.letter;
     slotEl.className = `word-slot filled bukvar-tile ${isVowel ? 'vowel' : 'consonant'}`;
 
-    this.ctx.soundManager.playEffect('snd_snap');
+    const allPlaced = this.filledFlags.every(Boolean);
+    // Не перебиваємо вимову літери гучним snd_snap!
     JuicySpring.bounceJoyfully(slotEl);
     this.arcsCanvas?.updateSlotStates(this.filledFlags, -1, false);
 
@@ -580,7 +571,7 @@ export class WordBuilderScreen implements AppScreen {
       18
     );
 
-    if (this.filledFlags.every(Boolean)) {
+    if (allPlaced) {
       this.onAllLettersPlaced();
     }
   }
@@ -608,13 +599,16 @@ export class WordBuilderScreen implements AppScreen {
   private playWordSynthesis(launchBubblePartyAfter: boolean): void {
     const task = this.currentTask();
     const chars = Array.from(task.targetWord);
-    const steps: VoiceSequenceStep[] = [];
+    const steps: VoiceSequenceStep[] = [
+      // Чиста пауза перед першою літерою, щоб попередній звук кліку/плитки повністю стих і 1-ша літера звучала кришталево чисто!
+      SoundManager.pauseStep(480),
+    ];
 
     // Почергово підсвічуємо та проголошуємо кожну фонему зліва направо!
     chars.forEach((ch, idx) => {
       const ph = LevelRepository.getPhonemeAudioId(ch);
       steps.push(
-        SoundManager.stepWithAction(ph, 115, () => {
+        SoundManager.stepWithAction(ph, 175, () => {
           this.slotEls.forEach((el, k) => {
             el.classList.toggle('reading-highlight', k === idx);
             if (k === idx) {

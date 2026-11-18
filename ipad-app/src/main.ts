@@ -75,9 +75,9 @@ function bootstrapApp(): void {
   registerOfflineServiceWorker();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v3.11';
+  win.__APP_VERSION__ = 'v3.12';
   console.log(
-    '%c🐾 Лапо-Місія v3.11 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v3.12 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 

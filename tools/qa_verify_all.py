@@ -344,6 +344,7 @@ function makeEl(tag) {
     },
     setAttribute(k, v) { if (k === "id") el.id = v; },
     setPointerCapture() {},
+    blur() {},
     addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
     removeEventListener() {},
     click() { el.dispatch("click", { stopPropagation(){}, preventDefault(){} }); },
@@ -493,11 +494,12 @@ await flushFrames(6);
 if (pm.getStars() < 1) throw new Error("Bridge win did not award star");
 bridge.destroy();
 
-// 3. Balloon Pop (wait for intro sequence -> 2 wrong taps -> smart hint -> correct pop!)
+// 3. Balloon Pop (verify NO premature hint on 0 mistakes -> 2 wrong taps -> smart hint -> correct pop!)
 const balloons = new BalloonPopScreen(appCtx);
 stage.innerHTML = "";
 balloons.mount(stage);
-await flushFrames(10);
+await flushFrames(30);
+if (balloons.smartHintActive) throw new Error("Regression: BalloonPop auto-activated hint with 0 mistakes!");
 const wrongBalloonIdx = balloons.slots.findIndex((s) => !s.choice.isCorrect);
 balloons.onBalloonTapped(wrongBalloonIdx);
 balloons.onBalloonTapped(wrongBalloonIdx);
@@ -507,11 +509,15 @@ balloons.onBalloonTapped(rightBalloonIdx);
 await flushFrames(8);
 balloons.destroy();
 
-// 4. Syllable Train (wrong wagon -> Magnetic Coupler completion -> sticker unlock!)
+// 4. Syllable Train (verify full-width track + tight loco-wagon coupling + NO premature hint -> coupling!)
 const train = new SyllableTrainScreen(appCtx);
 stage.innerHTML = "";
 train.mount(stage);
-await flushFrames(8);
+await flushFrames(20);
+if (train.hintShown) throw new Error("Regression: SyllableTrain auto-activated hint with 0 mistakes!");
+if (!train.locoBtnEl || train.locoBtnEl.style.marginRight !== "-34px") {
+  throw new Error("Regression: Locomotive and wagon must stay tightly coupled!");
+}
 const wrongWagon = train.wagons.find((w) => !w.option.isCorrect);
 train.handleWrongWagon(wrongWagon);
 const rightWagon = train.wagons.find((w) => w.option.isCorrect);
@@ -520,24 +526,35 @@ await flushFrames(8);
 if (pm.getUnlockedWordsCount() < 1) throw new Error("Train coupling did not unlock word sticker");
 train.destroy();
 
-// 5. Word Builder across all 4 rounds (including Round 4 Ї/Ґ/Я!)
+// 5. Word Builder across all 4 rounds (verify NO premature hint + clean 480ms pause before 1st letter!)
+let capturedWordSeq = null;
+const origPlaySeq = sm.playSequence.bind(sm);
+sm.playSequence = (steps, cb) => {
+  capturedWordSeq = steps;
+  return origPlaySeq(steps, cb);
+};
 for (let r = 1; r <= 4; r++) {
   const wb = new WordBuilderScreen(appCtx);
   wb.loadRoundPool(r);
   stage.innerHTML = "";
   wb.mount(stage);
-  await flushFrames(6);
+  await flushFrames(20);
+  if (wb.hintShown) throw new Error("Regression: WordBuilder auto-selected letter with 0 mistakes!");
   const targetChars = Array.from(wb.currentTask().targetWord);
   targetChars.forEach((ch, slotIdx) => {
     const matchingTile = wb.tiles.find((t) => !t.used && t.letter === ch);
     if (!matchingTile) throw new Error("Missing tile for letter " + ch);
     wb.placeTileIntoSlot(matchingTile, slotIdx);
   });
+  if (!capturedWordSeq || capturedWordSeq[0].clipId !== null || capturedWordSeq[0].pauseAfterMs < 400) {
+    throw new Error("Regression: WordBuilder must insert clean silence pause before 1st letter synthesis!");
+  }
   await flushFrames(8);
   wb.destroy();
 }
+sm.playSequence = origPlaySeq;
 
-// 6. Sticker Book + Parent Dashboard + Bubble Party + QaBridge Visual Bug Report!
+// 6. Sticker Book + Parent Dashboard + Bubble Party + Movable QaBridge Visual Bug Report!
 router.navigate(ScreenId.STICKERS);
 await flushFrames(5);
 appCtx.openParentGate();
@@ -548,6 +565,7 @@ await flushFrames(6);
 const qa = QaBridge.getInstance();
 qa.setQaModeEnabled(true);
 qa.openBugReporter();
+qa.overlayEl.querySelector("#qa-btn-pick-spot").click();
 qa.overlayEl.dispatch("pointerdown", { clientX: 512, clientY: 390 });
 qa.overlayEl.querySelector("#qa-btn-send").click();
 await flushFrames(4);

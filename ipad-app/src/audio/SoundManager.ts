@@ -35,6 +35,7 @@ export class SoundManager {
   private loadingPromises: Map<string, Promise<AudioBuffer | null>> = new Map();
 
   private activeVoiceSource: AudioBufferSourceNode | null = null;
+  private voicePlayToken: number = 0;
   private activeLoopSource: AudioBufferSourceNode | null = null;
   private activeLoopClipId: string | null = null;
   private sequenceToken: number = 0;
@@ -276,6 +277,7 @@ export class SoundManager {
   private playVoiceInternal(clipId: string): void {
     if (!clipId) return;
     this.stopActiveVoice();
+    const myVoiceToken = ++this.voicePlayToken;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -284,7 +286,7 @@ export class SoundManager {
     }
 
     const startBuffer = (buf: AudioBuffer | null): void => {
-      if (!buf || !this.audioCtx) return;
+      if (!buf || !this.audioCtx || myVoiceToken !== this.voicePlayToken) return;
       this.stopActiveVoice();
       const src = this.audioCtx.createBufferSource();
       src.buffer = buf;
@@ -307,6 +309,7 @@ export class SoundManager {
   }
 
   private stopActiveVoice(): void {
+    this.voicePlayToken += 1;
     if (this.activeVoiceSource) {
       try {
         this.activeVoiceSource.onended = null;
