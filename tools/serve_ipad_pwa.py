@@ -8,19 +8,25 @@
 """
 
 import argparse
+import base64
+import datetime
 import functools
 import http.server
+import json
 import mimetypes
+import shutil
 import socket
 import ssl
 import subprocess
 from pathlib import Path
-from typing import Any, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IPAD_DIR = REPO_ROOT / "ipad-app"
 DIST_DIR = IPAD_DIR / "dist"
 CERTS_DIR = IPAD_DIR / ".certs"
+LOGS_DIR = IPAD_DIR / ".logs"
+BUG_REPORTS_DIR = REPO_ROOT / "bug-reports"
 
 
 def detect_bonjour_hostname() -> Optional[str]:
@@ -244,13 +250,107 @@ class IPadPwaHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         clean_path = self.path.split("?", 1)[0]
         if clean_path.endswith(("sw.js", "precache-manifest.json", ".html", ".js", ".css", "/")):
-            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-            self.send_header("Pragma", "no-cache")
-            self.send_header("Expires", "0")
+            self.send_header("Cache-Control", "no-cache")
             self.send_header("Service-Worker-Allowed", "/")
         else:
             self.send_header("Cache-Control", "public, max-age=300")
         super().end_headers()
+
+    def do_POST(self) -> None:
+        clean_path = self.path.split("?", 1)[0]
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        raw_body = self.rfile.read(min(length, 12 * 1024 * 1024)) if length > 0 else b"{}"
+
+        if clean_path.endswith("/__qa/log"):
+            try:
+                LOGS_DIR.mkdir(parents=True, exist_ok=True)
+                entry = json.loads(raw_body.decode("utf-8", errors="replace"))
+                with (LOGS_DIR / "ipad-session.jsonl").open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                if entry.get("level") == "error":
+                    print(f"🚨 [iPad Safari Error | {entry.get('screenId')}]: {entry.get('message')}")
+            except Exception as exc:
+                print(f"⚠️ Помилка запису QA-логу: {exc}")
+            self._send_json(200, {"ok": True})
+            return
+
+        if clean_path.endswith("/__qa/report"):
+            try:
+                payload: Dict[str, Any] = json.loads(raw_body.decode("utf-8", errors="replace"))
+                saved_dir = save_qa_bug_report(payload)
+                print("\n" + "🐞" * 28)
+                print(f"🐞 ОТРИМАНО БАГ-РЕПОРТ З iPad! Збережено у: {saved_dir.relative_to(REPO_ROOT)}")
+                print(f"   • Екран: {payload.get('screenId')}  |  Категорія: {payload.get('category')}")
+                if payload.get("tapPoint"):
+                    tp = payload["tapPoint"]
+                    print(f"   • Точка дотику: ({tp.get('x')}, {tp.get('y')})  |  Елемент: {payload.get('hitElement')}")
+                if payload.get("note"):
+                    print(f"   • Коментар: {payload.get('note')}")
+                print("   👉 Просто напишіть агенту в чаті: «подивись останній баг»!")
+                print("🐞" * 28 + "\n")
+                self._send_json(200, {"ok": True, "dir": str(saved_dir.relative_to(REPO_ROOT))})
+            except Exception as exc:
+                print(f"⚠️ Помилка збереження баг-репорту: {exc}")
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        self._send_json(404, {"ok": False, "error": "Unknown endpoint"})
+
+    def _send_json(self, status: int, data: Dict[str, Any]) -> None:
+        encoded = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.end_headers()
+        self.wfile.write(encoded)
+
+
+def save_qa_bug_report(payload: Dict[str, Any]) -> Path:
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    report_dir = BUG_REPORTS_DIR / f"bug-{stamp}"
+    latest_dir = BUG_REPORTS_DIR / "latest"
+    report_dir.mkdir(parents=True, exist_ok=True)
+
+    data_url = str(payload.get("screenshotDataUrl") or "")
+    has_png = False
+    if data_url.startswith("data:image/png;base64,"):
+        b64 = data_url.split(",", 1)[1]
+        (report_dir / "screenshot.png").write_bytes(base64.b64decode(b64))
+        has_png = True
+
+    clean_meta = {k: v for k, v in payload.items() if k != "screenshotDataUrl"}
+    (report_dir / "report.json").write_text(
+        json.dumps(clean_meta, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    tp = clean_meta.get("tapPoint")
+    hit = clean_meta.get("hitElement")
+    crumbs = clean_meta.get("breadcrumbs") or []
+    summary_lines = [
+        f"# 🐞 Баг-репорт з iPad ({stamp})",
+        "",
+        f"- **Екран:** `{clean_meta.get('screenId')}`",
+        f"- **Категорія:** {clean_meta.get('category')}",
+        f"- **Коментар користувача:** {clean_meta.get('note') or '—'}",
+        f"- **Розмір вікна (Viewport):** `{clean_meta.get('viewport')}`",
+        f"- **Точка дотику на екрані 🎯:** `{tp}`",
+        f"- **DOM-елемент під пальцем:** `{hit}`",
+        f"- **Service Worker активний:** `{clean_meta.get('swActive')}`",
+        f"- **Скріншот:** {'`screenshot.png`' if has_png else 'відсутній'}",
+        "",
+        "## Останні події / помилки (Breadcrumbs)",
+        "```json",
+        json.dumps(crumbs[-15:], ensure_ascii=False, indent=2),
+        "```",
+        "",
+    ]
+    (report_dir / "SUMMARY.md").write_text("\n".join(summary_lines), encoding="utf-8")
+
+    if latest_dir.exists():
+        shutil.rmtree(latest_dir)
+    shutil.copytree(report_dir, latest_dir)
+    return report_dir
 
 
 def main() -> None:
@@ -285,9 +385,10 @@ def main() -> None:
     print("=" * 74)
     if lan_ips:
         for ip in lan_ips:
-            print(f"👉 Швидкий вхід (HTTP):   http://{ip}:{port}/")
+            print(f"👉 Швидкий вхід (HTTP):     http://{ip}:{port}/")
+            print(f"👉 Із кнопкою 🐞 Баг (QA):   http://{ip}:{port}/?qa=1")
             if ssl_ctx is not None:
-                print(f"👉 Офлайн-режим (HTTPS):  https://{ip}:{port}/")
+                print(f"👉 Офлайн-режим (HTTPS):    https://{ip}:{port}/")
     if bonjour_host:
         print(f"👉 За назвою Mac:         http://{bonjour_host.lower()}:{port}/")
 

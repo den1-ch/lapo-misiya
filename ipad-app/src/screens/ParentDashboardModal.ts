@@ -12,6 +12,7 @@ import { SoundManager } from '../audio/SoundManager';
 import { LevelRepository, shuffleArray } from '../data/LevelRepository';
 import { ProgressManager } from '../data/ProgressManager';
 import { JuicySpring } from '../engine/JuicySpring';
+import { QaBridge } from '../qa/QaBridge';
 
 const ROUND_DESCRIPTIONS: Record<number, string> = {
   1: 'Раунд 1 • 3 літери (КІТ, ПЕС, МАК, ДІМ…)',
@@ -161,7 +162,7 @@ export class ParentDashboardModal {
         <div>
           <h2 style="margin:0;font-size:30px;">👨‍👩‍👧 Батьківський куточок</h2>
           <div id="sw-status-line" style="font-size:15px;font-weight:700;color:${swActive ? '#15803D' : '#0284C7'};margin-top:2px;">
-            Лапо-Місія v3.0 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний — Mac можна вимикати!' : isHttps ? '🌐 Підключено по HTTPS (перевірка офлайн-кешу…)' : '🌐 Режим Wi-Fi HTTP'})
+            Лапо-Місія v3.10 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний — Mac можна вимикати!' : isHttps ? '🌐 Підключено по HTTPS (перевірка офлайн-кешу…)' : '🌐 Режим Wi-Fi HTTP'})
           </div>
         </div>
         <button id="btn-dash-close" class="btn-circle" style="width:52px;height:52px;font-size:24px;" aria-label="Закрити">✕</button>
@@ -195,6 +196,14 @@ export class ParentDashboardModal {
         <div id="rounds-notice" style="font-size:14px;color:#E11D48;margin-top:8px;display:none;">
           Має залишатися увімкненим хоча б один раунд.
         </div>
+      </div>
+
+      <div style="background:#FFF1F2;border:2px solid #FECDD3;border-radius:22px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:18px;color:#9F1239;">🐞 Режим тестування (кнопка репорту багів на екрані)</div>
+          <div style="font-size:14px;color:#881337;font-weight:700;">Дозволяє в 1 дотик позначити проблемне місце на iPad і надіслати скріншот + логи на Mac</div>
+        </div>
+        <button id="btn-toggle-qa-mode" style="height:44px;padding:0 18px;border-radius:22px;font-size:16px;"></button>
       </div>
 
       <div style="background:#F0F9FF;border:2px solid #BAE6FD;border-radius:22px;padding:14px 18px;margin-bottom:18px;font-size:15px;line-height:1.45;color:#0C4A6E;font-weight:700;">
@@ -256,8 +265,23 @@ export class ParentDashboardModal {
     const closeBtn = card.querySelector('#btn-dash-close') as HTMLButtonElement;
     const doneBtn = card.querySelector('#btn-dash-done') as HTMLButtonElement;
     const resetBtn = card.querySelector('#btn-reset-progress') as HTMLButtonElement;
+    const qaToggleBtn = card.querySelector('#btn-toggle-qa-mode') as HTMLButtonElement;
 
-    JuicySpring.attachToAll([closeBtn, doneBtn, resetBtn], true);
+    const refreshQaToggleAppearance = (): void => {
+      const qaOn = QaBridge.getInstance().isQaModeEnabled();
+      qaToggleBtn.textContent = qaOn ? '🐞 Увімкнено' : 'Вимкнено';
+      qaToggleBtn.style.background = qaOn ? '#E11D48' : '#E2E8F0';
+      qaToggleBtn.style.color = qaOn ? '#FFFFFF' : '#475569';
+    };
+    refreshQaToggleAppearance();
+    qaToggleBtn.addEventListener('click', () => {
+      const next = !QaBridge.getInstance().isQaModeEnabled();
+      QaBridge.getInstance().setQaModeEnabled(next);
+      this.soundManager.playEffectPitched('snd_pop', 1.18, 0.45);
+      refreshQaToggleAppearance();
+    });
+
+    JuicySpring.attachToAll([closeBtn, doneBtn, resetBtn, qaToggleBtn], true);
     closeBtn.addEventListener('click', () => this.close());
     doneBtn.addEventListener('click', () => this.close());
 

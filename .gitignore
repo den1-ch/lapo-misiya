@@ -21,6 +21,8 @@ ipad-app/public/assets/
 ipad-app/public/icons/
 ipad-app/dist/
 ipad-app/.certs/
+ipad-app/.logs/
 ipad-app/ios/
+bug-reports/
 __pycache__/
 *.pyc

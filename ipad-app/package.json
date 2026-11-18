@@ -9,6 +9,8 @@
     "predev": "python3 ../tools/export_assets_for_ios.py",
     "dev": "vite --host 0.0.0.0 --port 8080",
     "prebuild": "python3 ../tools/export_assets_for_ios.py",
+    "typecheck": "tsc --noEmit",
+    "qa": "python3 ../tools/qa_verify_all.py",
     "build": "tsc --noEmit && vite build",
     "build:offline": "python3 ../tools/build_ipad_pwa.py",
     "serve:lan": "python3 ../tools/serve_ipad_pwa.py",

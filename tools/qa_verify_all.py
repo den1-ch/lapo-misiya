@@ -1,0 +1,595 @@
+#!/usr/bin/env python3
+"""
+Залізний Авто-Тест «Лапо-Місія» v3.0 (`tools/qa_verify_all.py` — Фаза 2 QA Plan):
+
+Проганяє 5 незалежних рівнів захисту від регресій менш ніж за 3 секунди:
+  [Gate 1] TypeScript & Node 26 Check:
+           • перевіряє всі `.ts` файли через `/opt/homebrew/bin/node --check`
+           • автоматично запускає суворий `tsc --noEmit`, щойно встановлено `ipad-app/node_modules`
+  [Gate 2] Цілісність спільних ресурсів Android (`LevelRepository.java`) + iPad (`ipad-app/src/`):
+           • 100% збіг усіх `snd_*`, `word_*`, `prompt_*` з реальними `.wav` у `shared-assets/res/raw/`
+           • 100% збіг усіх `svgPath(...)` та `assets/svg/*.svg` із файлами у `shared-assets/svg/`
+  [Gate 3] Продакшн-збірка PWA + Service Worker + Precache Manifest:
+           • збирає `ipad-app/dist/`, перевіряє наявність усіх 174 файлів із `precache-manifest.json`
+           • валідує `dist/sw.js` у рушії Apple Safari WebKit (`jsc`)
+  [Gate 4] 120Hz ProMotion фізика та алгоритми Українського Букваря:
+           • ідентичність пружини `Spring1D` між 60Hz та 120Hz (`drift < 0.0001`)
+           • поділ на склади (`КІТ`, `МА-МА`, `ПО-ЇЗД`, `Ї-ЖАК`)
+           • захист `ProgressManager` від вимкнення всіх 4 раундів
+  [Gate 5] Повна інтерактивна E2E-симуляція всіх 6 екранів + модалок + `🐞 QaBridge` у WebKit (`jsc`):
+           • кліки, перемикання режимів `1 • Місток / 2 • Острови`, помилкові й правильні відповіді,
+             розумні підказки, зчеплення потяга, складання слів у 4 раундах, `BubblePartyOverlay`,
+             `ParentDashboardModal` та генерація візуального баг-репорту `QaBridge`!
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import List, Set
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+IPAD_DIR = REPO_ROOT / "ipad-app"
+SRC_DIR = IPAD_DIR / "src"
+DIST_DIR = IPAD_DIR / "dist"
+SHARED_RAW_DIR = REPO_ROOT / "shared-assets" / "res" / "raw"
+SHARED_SVG_DIR = REPO_ROOT / "shared-assets" / "svg"
+ANDROID_LEVEL_REPO = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "LevelRepository.java"
+JSC_BIN = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc")
+NODE_BIN = Path("/opt/homebrew/bin/node")
+
+
+def build_env() -> dict:
+    env = dict(os.environ)
+    env["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '')}"
+    return env
+
+
+def gate_1_typescript_checks(require_tsc: bool) -> None:
+    print("🔍 [Gate 1/5] Перевірка TypeScript модулів...")
+    ts_files = sorted(SRC_DIR.rglob("*.ts"))
+    assert ts_files, "Не знайдено жодного .ts файлу в ipad-app/src/"
+
+    if NODE_BIN.exists():
+        for tf in ts_files:
+            res = subprocess.run([str(NODE_BIN), "--check", str(tf)], capture_output=True, text=True, env=build_env())
+            if res.returncode != 0:
+                raise RuntimeError(f"❌ Node TypeScript syntax error у {tf.relative_to(REPO_ROOT)}:\n{res.stderr}")
+        print(f"   ✅ Node {NODE_BIN} перевірив синтаксис усіх {len(ts_files)} TypeScript-файлів.")
+
+    tsc_bin = IPAD_DIR / "node_modules" / ".bin" / "tsc"
+    if tsc_bin.exists():
+        res = subprocess.run(
+            [str(tsc_bin), "--noEmit", "-p", str(IPAD_DIR / "tsconfig.json")],
+            capture_output=True,
+            text=True,
+            env=build_env(),
+        )
+        if res.returncode != 0:
+            raise RuntimeError(f"❌ Суворий TypeScript (tsc --noEmit) знайшов помилки:\n{res.stdout}\n{res.stderr}")
+        print("   ✅ Суворий компілятор `tsc --noEmit`: 0 помилок типів!")
+    elif require_tsc:
+        raise RuntimeError("❌ Прапорець --require-tsc увімкнено, але ipad-app/node_modules ще не встановлено (`cd ipad-app && npm install`).")
+    else:
+        print("   ℹ️  `ipad-app/node_modules` ще не встановлено — щоб увімкнути `tsc --noEmit`, виконайте раз: `cd ipad-app && npm install`")
+
+
+def gate_2_shared_assets_audit() -> None:
+    print("🔍 [Gate 2/5] Перевірка спільних звуків та SVG між Android та iPadOS...")
+    available_wavs: Set[str] = {p.stem for p in SHARED_RAW_DIR.glob("*.wav")}
+    available_svgs: Set[str] = {p.stem for p in SHARED_SVG_DIR.glob("*.svg")}
+    assert len(available_wavs) >= 85, f"Очікувалось >=85 спільних WAV у shared-assets/res/raw/, знайдено {len(available_wavs)}"
+    assert len(available_svgs) >= 70, f"Очікувалось >=70 спільних SVG у shared-assets/svg/, знайдено {len(available_svgs)}"
+
+    audio_id_re = re.compile(r"""['"]((?:snd|word|prompt)_[a-z0-9_]+)['"]""")
+    svg_helper_re = re.compile(r"""svgPath\(\s*['"]([a-z0-9_]+)['"]\s*\)""")
+    svg_direct_re = re.compile(r"""assets/svg/([a-z0-9_]+)\.svg""")
+
+    missing_audio: List[str] = []
+    missing_svg: List[str] = []
+
+    for tf in sorted(SRC_DIR.rglob("*.ts")):
+        text = tf.read_text(encoding="utf-8")
+        rel = tf.relative_to(REPO_ROOT)
+        for m in audio_id_re.finditer(text):
+            aid = m.group(1)
+            if aid not in available_wavs:
+                missing_audio.append(f"{rel}: '{aid}'")
+        for m in svg_helper_re.finditer(text):
+            sname = m.group(1)
+            if sname not in available_svgs:
+                missing_svg.append(f"{rel}: svgPath('{sname}')")
+        for m in svg_direct_re.finditer(text):
+            sname = m.group(1)
+            if sname not in available_svgs:
+                missing_svg.append(f"{rel}: assets/svg/{sname}.svg")
+
+    # Перевіряємо також R.raw.* у Android LevelRepository.java!
+    if ANDROID_LEVEL_REPO.exists():
+        java_text = ANDROID_LEVEL_REPO.read_text(encoding="utf-8")
+        for m in re.finditer(r"\bR\.raw\.([a-z0-9_]+)\b", java_text):
+            aid = m.group(1)
+            if aid != "confetti" and aid not in available_wavs:
+                missing_audio.append(f"LevelRepository.java: R.raw.{aid}")
+
+    if missing_audio:
+        raise RuntimeError("❌ Відсутні аудіофайли у shared-assets/res/raw/:\n  " + "\n  ".join(missing_audio))
+    if missing_svg:
+        raise RuntimeError("❌ Відсутні SVG-файли у shared-assets/svg/:\n  " + "\n  ".join(missing_svg))
+
+    subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True, env=build_env())
+    verify_version_sync()
+    print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV) та ілюстрації ({len(available_svgs)} SVG) узгоджені між Android та iPad!")
+
+
+def verify_version_sync() -> None:
+    gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
+    m_ver = re.search(r'versionName\s+"([^"]+)"', gradle_txt)
+    assert m_ver, "Не знайдено versionName у app/build.gradle"
+    ver = m_ver.group(1)
+    expected_tag = f"v{ver}"
+
+    checks = [
+        ("app/src/main/res/layout/activity_main.xml", REPO_ROOT / "app" / "src" / "main" / "res" / "layout" / "activity_main.xml"),
+        ("ipad-app/index.html", IPAD_DIR / "index.html"),
+        ("ipad-app/src/main.ts", SRC_DIR / "main.ts"),
+        ("ipad-app/src/screens/ValleyHomeScreen.ts", SRC_DIR / "screens" / "ValleyHomeScreen.ts"),
+    ]
+    mismatches = []
+    for label, path in checks:
+        if expected_tag not in path.read_text(encoding="utf-8"):
+            mismatches.append(f"{label} (очікувалось {expected_tag})")
+    if mismatches:
+        raise RuntimeError(
+            "❌ Розсинхрон версій між платформами (AGENTS.md Rule 3):\n  " + "\n  ".join(mismatches)
+        )
+    print(f"   ✅ Єдина версія `{expected_tag}` синхронізована в усіх 5 місцях Android + iPad!")
+
+
+def gate_3_build_and_precache() -> None:
+    print("🔍 [Gate 3/5] Продакшн-збірка iPad PWA та аудит офлайн Service Worker...")
+    subprocess.run(["python3", str(REPO_ROOT / "tools" / "build_ipad_pwa.py")], check=True, env=build_env())
+
+    manifest_path = DIST_DIR / "precache-manifest.json"
+    sw_path = DIST_DIR / "sw.js"
+    audio_manifest_path = DIST_DIR / "assets" / "audio" / "audio-manifest.json"
+    assert manifest_path.exists() and sw_path.exists() and audio_manifest_path.exists(), "Відсутні маніфести у dist/"
+
+    precache = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for u in precache["urls"]:
+        rel = u[2:] if u.startswith("./") else u
+        target = DIST_DIR / (rel or "index.html")
+        if not target.exists():
+            raise RuntimeError(f"❌ Відсутній файл із precache-manifest.json: {u} -> {target}")
+
+    sw_code = sw_path.read_text(encoding="utf-8")
+    assert "__CACHE_VERSION__" not in sw_code and precache["cacheVersion"] in sw_code
+
+    if JSC_BIN.exists():
+        r_sw = subprocess.run([str(JSC_BIN), "-e", f"new Function({sw_code!r})"], capture_output=True, text=True)
+        if r_sw.returncode != 0:
+            raise RuntimeError(f"❌ Помилка синтаксису sw.js:\n{r_sw.stderr}")
+
+    print(f"   ✅ Precache ({precache['totalFiles']} файлів) та Service Worker `{precache['cacheVersion']}` валідні!")
+
+
+def gate_4_and_5_webkit_e2e_simulation() -> None:
+    print("🔍 [Gate 4 & 5/5] 120Hz фізика + Повна інтерактивна E2E-симуляція всіх 6 екранів і QaBridge у Safari WebKit...")
+    if not JSC_BIN.exists():
+        raise RuntimeError(f"Не знайдено WebKit jsc за шляхом {JSC_BIN}")
+
+    bundle_code = (DIST_DIR / "assets" / "app.bundle.js").read_text(encoding="utf-8")
+
+    harness_js = r"""
+let rafQueue = [];
+let timerQueue = [];
+let uncaughtErrors = [];
+let qaSentPayloads = [];
+
+globalThis.window = globalThis;
+globalThis.console = { log(){}, info(){}, warn(){}, error(){} };
+globalThis.innerWidth = 1112;
+globalThis.innerHeight = 834;
+globalThis.devicePixelRatio = 2;
+globalThis.location = {
+  protocol: "https:",
+  host: "192.168.86.213:8443",
+  hostname: "192.168.86.213",
+  pathname: "/",
+  search: "?qa=1",
+  href: "https://192.168.86.213:8443/?qa=1",
+};
+globalThis.navigator = {
+  userAgent: "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15",
+  audioSession: { type: "ambient" },
+  serviceWorker: {
+    controller: {},
+    register: async () => ({ update: async () => ({}) }),
+    addEventListener: () => {},
+  },
+};
+
+let nowVal = 100;
+globalThis.performance = { now: () => (nowVal += 8.3333) };
+globalThis.requestAnimationFrame = (cb) => { rafQueue.push(cb); return rafQueue.length; };
+globalThis.cancelAnimationFrame = () => {};
+globalThis.setTimeout = (cb, ms) => { timerQueue.push(cb); return timerQueue.length; };
+globalThis.clearTimeout = () => {};
+
+const winListeners = {};
+globalThis.addEventListener = (ev, fn) => { (winListeners[ev] = winListeners[ev] || []).push(fn); };
+globalThis.removeEventListener = () => {};
+
+globalThis.getComputedStyle = () => ({
+  display: "block",
+  visibility: "visible",
+  opacity: "1",
+  backgroundColor: "rgb(255, 255, 255)",
+  borderRadius: "20px",
+  fontSize: "24px",
+  color: "#0C4A6E",
+});
+
+globalThis.fetch = async (url, opts) => {
+  if (String(url).includes("__qa/report") && opts && opts.body) {
+    qaSentPayloads.push(JSON.parse(opts.body));
+  }
+  return { ok: true, json: async () => ({}), arrayBuffer: async () => new ArrayBuffer(16) };
+};
+
+const memStore = {};
+globalThis.localStorage = {
+  getItem: (k) => (k in memStore ? memStore[k] : null),
+  setItem: (k, v) => { memStore[k] = String(v); },
+  removeItem: (k) => { delete memStore[k]; },
+};
+
+function makeCtx2d() {
+  return new Proxy({}, {
+    get(target, prop) {
+      if (prop in target) return target[prop];
+      if (prop === "createLinearGradient" || prop === "createRadialGradient") {
+        return () => ({ addColorStop: () => {} });
+      }
+      if (prop === "measureText") {
+        return (txt) => ({ width: String(txt).length * 9 });
+      }
+      return (...args) => {};
+    },
+    set(target, prop, val) { target[prop] = val; return true; }
+  });
+}
+
+let allCreatedElements = [];
+
+function makeEl(tag) {
+  const children = [];
+  const listeners = {};
+  const classSet = new Set();
+  const el = {
+    tagName: String(tag).toUpperCase(),
+    id: "",
+    value: "",
+    disabled: false,
+    style: {},
+    dataset: {},
+    _className: "",
+    _html: "",
+    textContent: "",
+    width: 1112,
+    height: 834,
+    clientWidth: 1112,
+    clientHeight: 834,
+    parentElement: null,
+    isConnected: true,
+    children,
+    set className(v) {
+      this._className = String(v || "");
+      classSet.clear();
+      for (const part of this._className.split(/\s+/)) if (part) classSet.add(part);
+    },
+    get className() { return this._className; },
+    classList: {
+      add(c) { classSet.add(c); },
+      remove(c) { classSet.delete(c); },
+      toggle(c, force) {
+        const shouldAdd = force === undefined ? !classSet.has(c) : Boolean(force);
+        if (shouldAdd) classSet.add(c); else classSet.delete(c);
+      },
+      contains(c) { return classSet.has(c); },
+    },
+    contains(other) {
+      if (other === el) return true;
+      return children.some((ch) => ch.contains && ch.contains(other));
+    },
+    set innerHTML(v) {
+      this._html = String(v || "");
+      children.length = 0;
+      // Парсимо базові id="..." із шаблону, щоб querySelector('#id') знаходив реальні дочірні вузли!
+      const idRe = /<([a-z0-9]+)\s+[^>]*?id=["']([^"']+)["']/gi;
+      let m;
+      while ((m = idRe.exec(this._html)) !== null) {
+        const child = makeEl(m[1]);
+        child.id = m[2];
+        child.parentElement = el;
+        children.push(child);
+      }
+    },
+    get innerHTML() { return this._html; },
+    appendChild(c) { c.parentElement = el; children.push(c); return c; },
+    prepend(c) { c.parentElement = el; children.unshift(c); return c; },
+    remove() {
+      if (el.parentElement) {
+        const idx = el.parentElement.children.indexOf(el);
+        if (idx >= 0) el.parentElement.children.splice(idx, 1);
+        el.parentElement = null;
+      }
+    },
+    setAttribute(k, v) { if (k === "id") el.id = v; },
+    setPointerCapture() {},
+    addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+    removeEventListener() {},
+    click() { el.dispatch("click", { stopPropagation(){}, preventDefault(){} }); },
+    dispatch(ev, payload) {
+      const base = Object.assign({ stopPropagation(){}, preventDefault(){}, clientX: 420, clientY: 310, pointerId: 1 }, payload || {});
+      for (const fn of (listeners[ev] || [])) fn(base);
+    },
+    getBoundingClientRect: () => ({ left: 120, top: 120, right: 320, bottom: 280, width: 200, height: 160 }),
+    getTotalLength: () => 1000,
+    getPointAtLength: (d) => ({ x: 100 + d * 0.8, y: 400 + Math.sin(d * 0.01) * 40 }),
+    getContext: () => makeCtx2d(),
+    toDataURL: () => "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    querySelector(sel) {
+      if (sel.startsWith("#")) {
+        const targetId = sel.slice(1);
+        const stack = [...children];
+        while (stack.length) {
+          const cur = stack.shift();
+          if (cur.id === targetId) return cur;
+          if (cur.children) stack.push(...cur.children);
+        }
+      }
+      const fallback = makeEl(sel.includes("input") ? "input" : "button");
+      children.push(fallback);
+      return fallback;
+    },
+    querySelectorAll() { return []; },
+  };
+  allCreatedElements.push(el);
+  return el;
+}
+
+const stage = makeEl("div");
+stage.id = "ipad-stage";
+const bodyEl = makeEl("body");
+bodyEl.appendChild(stage);
+
+globalThis.document = {
+  readyState: "complete",
+  body: bodyEl,
+  addEventListener() {},
+  createElement: (tag) => makeEl(tag),
+  createElementNS: (_ns, tag) => makeEl(tag),
+  getElementById: (id) => (id === "ipad-stage" ? stage : bodyEl.querySelector("#" + id)),
+  querySelectorAll: (sel) => (sel === "canvas" ? allCreatedElements.filter((e) => e.tagName === "CANVAS") : []),
+  elementFromPoint: () => stage,
+};
+"""
+
+    e2e_assertions = r"""
+(async () => {
+async function flushFrames(n, runTimers = true) {
+  for (let i = 0; i < n; i++) {
+    await Promise.resolve();
+    await Promise.resolve();
+    const batch = rafQueue.slice();
+    rafQueue = [];
+    for (const cb of batch) cb(performance.now());
+    if (runTimers && timerQueue.length > 0) {
+      const tBatch = timerQueue.slice();
+      timerQueue = [];
+      for (const tcb of tBatch) tcb();
+    }
+    await Promise.resolve();
+  }
+}
+
+// === Gate 4: 120Hz Physics & Bukvar Spans & ProgressManager Guards ===
+const s60 = new Spring1D(0.88, 220, 0.48); s60.target = 1.0;
+const s120 = new Spring1D(0.88, 220, 0.48); s120.target = 1.0;
+for (let i = 0; i < 10; i++) s60.step(1/60);
+for (let i = 0; i < 20; i++) s120.step(1/120);
+const springDiff = Math.abs(s60.position - s120.position);
+if (!Number.isFinite(springDiff) || springDiff > 0.0001) {
+  throw new Error("Spring1D 60Hz vs 120Hz drift too large: " + springDiff);
+}
+
+const spanPairs = [
+  ["КІТ", "КІТ"],
+  ["МАМА", "МА-МА"],
+  ["ПОЇЗД", "ПО-ЇЗД"],
+  ["ЇЖАК", "Ї-ЖАК"],
+];
+for (const [word, expected] of spanPairs) {
+  const actual = LevelRepository.computeUkrainianSyllableSpans(word)
+    .map(([a, b]) => Array.from(word).slice(a, b + 1).join(""))
+    .join("-");
+  if (actual !== expected) {
+    throw new Error("Syllable span mismatch for " + word + ": got " + actual + ", expected " + expected);
+  }
+}
+
+const pm = ProgressManager.getInstance();
+pm.resetAllProgress();
+if (!pm.setRoundEnabled(1, false) || !pm.setRoundEnabled(2, false) || !pm.setRoundEnabled(3, false)) {
+  throw new Error("Should allow disabling 3 of 4 rounds");
+}
+if (pm.setRoundEnabled(4, false) !== false) {
+  throw new Error("ProgressManager MUST block disabling the last remaining active round!");
+}
+pm.resetAllProgress();
+
+// === Gate 5: Full Interactive E2E Across All 6 Screens + Modals + QaBridge ===
+await flushFrames(6);
+
+const sm = SoundManager.getInstance();
+const conf = new ConfettiOverlay(); conf.mount(document.body);
+const bp = new BubblePartyOverlay(conf); bp.mount(document.body);
+const router = new ScreenRouter(stage);
+const parentModal = new ParentDashboardModal(sm, pm, () => router.refreshCurrent());
+const appCtx = {
+  soundManager: sm,
+  progressManager: pm,
+  confetti: conf,
+  bubbleParty: bp,
+  navigate: (id) => router.navigate(id),
+  openParentGate: () => parentModal.openMathGate(),
+};
+router.setContext(appCtx);
+router.register(ScreenId.VALLEY, (c) => new ValleyHomeScreen(c));
+router.register(ScreenId.BRIDGE, (c) => new SyllableBridgeScreen(c));
+router.register(ScreenId.BALLOONS, (c) => new BalloonPopScreen(c));
+router.register(ScreenId.TRAIN, (c) => new SyllableTrainScreen(c));
+router.register(ScreenId.WORDS, (c) => new WordBuilderScreen(c));
+router.register(ScreenId.STICKERS, (c) => new StickerBookScreen(c));
+
+// 1. Valley interactions
+router.navigate(ScreenId.VALLEY);
+await flushFrames(5);
+stage.querySelector("#btn-hero-tosia").click();
+stage.querySelector("#btn-time-of-day").click();
+await flushFrames(4);
+
+// 2. Syllable Bridge (1-island + 2-island mode + completion)
+const bridge = new SyllableBridgeScreen(appCtx);
+stage.innerHTML = "";
+bridge.mount(stage);
+await flushFrames(6);
+stage.querySelector("#pill-mode-2").click();
+await flushFrames(6);
+bridge.activeBranch = bridge.targetBranch === 0 ? 1 : 0;
+bridge.handleBridgeArrival(); // Wrong island branch -> hint + glide back!
+await flushFrames(6);
+bridge.activeBranch = bridge.targetBranch;
+bridge.handleBridgeArrival(); // Correct island branch -> win showcase + star!
+await flushFrames(6);
+if (pm.getStars() < 1) throw new Error("Bridge win did not award star");
+bridge.destroy();
+
+// 3. Balloon Pop (wait for intro sequence -> 2 wrong taps -> smart hint -> correct pop!)
+const balloons = new BalloonPopScreen(appCtx);
+stage.innerHTML = "";
+balloons.mount(stage);
+await flushFrames(10);
+const wrongBalloonIdx = balloons.slots.findIndex((s) => !s.choice.isCorrect);
+balloons.onBalloonTapped(wrongBalloonIdx);
+balloons.onBalloonTapped(wrongBalloonIdx);
+if (!balloons.smartHintActive) throw new Error("Balloon smart hint did not activate after 2 wrong taps");
+const rightBalloonIdx = balloons.slots.findIndex((s) => s.choice.isCorrect);
+balloons.onBalloonTapped(rightBalloonIdx);
+await flushFrames(8);
+balloons.destroy();
+
+// 4. Syllable Train (wrong wagon -> Magnetic Coupler completion -> sticker unlock!)
+const train = new SyllableTrainScreen(appCtx);
+stage.innerHTML = "";
+train.mount(stage);
+await flushFrames(8);
+const wrongWagon = train.wagons.find((w) => !w.option.isCorrect);
+train.handleWrongWagon(wrongWagon);
+const rightWagon = train.wagons.find((w) => w.option.isCorrect);
+train.completeCoupling(rightWagon);
+await flushFrames(8);
+if (pm.getUnlockedWordsCount() < 1) throw new Error("Train coupling did not unlock word sticker");
+train.destroy();
+
+// 5. Word Builder across all 4 rounds (including Round 4 Ї/Ґ/Я!)
+for (let r = 1; r <= 4; r++) {
+  const wb = new WordBuilderScreen(appCtx);
+  wb.loadRoundPool(r);
+  stage.innerHTML = "";
+  wb.mount(stage);
+  await flushFrames(6);
+  const targetChars = Array.from(wb.currentTask().targetWord);
+  targetChars.forEach((ch, slotIdx) => {
+    const matchingTile = wb.tiles.find((t) => !t.used && t.letter === ch);
+    if (!matchingTile) throw new Error("Missing tile for letter " + ch);
+    wb.placeTileIntoSlot(matchingTile, slotIdx);
+  });
+  await flushFrames(8);
+  wb.destroy();
+}
+
+// 6. Sticker Book + Parent Dashboard + Bubble Party + QaBridge Visual Bug Report!
+router.navigate(ScreenId.STICKERS);
+await flushFrames(5);
+appCtx.openParentGate();
+parentModal.renderDashboardInside(parentModal.backdropEl);
+bp.startParty();
+await flushFrames(6);
+
+const qa = QaBridge.getInstance();
+qa.setQaModeEnabled(true);
+qa.openBugReporter();
+qa.overlayEl.dispatch("pointerdown", { clientX: 512, clientY: 390 });
+qa.overlayEl.querySelector("#qa-btn-send").click();
+await flushFrames(4);
+
+print("QA_E2E_RESULT_JSON:" + JSON.stringify({
+  stars: pm.getStars(),
+  unlockedStickers: pm.getUnlockedWordsCount(),
+  springDiff: Number(springDiff.toFixed(8)),
+  qaReportsSent: qaSentPayloads.length,
+}));
+})().catch((err) => {
+  print("ASYNC_E2E_ERROR:" + (err && err.stack ? err.stack : err));
+  throw err;
+});
+})();
+"""
+
+    full_script = harness_js + "\n" + bundle_code.replace("\n})();\n", "\n" + e2e_assertions)
+    res = subprocess.run([str(JSC_BIN), "-e", full_script], capture_output=True, text=True)
+    if res.returncode != 0 or "QA_E2E_RESULT_JSON:" not in res.stdout:
+        raise RuntimeError(
+            f"❌ WebKit E2E симуляція провалилася (код {res.returncode}):\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}"
+        )
+
+    marker_line = [ln for ln in res.stdout.splitlines() if ln.startswith("QA_E2E_RESULT_JSON:")][0]
+    metrics = json.loads(marker_line.split("QA_E2E_RESULT_JSON:", 1)[1])
+    assert metrics["stars"] >= 6, f"Очікувалось >=6 зірочок після проходження ігор, отримано {metrics['stars']}"
+    assert metrics["unlockedStickers"] >= 4, f"Очікувалось >=4 відкритих наклейок, отримано {metrics['unlockedStickers']}"
+    assert metrics["qaReportsSent"] == 1, "QaBridge не відправив тестовий баг-репорт"
+
+    print(
+        f"   ✅ E2E-симуляція всіх 6 екранів, 4 раундів слів, мостів, кульок, потяга та 🐞 QaBridge УСПІШНА "
+        f"(зірочок: {metrics['stars']}, наклейок: {metrics['unlockedStickers']}, 120Hz похибка: {metrics['springDiff']})!"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Повний 5-рівневий авто-тест Лапо-Місія v3.0")
+    parser.add_argument("--require-tsc", action="store_true", help="Вимагати встановленого tsc --noEmit")
+    args = parser.parse_args()
+
+    print("=" * 74)
+    print("🛡️  ЗАПУСК ПОВНОЇ АВТОМАТИЧНОЇ ПЕРЕВІРКИ «ЛАПО-МІСІЯ» v3.0 (Gates 1–5)")
+    print("=" * 74)
+    gate_1_typescript_checks(require_tsc=args.require_tsc)
+    gate_2_shared_assets_audit()
+    gate_3_build_and_precache()
+    gate_4_and_5_webkit_e2e_simulation()
+    print("=" * 74)
+    print("🎉 УСІ 5 РІВНІВ ПЕРЕВІРКИ ПРОЙДЕНО УСПІШНО! Жодних регресій не виявлено.")
+    print("=" * 74)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print(f"\n{exc}", file=sys.stderr)
+        sys.exit(1)

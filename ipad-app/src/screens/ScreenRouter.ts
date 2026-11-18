@@ -6,6 +6,7 @@
 
 import { SoundManager } from '../audio/SoundManager';
 import { ProgressManager } from '../data/ProgressManager';
+import { QaBridge } from '../qa/QaBridge';
 import { ConfettiOverlay } from '../views/ConfettiOverlay';
 import { BubblePartyOverlay } from '../views/BubblePartyOverlay';
 
@@ -77,6 +78,7 @@ export class ScreenRouter {
 
     this.root.innerHTML = '';
     this.currentScreenId = id;
+    QaBridge.getInstance().recordBreadcrumb('navigate', id);
     const nextScreen = factory(this.context);
     this.currentScreen = nextScreen;
     nextScreen.mount(this.root);

@@ -129,7 +129,27 @@ def skip_type_expression(s: str, start: int, allow_arrow_fn: bool = True) -> int
 
 
 def strip_typescript_types(ts_code: str) -> str:
-    # 1. Ховаємо рядкові літерали та коментарі у плейсхолдери за 1 прохід
+    # Якщо доступний Node 22.6+ / 26+ (вбудований C++ Amaro/SWC парсер `node:module.stripTypeScriptTypes`),
+    # використовуємо його для 100% точної AST-транспіляції зі збереженням номерів рядків!
+    for node_cand in ("/opt/homebrew/bin/node", "/usr/local/bin/node"):
+        if Path(node_cand).exists():
+            res = subprocess.run(
+                [
+                    node_cand,
+                    "--no-warnings",
+                    "-e",
+                    "const fs=require('node:fs'),{stripTypeScriptTypes}=require('node:module');"
+                    "process.stdout.write(stripTypeScriptTypes(fs.readFileSync(0,'utf8')));",
+                ],
+                input=ts_code,
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode == 0:
+                return res.stdout
+            raise RuntimeError(f"❌ Node stripTypeScriptTypes виявив синтаксичну помилку TS:\n{res.stderr}")
+
+    # Резервний однопрохідний сканер (якщо Node відсутній)
     stash: List[str] = []
 
     def save_token(match: re.Match[str]) -> str:
@@ -447,6 +467,24 @@ def bundle_typescript_entry(entry_file: Path) -> str:
     return "".join(chunks)
 
 
+def verify_with_tsc_if_installed() -> bool:
+    tsc_bin = IPAD_DIR / "node_modules" / ".bin" / "tsc"
+    if not tsc_bin.exists():
+        return False
+    env = dict(**__import__("os").environ)
+    env["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '')}"
+    res = subprocess.run(
+        [str(tsc_bin), "--noEmit", "-p", str(IPAD_DIR / "tsconfig.json")],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(f"❌ TypeScript (tsc --noEmit) виявив помилку типів:\n{res.stdout}\n{res.stderr}")
+    print("✅ TypeScript (tsc --noEmit): 100% сувора перевірка типів пройдена!")
+    return True
+
+
 def verify_with_webkit_jsc(bundle_path: Path) -> None:
     if not JSC_BIN.exists():
         return
@@ -458,6 +496,7 @@ def verify_with_webkit_jsc(bundle_path: Path) -> None:
 
 
 def build_dist() -> Tuple[int, str]:
+    verify_with_tsc_if_installed()
     subprocess.run(
         ["python3", str(REPO_ROOT / "tools" / "export_assets_for_ios.py")],
         check=True,

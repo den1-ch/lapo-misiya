@@ -7,6 +7,7 @@
 import { SoundManager } from './audio/SoundManager';
 import { ProgressManager } from './data/ProgressManager';
 import { registerTactileMicroClick } from './engine/JuicySpring';
+import { QaBridge } from './qa/QaBridge';
 import { BalloonPopScreen } from './screens/BalloonPopScreen';
 import { ParentDashboardModal } from './screens/ParentDashboardModal';
 import { AppContext, ScreenId, ScreenIdValue, ScreenRouter } from './screens/ScreenRouter';
@@ -74,9 +75,9 @@ function bootstrapApp(): void {
   registerOfflineServiceWorker();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v3.9';
+  win.__APP_VERSION__ = 'v3.10';
   console.log(
-    '%c🐾 Лапо-Місія v3.9 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v3.10 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 
@@ -96,6 +97,7 @@ function bootstrapApp(): void {
   bubbleParty.mount(document.body);
 
   const router = new ScreenRouter(root);
+  QaBridge.getInstance().init(() => router.getCurrentScreenId() || 'valley');
   const parentModal = new ParentDashboardModal(soundManager, progressManager, () => {
     router.refreshCurrent();
   });
