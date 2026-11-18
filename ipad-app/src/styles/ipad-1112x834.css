@@ -59,6 +59,13 @@ textarea {
   font-family: var(--font-rounded);
 }
 
+svg,
+svg *,
+.valley-map-viewport,
+.valley-ambient-canvas {
+  touch-action: none;
+}
+
 img {
   pointer-events: none;
   -webkit-user-drag: none;

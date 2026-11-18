@@ -382,10 +382,11 @@ stage.id = "ipad-stage";
 const bodyEl = makeEl("body");
 bodyEl.appendChild(stage);
 
+const docListeners = {};
 globalThis.document = {
   readyState: "complete",
   body: bodyEl,
-  addEventListener() {},
+  addEventListener(ev, fn) { (docListeners[ev] = docListeners[ev] || []).push(fn); },
   createElement: (tag) => makeEl(tag),
   createElementNS: (_ns, tag) => makeEl(tag),
   getElementById: (id) => (id === "ipad-stage" ? stage : bodyEl.querySelector("#" + id)),
@@ -509,6 +510,12 @@ if (!(consLeft + 92 < vowelLeft && vowelLeft - (consLeft + 92) <= 12)) {
 if (!(truckTop >= tileTop + 92 || truckTop + 140 <= tileTop)) {
   throw new Error("Regression: Parked pickup truck must NOT cover [М][А] tiles on island!");
 }
+// Regression bug-231805: 🔄 Ще раз must restart the same Bridge exercise, not just replay audio!
+const bridgeIdxBefore = bridge.currentIndex;
+bridge.winCardEl.querySelector("#btn-win-replay").click();
+if (bridge.roundCompleted !== false || bridge.currentIndex !== bridgeIdxBefore) {
+  throw new Error("Regression: Bridge #btn-win-replay must reset exercise on same task!");
+}
 bridge.destroy();
 
 // 3. Balloon Pop (verify NO premature hint on 0 mistakes -> 2 wrong taps -> smart hint -> correct pop!)
@@ -541,6 +548,11 @@ const rightWagon = train.wagons.find((w) => w.option.isCorrect);
 train.completeCoupling(rightWagon);
 await flushFrames(8);
 if (pm.getUnlockedWordsCount() < 1) throw new Error("Train coupling did not unlock word sticker");
+const trainIdxBefore = train.currentIndex;
+train.actionRowEl.querySelector("#btn-train-replay").click();
+if (train.roundSolved !== false || train.currentIndex !== trainIdxBefore) {
+  throw new Error("Regression: Train #btn-train-replay must reset exercise on same task!");
+}
 train.destroy();
 
 // 5. Word Builder across all 4 rounds (verify NO premature hint + clean 480ms pause before 1st letter!)
@@ -566,10 +578,29 @@ for (let r = 1; r <= 4; r++) {
   if (!capturedWordSeq || capturedWordSeq[0].clipId !== null || capturedWordSeq[0].pauseAfterMs < 400) {
     throw new Error("Regression: WordBuilder must insert clean silence pause before 1st letter synthesis!");
   }
-  await flushFrames(8);
+  // Regression bug-232453: SyllableArcsCanvas must have explicit px width, never '%'
+  if (!wb.arcsCanvas || !wb.arcsCanvas.canvas.style.width.endsWith("px")) {
+    throw new Error("Regression: SyllableArcsCanvas must set explicit px width to avoid right-shifted arc!");
+  }
+  // Regression bug-231948: 🔄 Ще раз must restart the same Word exercise!
+  const wbIdxBefore = wb.taskIndex;
+  wb.actionRowEl.querySelector("#btn-word-replay").click();
+  if (wb.roundCompleted !== false || wb.taskIndex !== wbIdxBefore) {
+    throw new Error("Regression: WordBuilder #btn-word-replay must reset exercise on same word!");
+  }
+  await flushFrames(4);
   wb.destroy();
 }
 sm.playSequence = origPlaySeq;
+
+// Regression bug-232245: Safari double-tap zoom guard on dblclick
+let dblPrevented = false;
+for (const fn of (docListeners["dblclick"] || [])) {
+  fn({ preventDefault() { dblPrevented = true; } });
+}
+if (!dblPrevented) {
+  throw new Error("Regression: document dblclick must call preventDefault() to block Safari double-tap zoom!");
+}
 
 // 6. Sticker Book + Parent Dashboard + Bubble Party + Movable QaBridge Visual Bug Report!
 router.navigate(ScreenId.STICKERS);

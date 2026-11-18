@@ -20,6 +20,31 @@ import { BubblePartyOverlay } from './views/BubblePartyOverlay';
 import { ConfettiOverlay } from './views/ConfettiOverlay';
 
 function installChildProofSafariGuards(): void {
+  // 1. Блокуємо подвійний тап для Smart Zoom у Safari iPadOS 17+ (включно з SVG-картою Долини Пригод!)
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false, capture: true });
+
+  let lastTouchEndMs = 0;
+  document.addEventListener(
+    'touchend',
+    (e) => {
+      const now = Date.now();
+      const target = e.target as HTMLElement | null;
+      const isTextInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
+      if (!isTextInput && now - lastTouchEndMs <= 340 && e.changedTouches && e.changedTouches.length === 1) {
+        // Якщо другий швидкий тап по фону/SVG/карті — блокуємо нативний Safari Double-Tap Zoom
+        const interactiveBtn = target && typeof target.closest === 'function'
+          ? target.closest('button, a, .bukvar-tile, .word-slot')
+          : null;
+        if (!interactiveBtn) {
+          e.preventDefault();
+        }
+      }
+      lastTouchEndMs = now;
+    },
+    { passive: false }
+  );
+
+  // 2. Блокуємо жести масштабування двома пальцями та контекстне меню
   document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
   document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
   document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
@@ -75,9 +100,9 @@ function bootstrapApp(): void {
   registerOfflineServiceWorker();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v3.13';
+  win.__APP_VERSION__ = 'v3.14';
   console.log(
-    '%c🐾 Лапо-Місія v3.13 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v3.14 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 

@@ -21,10 +21,24 @@ export class SyllableArcsCanvas {
 
   constructor() {
     this.canvas = document.createElement('canvas');
-    this.canvas.style.width = '100%';
+    this.canvas.style.width = '322px';
     this.canvas.style.height = '38px';
     this.canvas.style.display = 'block';
     this.canvas.style.pointerEvents = 'none';
+  }
+
+  private syncExactSlotsWidth(): number {
+    const n = this.slotElements.length;
+    if (n === 0) return 322;
+    const firstRect = this.slotElements[0].getBoundingClientRect();
+    const lastRect = this.slotElements[n - 1].getBoundingClientRect();
+    const measured = Math.round(lastRect.right - firstRect.left);
+    const slotW = n >= 5 ? 92 : 98;
+    const expected = n * slotW + (n - 1) * 14;
+    // Використовуємо точну ширину рядка слотів (щоб Retina canvas.width=w*2 ніколи не розширював shrink-to-fit wordBoard!)
+    const exactW = measured >= expected * 0.7 && measured <= expected * 1.4 ? measured : expected;
+    this.canvas.style.width = `${exactW}px`;
+    return exactW;
   }
 
   configureWord(word: string, slotEls: HTMLElement[]): void {
@@ -33,6 +47,7 @@ export class SyllableArcsCanvas {
     this.filledFlags = slotEls.map(() => false);
     this.activeCharIndex = -1;
     this.celebrateAllGold = false;
+    this.syncExactSlotsWidth();
     this.render();
   }
 
@@ -44,18 +59,26 @@ export class SyllableArcsCanvas {
   }
 
   render(): void {
+    if (this.slotElements.length === 0 || this.spans.length === 0) return;
+    const exactW = this.syncExactSlotsWidth();
     const { ctx, width: w, height: h } = syncRetinaCanvas(this.canvas);
-    if (!ctx || w <= 2 || h <= 2 || this.slotElements.length === 0 || this.spans.length === 0) return;
+    if (!ctx || w <= 2 || h <= 2) return;
 
     ctx.clearRect(0, 0, w, h);
 
-    const canvasRect = this.canvas.getBoundingClientRect();
-    const slotBounds = this.slotElements.map((el) => {
+    const firstSlotLeft = this.slotElements[0].getBoundingClientRect().left;
+    const n = this.slotElements.length;
+    const slotW = n >= 5 ? 92 : 98;
+    const slotBounds = this.slotElements.map((el, idx) => {
       const r = el.getBoundingClientRect();
+      const measuredLeft = r.left - firstSlotLeft;
+      const useMeasured = r.width > 10 && measuredLeft >= -2 && measuredLeft + r.width <= exactW + 8;
+      const left = useMeasured ? measuredLeft : idx * (slotW + 14);
+      const width = useMeasured ? r.width : slotW;
       return {
-        left: r.left - canvasRect.left,
-        right: r.right - canvasRect.left,
-        center: r.left - canvasRect.left + r.width * 0.5,
+        left,
+        right: left + width,
+        center: left + width * 0.5,
       };
     });
 

@@ -180,7 +180,7 @@ export class SyllableBridgeScreen implements AppScreen {
         </div>
       </div>
       <div style="display:flex;gap:14px;margin-top:8px;">
-        <button id="btn-win-replay" class="btn-secondary-replay">🔊 Ще раз</button>
+        <button id="btn-win-replay" class="btn-secondary-replay">🔄 Ще раз</button>
         <button id="btn-win-next" class="btn-primary-next">Далі! 🚀</button>
       </div>
     `;
@@ -256,7 +256,10 @@ export class SyllableBridgeScreen implements AppScreen {
       JuicySpring.bounceJoyfully(vBottom);
     });
 
-    replayBtn.addEventListener('click', () => this.playWinAudioSequence(false));
+    replayBtn.addEventListener('click', () => {
+      // Повторюємо цю ж саму вправу спочатку, щоб дитина могла провезти літеру ще раз!
+      this.startRound();
+    });
     nextBtn.addEventListener('click', () => {
       this.currentIndex = (this.currentIndex + 1) % this.tasks.length;
       this.startRound();

@@ -228,7 +228,7 @@ export class SyllableTrainScreen implements AppScreen {
     actionRow.style.display = 'none';
     actionRow.style.gap = '18px';
     actionRow.innerHTML = `
-      <button id="btn-train-replay" class="btn-secondary-replay">🔊 Ще раз</button>
+      <button id="btn-train-replay" class="btn-secondary-replay">🔄 Ще раз</button>
       <button id="btn-train-next" class="btn-primary-next">Далі! 🚀</button>
     `;
     bottomArea.appendChild(actionRow);
@@ -274,7 +274,10 @@ export class SyllableTrainScreen implements AppScreen {
       this.emitChimneySteam();
     });
 
-    replayBtn.addEventListener('click', () => this.playWinSequence(false));
+    replayBtn.addEventListener('click', () => {
+      // Повторюємо цю ж саму вправу зі зчепленням вагончика спочатку!
+      this.startRound();
+    });
     nextBtn.addEventListener('click', () => {
       this.currentIndex = (this.currentIndex + 1) % this.tasks.length;
       this.startRound();

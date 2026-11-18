@@ -176,7 +176,7 @@ export class WordBuilderScreen implements AppScreen {
     actionRow.style.display = 'none';
     actionRow.style.gap = '18px';
     actionRow.innerHTML = `
-      <button id="btn-word-replay" class="btn-secondary-replay">🔊 Ще раз</button>
+      <button id="btn-word-replay" class="btn-secondary-replay">🔄 Ще раз</button>
       <button id="btn-word-next" class="btn-primary-next">Далі! 🚀</button>
     `;
     bottomArea.appendChild(actionRow);
@@ -215,7 +215,10 @@ export class WordBuilderScreen implements AppScreen {
       this.ctx.soundManager.playVoice(this.currentTask().wordAudioId);
       JuicySpring.bounceJoyfully(charCard);
     });
-    replayBtn.addEventListener('click', () => this.playWordSynthesis(false));
+    replayBtn.addEventListener('click', () => {
+      // Повторюємо складання цього ж самого слова спочатку!
+      this.startWordRound();
+    });
     nextBtn.addEventListener('click', () => {
       this.taskIndex = (this.taskIndex + 1) % this.roundTasks.length;
       this.startWordRound();
