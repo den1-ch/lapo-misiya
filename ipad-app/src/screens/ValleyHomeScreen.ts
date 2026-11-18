@@ -338,7 +338,7 @@ export class ValleyHomeScreen implements AppScreen {
         <div>
           <div style="display:flex;align-items:center;gap:8px;">
             <h1 id="valley-title" class="valley-header-title">Лапо-Місія</h1>
-            <span id="app-version-badge" class="hud-pill" style="font-size:13px;font-weight:900;padding:4px 12px;background:#DCFCE7;color:#166534;border:2px solid #22C55E;box-shadow:0 2px 6px rgba(22,101,52,0.2);">v3.10 • Родина</span>
+            <span id="app-version-badge" class="hud-pill" style="font-size:13px;font-weight:900;padding:4px 12px;background:#DCFCE7;color:#166534;border:2px solid #22C55E;box-shadow:0 2px 6px rgba(22,101,52,0.2);">v3.11 • Родина</span>
           </div>
           <div id="valley-sub" style="font-size:17px;font-weight:700;color:#0369A1;">Пригоди з Цуценям Тосею</div>
         </div>

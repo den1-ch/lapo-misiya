@@ -253,7 +253,7 @@ export class QaBridge {
     // 2. Малюємо основні видимі DOM-блоки, кнопки, 3D-плитки Букваря та SVG-іконки поверх фону
     const domTargets = Array.from(
       document.querySelectorAll(
-        '.station-card, .btn-circle, .hud-pill, .mode-pill, .bukvar-tile, .word-slot, .character-showcase-card, .character-badge-pill, .btn-primary-next, .btn-secondary-replay, .modal-card, #ipad-stage img'
+        '.station-card, .btn-circle, .hud-pill, .mode-pill, .bukvar-tile, .word-slot, .character-showcase-card, .character-badge-pill, .btn-primary-next, .btn-secondary-replay, .modal-card, #win-syllable-big, #win-formula, #win-word-title, #ipad-stage img'
       )
     ) as HTMLElement[];
 
@@ -287,6 +287,12 @@ export class QaBridge {
       }
       if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
         ctx.fillStyle = bg;
+        ctx.fill();
+      } else if (el.classList.contains('btn-primary-next')) {
+        ctx.fillStyle = '#10B981';
+        ctx.fill();
+      } else if (el.classList.contains('mode-pill') && el.classList.contains('active')) {
+        ctx.fillStyle = '#0284C7';
         ctx.fill();
       } else if (el.classList.contains('bukvar-tile')) {
         ctx.fillStyle = el.classList.contains('vowel') ? '#FB7185' : '#3B82F6';

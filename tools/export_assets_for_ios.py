@@ -572,7 +572,7 @@ def export_all_audio(raw_dir: Path, out_dir: Path) -> Dict[str, dict]:
                 )
 
         manifest[stem] = {
-            "file": f"assets/audio/{target_name}",
+            "file": f"assets/audio/{target_name}?v={target_path.stat().st_size}",
             "durationMs": duration_ms,
             "isLoop": is_loop,
             "category": classify_audio_clip(stem),

@@ -122,7 +122,21 @@ def gate_2_shared_assets_audit() -> None:
 
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True, env=build_env())
     verify_version_sync()
-    print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV) та ілюстрації ({len(available_svgs)} SVG) узгоджені між Android та iPad!")
+    verify_audio_regressions()
+    print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV) та ілюстрації ({84 if len(available_svgs) == 84 else len(available_svgs)} SVG) узгоджені між Android та iPad!")
+
+
+def verify_audio_regressions() -> None:
+    import wave
+
+    # Регресія bug-20261117-224014: prompt_bonus.wav має містити лише лагідне «Лопай кольорові бульбашки!» (<2.5с) без гучного «Ура, свято!»
+    pb = SHARED_RAW_DIR / "prompt_bonus.wav"
+    with wave.open(str(pb), "rb") as wf:
+        dur_ms = wf.getnframes() * 1000 // wf.getframerate()
+    if dur_ms > 2600 or dur_ms < 1400:
+        raise RuntimeError(
+            f"❌ Регресія звуку prompt_bonus.wav: тривалість {dur_ms}мс поза межами [1400..2600]мс (перевірте відсутність 'Ура, свято!')!"
+        )
 
 
 def verify_version_sync() -> None:
