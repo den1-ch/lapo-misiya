@@ -165,7 +165,7 @@ export class BridgeRiverCanvas {
   getBridgePoint(progress: number, branch: number = 0, w: number = this.widthPt, h: number = this.heightPt): { x: number; y: number } {
     const t = Math.max(0, Math.min(1, progress));
     const startX = w * 0.14;
-    const endX = w * 0.79;
+    const endX = w * 0.75;
     const x = startX + (endX - startX) * t;
 
     if (!this.twoIslandsMode) {
@@ -174,7 +174,7 @@ export class BridgeRiverCanvas {
     }
 
     const startY = h * 0.56;
-    const endY = branch === 0 ? h * 0.35 : h * 0.75;
+    const endY = branch === 0 ? h * 0.33 : h * 0.75;
     // Плавна S-крива від спільного лівого берега до обраного острова
     const ease = t * t * (3 - 2 * t);
     const arch = Math.sin(t * Math.PI) * -8;
@@ -186,11 +186,11 @@ export class BridgeRiverCanvas {
 
   getVowelIslandAnchor(branch: number = 0, w: number = this.widthPt, h: number = this.heightPt): { x: number; y: number } {
     if (!this.twoIslandsMode) {
-      return { x: w * 0.865, y: h * 0.52 };
+      return { x: w * 0.915, y: h * 0.45 };
     }
     return {
-      x: w * 0.865,
-      y: branch === 0 ? h * 0.32 : h * 0.73,
+      x: w * 0.915,
+      y: branch === 0 ? h * 0.28 : h * 0.74,
     };
   }
 

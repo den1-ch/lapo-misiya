@@ -162,7 +162,7 @@ export class ParentDashboardModal {
         <div>
           <h2 style="margin:0;font-size:30px;">👨‍👩‍👧 Батьківський куточок</h2>
           <div id="sw-status-line" style="font-size:15px;font-weight:700;color:${swActive ? '#15803D' : '#0284C7'};margin-top:2px;">
-            Лапо-Місія v3.12 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний — Mac можна вимикати!' : isHttps ? '🌐 Підключено по HTTPS (перевірка офлайн-кешу…)' : '🌐 Режим Wi-Fi HTTP'})
+            Лапо-Місія v3.13 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний — Mac можна вимикати!' : isHttps ? '🌐 Підключено по HTTPS (перевірка офлайн-кешу…)' : '🌐 Режим Wi-Fi HTTP'})
           </div>
         </div>
         <button id="btn-dash-close" class="btn-circle" style="width:52px;height:52px;font-size:24px;" aria-label="Закрити">✕</button>

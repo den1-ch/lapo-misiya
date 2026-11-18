@@ -489,9 +489,26 @@ bridge.activeBranch = bridge.targetBranch === 0 ? 1 : 0;
 bridge.handleBridgeArrival(); // Wrong island branch -> hint + glide back!
 await flushFrames(6);
 bridge.activeBranch = bridge.targetBranch;
-bridge.handleBridgeArrival(); // Correct island branch -> win showcase + star!
+bridge.handleBridgeArrival(); // Correct island branch -> unload consonant next to vowel + win showcase!
 await flushFrames(6);
 if (pm.getStars() < 1) throw new Error("Bridge win did not award star");
+if (!bridge.cargoTileEl || bridge.cargoTileEl.style.display !== "none") {
+  throw new Error("Regression: Consonant must be unloaded from pickup truck bed upon arrival!");
+}
+if (!bridge.unloadedConsonantEl || bridge.unloadedConsonantEl.style.display !== "inline-flex") {
+  throw new Error("Regression: Unloaded consonant must appear on island next to vowel!");
+}
+const targetVowelEl = bridge.targetBranch === 0 ? bridge.vowelTileTopEl : bridge.vowelTileBottomEl;
+const consLeft = parseFloat(bridge.unloadedConsonantEl.style.left);
+const vowelLeft = parseFloat(targetVowelEl.style.left);
+const tileTop = parseFloat(targetVowelEl.style.top);
+const truckTop = parseFloat(bridge.pickupEl.style.top);
+if (!(consLeft + 92 < vowelLeft && vowelLeft - (consLeft + 92) <= 12)) {
+  throw new Error("Regression: Unloaded consonant must sit side-by-side right to the left of vowel!");
+}
+if (!(truckTop >= tileTop + 92 || truckTop + 140 <= tileTop)) {
+  throw new Error("Regression: Parked pickup truck must NOT cover [М][А] tiles on island!");
+}
 bridge.destroy();
 
 // 3. Balloon Pop (verify NO premature hint on 0 mistakes -> 2 wrong taps -> smart hint -> correct pop!)

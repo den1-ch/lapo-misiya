@@ -30,6 +30,7 @@ export class SyllableBridgeScreen implements AppScreen {
   private speechBubbleEl: HTMLDivElement | null = null;
   private wheelLeftEl: HTMLImageElement | null = null;
   private wheelRightEl: HTMLImageElement | null = null;
+  private unloadedConsonantEl: HTMLButtonElement | null = null;
   private vowelTileTopEl: HTMLButtonElement | null = null;
   private vowelTileBottomEl: HTMLButtonElement | null = null;
   private winCardEl: HTMLDivElement | null = null;
@@ -94,24 +95,36 @@ export class SyllableBridgeScreen implements AppScreen {
     playLayer.style.pointerEvents = 'auto';
     root.appendChild(playLayer);
 
-    // Плитки голосних на островах (розмір 96×96px, шрифт 48px - 1:1 однаковий з кубиком приголосної на пікапі!)
+    // Плитки голосних на островах + розвантажена приголосна поруч із голосною («[М] [А]»)
+    const unloadedCons = document.createElement('button');
+    unloadedCons.id = 'island-unloaded-consonant';
+    unloadedCons.className = 'bukvar-tile consonant';
+    unloadedCons.style.position = 'absolute';
+    unloadedCons.style.width = '92px';
+    unloadedCons.style.height = '92px';
+    unloadedCons.style.fontSize = '46px';
+    unloadedCons.style.zIndex = '24';
+    unloadedCons.style.display = 'none';
+    playLayer.appendChild(unloadedCons);
+    this.unloadedConsonantEl = unloadedCons;
+
     const vTop = document.createElement('button');
     vTop.className = 'bukvar-tile vowel';
     vTop.style.position = 'absolute';
-    vTop.style.width = '96px';
-    vTop.style.height = '96px';
-    vTop.style.fontSize = '48px';
-    vTop.style.zIndex = '18';
+    vTop.style.width = '92px';
+    vTop.style.height = '92px';
+    vTop.style.fontSize = '46px';
+    vTop.style.zIndex = '24';
     playLayer.appendChild(vTop);
     this.vowelTileTopEl = vTop;
 
     const vBottom = document.createElement('button');
     vBottom.className = 'bukvar-tile vowel';
     vBottom.style.position = 'absolute';
-    vBottom.style.width = '96px';
-    vBottom.style.height = '96px';
-    vBottom.style.fontSize = '48px';
-    vBottom.style.zIndex = '18';
+    vBottom.style.width = '92px';
+    vBottom.style.height = '92px';
+    vBottom.style.fontSize = '46px';
+    vBottom.style.zIndex = '24';
     vBottom.style.display = 'none';
     playLayer.appendChild(vBottom);
     this.vowelTileBottomEl = vBottom;
@@ -145,11 +158,11 @@ export class SyllableBridgeScreen implements AppScreen {
     this.wheelLeftEl = pickup.querySelector('#wheel-rear') as HTMLImageElement;
     this.wheelRightEl = pickup.querySelector('#wheel-front') as HTMLImageElement;
 
-    // Святкова картка перемоги після злиття складу
+    // Святкова картка перемоги після злиття складу (зміщена трохи ліворуч над річкою, щоб не затуляти острів з [М][А])
     const winCard = document.createElement('div');
     winCard.className = 'character-showcase-card';
     winCard.style.position = 'absolute';
-    winCard.style.left = '50%';
+    winCard.style.left = '43%';
     winCard.style.top = '53%';
     winCard.style.transform = 'translate(-50%, -50%) scale(0.9)';
     winCard.style.zIndex = '40';
@@ -197,8 +210,15 @@ export class SyllableBridgeScreen implements AppScreen {
     const nextBtn = winCard.querySelector('#btn-win-next') as HTMLButtonElement;
 
     JuicySpring.attachToAll([homeBtn, pill1, pill2, listenBtn, replayBtn, nextBtn, mascotBtn], true);
+    JuicySpring.attach(unloadedCons, false);
     JuicySpring.attach(vTop, false);
     JuicySpring.attach(vBottom, false);
+
+    unloadedCons.addEventListener('click', () => {
+      const ph = LevelRepository.getPhonemeAudioId(this.currentTask().consonant);
+      if (ph) this.ctx.soundManager.playVoice(ph);
+      JuicySpring.bounceJoyfully(unloadedCons);
+    });
 
     homeBtn.addEventListener('click', () => this.ctx.navigate(ScreenId.VALLEY));
     pill1.addEventListener('click', () => {
@@ -287,6 +307,11 @@ export class SyllableBridgeScreen implements AppScreen {
     }
     if (this.cargoTileEl) {
       this.cargoTileEl.textContent = task.consonant;
+      this.cargoTileEl.style.display = 'inline-flex';
+    }
+    if (this.unloadedConsonantEl) {
+      this.unloadedConsonantEl.textContent = task.consonant;
+      this.unloadedConsonantEl.style.display = 'none';
     }
     if (this.speechBubbleEl) {
       const lower = task.consonant.toLocaleLowerCase('uk-UA');
@@ -468,9 +493,20 @@ export class SyllableBridgeScreen implements AppScreen {
       return;
     }
 
-    // УСПІШНЕ ЗЛИТТЯ СКЛАДУ!
+    // УСПІШНЕ ЗЛИТТЯ СКЛАДУ: вивантажуємо приголосну з кузова пікапа прямо поруч із голосною на острові ([М] [А])!
     this.roundCompleted = true;
     this.glideTarget = 1.0;
+    if (this.cargoTileEl) {
+      this.cargoTileEl.style.display = 'none';
+    }
+    if (this.unloadedConsonantEl) {
+      this.unloadedConsonantEl.style.display = 'inline-flex';
+    }
+    this.layoutSceneElements();
+    if (this.unloadedConsonantEl) {
+      JuicySpring.bounceJoyfully(this.unloadedConsonantEl);
+    }
+
     this.ctx.soundManager.playEffect('snd_snap');
     this.mascot?.celebrate(3200);
 
@@ -563,9 +599,39 @@ export class SyllableBridgeScreen implements AppScreen {
     const { width: w, height: h } = this.riverCanvas.getDimensions();
     if (w <= 10 || h <= 10) return;
 
+    // 1. Обчислюємо координати голосних та розвантаженої приголосної ([М] [А]) на острові
+    let targetAnchor = this.riverCanvas.getVowelIslandAnchor(0, w, h);
+    if (!this.twoIslandsMode) {
+      this.vowelTileTopEl.style.left = `${(targetAnchor.x - 46).toFixed(1)}px`;
+      this.vowelTileTopEl.style.top = `${(targetAnchor.y - 46).toFixed(1)}px`;
+    } else {
+      const topAnchor = this.riverCanvas.getVowelIslandAnchor(0, w, h);
+      const botAnchor = this.riverCanvas.getVowelIslandAnchor(1, w, h);
+      this.vowelTileTopEl.style.left = `${(topAnchor.x - 46).toFixed(1)}px`;
+      this.vowelTileTopEl.style.top = `${(topAnchor.y - 46).toFixed(1)}px`;
+      this.vowelTileBottomEl.style.left = `${(botAnchor.x - 46).toFixed(1)}px`;
+      this.vowelTileBottomEl.style.top = `${(botAnchor.y - 46).toFixed(1)}px`;
+      targetAnchor = this.targetBranch === 0 ? topAnchor : botAnchor;
+    }
+
+    if (this.unloadedConsonantEl) {
+      this.unloadedConsonantEl.style.left = `${(targetAnchor.x - 46 - 98).toFixed(1)}px`;
+      this.unloadedConsonantEl.style.top = `${(targetAnchor.y - 46).toFixed(1)}px`;
+    }
+
+    // 2. Позиціонуємо пікап: під час їзди — на містку; після розвантаження — паркуємо нижче/вище плиток [М][А], щоб НЕ закривати літери!
     const pt = this.riverCanvas.getBridgePoint(this.progress, this.activeBranch, w, h);
-    const truckX = pt.x - 93;
-    const truckY = pt.y - 104;
+    let truckX = pt.x - 105;
+    let truckY = pt.y - 104;
+
+    if (this.roundCompleted) {
+      truckX = targetAnchor.x - 160;
+      if (this.twoIslandsMode && this.targetBranch === 1) {
+        truckY = targetAnchor.y - 188;
+      } else {
+        truckY = targetAnchor.y + 52;
+      }
+    }
 
     const dx = pt.x - this.lastTruckX;
     if (this.lastTruckX !== 0 && Math.abs(dx) > 0.05) {
@@ -587,30 +653,10 @@ export class SyllableBridgeScreen implements AppScreen {
       this.wheelRightEl.style.transform = rot;
     }
 
-    // Позиціонуємо голосні на островах (центруємо плитку 96×96px: зсув -48px)
-    if (!this.twoIslandsMode) {
-      const vAnchor = this.riverCanvas.getVowelIslandAnchor(0, w, h);
-      this.vowelTileTopEl.style.left = `${(vAnchor.x - 48).toFixed(1)}px`;
-      this.vowelTileTopEl.style.top = `${(vAnchor.y - 48).toFixed(1)}px`;
-
-      this.riverCanvas.setFusionAnchors(
-        { x: truckX + 58, y: truckY + 48 },
-        { x: vAnchor.x, y: vAnchor.y }
-      );
-    } else {
-      const topAnchor = this.riverCanvas.getVowelIslandAnchor(0, w, h);
-      const botAnchor = this.riverCanvas.getVowelIslandAnchor(1, w, h);
-      this.vowelTileTopEl.style.left = `${(topAnchor.x - 48).toFixed(1)}px`;
-      this.vowelTileTopEl.style.top = `${(topAnchor.y - 48).toFixed(1)}px`;
-      this.vowelTileBottomEl.style.left = `${(botAnchor.x - 48).toFixed(1)}px`;
-      this.vowelTileBottomEl.style.top = `${(botAnchor.y - 48).toFixed(1)}px`;
-
-      const targetAnchor = this.targetBranch === 0 ? topAnchor : botAnchor;
-      this.riverCanvas.setFusionAnchors(
-        { x: truckX + 58, y: truckY + 48 },
-        { x: targetAnchor.x, y: targetAnchor.y }
-      );
-    }
+    this.riverCanvas.setFusionAnchors(
+      { x: truckX + 58, y: truckY + 48 },
+      { x: targetAnchor.x, y: targetAnchor.y }
+    );
   }
 
   destroy(): void {
