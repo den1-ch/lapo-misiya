@@ -548,11 +548,17 @@ def export_all_audio(raw_dir: Path, out_dir: Path) -> Dict[str, dict]:
         if keep_lossless_wav:
             target_name = f"{stem}.wav"
             target_path = out_dir / target_name
+            stale_alt = out_dir / f"{stem}.m4a"
+            if stale_alt.exists():
+                stale_alt.unlink()
             if not target_path.exists() or target_path.stat().st_mtime < wav_path.stat().st_mtime:
                 shutil.copy2(wav_path, target_path)
         else:
             target_name = f"{stem}.m4a"
             target_path = out_dir / target_name
+            stale_alt = out_dir / f"{stem}.wav"
+            if stale_alt.exists():
+                stale_alt.unlink()
             if not target_path.exists() or target_path.stat().st_mtime < wav_path.stat().st_mtime:
                 subprocess.run(
                     [
@@ -659,8 +665,8 @@ def main() -> None:
 
     # 4. Експортуємо спільні звуки з shared-assets/res/raw/*.wav для iPad Web Audio
     audio_manifest = export_all_audio(SHARED_RAW_AUDIO_DIR, IPAD_AUDIO_OUT_DIR)
-    m4a_count = sum(1 for v in audio_manifest.values() if v["file"].endswith(".m4a"))
-    wav_count = sum(1 for v in audio_manifest.values() if v["file"].endswith(".wav"))
+    m4a_count = sum(1 for v in audio_manifest.values() if ".m4a" in v["file"])
+    wav_count = sum(1 for v in audio_manifest.values() if ".wav" in v["file"])
 
     print(
         f"✅ Спільні асети (shared-assets/) підготовлено для iPadOS 17:\n"

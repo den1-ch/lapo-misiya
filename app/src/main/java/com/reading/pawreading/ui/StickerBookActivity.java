@@ -9,6 +9,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.animation.CycleInterpolator;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -38,6 +39,7 @@ public class StickerBookActivity extends BaseChildActivity {
     private LinearLayout rowsContainer;
     private TextView tvStickerCount;
     private ConfettiView confettiView;
+    private String activeThemeId = "all";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,16 +74,36 @@ public class StickerBookActivity extends BaseChildActivity {
 
     private void populateStickersGrid() {
         rowsContainer.removeAllViews();
-        List<WordTask> allWords = LevelRepository.getAllWordTasks();
+        List<WordTask> totalList = LevelRepository.getAllWordTasks();
+        int totalUnlocked = progressManager.getUnlockedWordsCount();
+        tvStickerCount.setText(getString(R.string.sticker_progress_fmt, totalUnlocked, totalList.size()));
 
-        int unlockedCount = 0;
+        // Верхня стрічка тематичних вкладок колекцій із Золотими значками 🏆
+        HorizontalScrollView tabsScroll = new HorizontalScrollView(this);
+        tabsScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        scrollLp.bottomMargin = dpToPx(12);
+        tabsScroll.setLayoutParams(scrollLp);
+
+        LinearLayout tabsRow = new LinearLayout(this);
+        tabsRow.setOrientation(LinearLayout.HORIZONTAL);
+        tabsRow.addView(createThemeTabChip("all", "🌟 Усі (" + totalUnlocked + "/" + totalList.size() + ")"));
+        for (LevelRepository.ThemeInfo ti : LevelRepository.getThemes()) {
+            int themeTotal = LevelRepository.getWordsForTheme(ti.id).size();
+            int themeDone = progressManager.getUnlockedWordsCountForTheme(ti.id);
+            String prefix = progressManager.isThemeCompleted(ti.id) ? "🏆 " : "";
+            tabsRow.addView(createThemeTabChip(ti.id, prefix + ti.icon + " " + ti.title + " (" + themeDone + "/" + themeTotal + ")"));
+        }
+        tabsScroll.addView(tabsRow);
+        rowsContainer.addView(tabsScroll);
+
+        List<WordTask> allWords = LevelRepository.getWordsForTheme(activeThemeId);
         for (WordTask t : allWords) {
             soundManager.preload(t.getWordAudioResId());
-            if (progressManager.isWordUnlocked(t.getTargetWord())) {
-                unlockedCount++;
-            }
         }
-        tvStickerCount.setText(getString(R.string.sticker_progress_fmt, unlockedCount, allWords.size()));
 
         int columns = 3;
         LinearLayout currentRow = null;
@@ -191,6 +213,33 @@ public class StickerBookActivity extends BaseChildActivity {
         });
 
         return card;
+    }
+
+    private View createThemeTabChip(String themeId, String title) {
+        TextView chip = new TextView(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dpToPx(40)
+        );
+        lp.setMarginEnd(dpToPx(8));
+        chip.setLayoutParams(lp);
+        boolean active = themeId.equals(activeThemeId);
+        chip.setBackgroundResource(active ? R.drawable.bg_round_pill_active : R.drawable.bg_round_pill_inactive);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+        chip.setText(title);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        chip.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        chip.setTextColor(ContextCompat.getColor(this, active ? R.color.white : R.color.text_navy));
+        JuicyTouchHelper.attach(chip);
+        chip.setOnClickListener(v -> {
+            if (!themeId.equals(activeThemeId)) {
+                soundManager.playSound(R.raw.snd_pop);
+                activeThemeId = themeId;
+                populateStickersGrid();
+            }
+        });
+        return chip;
     }
 
     private int dpToPx(int dp) {

@@ -132,7 +132,8 @@ public class WordBuilderActivity extends BaseChildActivity {
                 findViewById(R.id.pillRound1),
                 findViewById(R.id.pillRound2),
                 findViewById(R.id.pillRound3),
-                findViewById(R.id.pillRound4)
+                findViewById(R.id.pillRound4),
+                findViewById(R.id.pillRound5)
         };
         for (int i = 0; i < roundPills.length; i++) {
             final int r = i + 1;
@@ -215,8 +216,9 @@ public class WordBuilderActivity extends BaseChildActivity {
     }
 
     private int findNextEnabledRound(int fromRound) {
-        for (int step = 1; step <= 4; step++) {
-            int candidate = ((fromRound - 1 + step) % 4) + 1;
+        int maxRound = LevelRepository.getRoundCount();
+        for (int step = 1; step <= maxRound; step++) {
+            int candidate = ((fromRound - 1 + step) % maxRound) + 1;
             if (progressManager.isRoundEnabled(candidate)) {
                 return candidate;
             }
@@ -365,9 +367,9 @@ public class WordBuilderActivity extends BaseChildActivity {
         slotViews.clear();
         slotFilled = new boolean[wordLength];
 
-        int slotWidthDp = wordLength <= 3 ? 68 : (wordLength == 4 ? 60 : 52);
-        int slotHeightDp = wordLength <= 3 ? 78 : (wordLength == 4 ? 70 : 62);
-        float textSp = wordLength <= 3 ? 34f : (wordLength == 4 ? 30f : 26f);
+        int slotWidthDp = wordLength <= 3 ? 68 : (wordLength == 4 ? 60 : (wordLength == 5 ? 52 : 44));
+        int slotHeightDp = wordLength <= 3 ? 78 : (wordLength == 4 ? 70 : (wordLength == 5 ? 62 : 56));
+        float textSp = wordLength <= 3 ? 34f : (wordLength == 4 ? 30f : (wordLength == 5 ? 26f : 22f));
 
         for (int i = 0; i < wordLength; i++) {
             TextView slot = new TextView(this);
@@ -405,9 +407,9 @@ public class WordBuilderActivity extends BaseChildActivity {
         List<String> letters = task.buildShuffledLettersPool();
         int count = letters.size();
 
-        int tileWidthDp = count <= 4 ? 66 : (count == 5 ? 56 : 48);
-        int tileHeightDp = count <= 4 ? 80 : (count == 5 ? 72 : 64);
-        float textSp = count <= 4 ? 34f : (count == 5 ? 28f : 24f);
+        int tileWidthDp = count <= 4 ? 66 : (count == 5 ? 56 : (count == 6 ? 48 : 42));
+        int tileHeightDp = count <= 4 ? 80 : (count == 5 ? 72 : (count == 6 ? 64 : 58));
+        float textSp = count <= 4 ? 34f : (count == 5 ? 28f : (count == 6 ? 24f : 21f));
 
         for (int i = 0; i < count; i++) {
             String letter = letters.get(i);
@@ -689,14 +691,18 @@ public class WordBuilderActivity extends BaseChildActivity {
             lottieWordGlow.setVisibility(View.VISIBLE);
             lottieWordGlow.playAnimation();
 
-            tvCharacterBadge.setText(word);
             tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
             tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
 
             progressManager.unlockWordSticker(word);
             progressManager.recordAttemptResult(word, totalWrongAttemptsInWord == 0);
+            int streak = progressManager.getCurrentStreak();
+            tvCharacterBadge.setText(progressManager.isStreakMilestone() ? (word + " • 🔥 " + streak + "!") : word);
 
             confettiView.burstTheme(pickThemeForWord(word));
+            if (progressManager.isStreakMilestone()) {
+                confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
+            }
             int updatedStars = progressManager.addStar();
             tvStars.setText(String.valueOf(updatedStars));
             milestoneReached[0] = progressManager.isBubblePartyMilestone(updatedStars);

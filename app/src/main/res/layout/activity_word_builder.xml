@@ -68,11 +68,23 @@
 
             <TextView
                 android:id="@+id/pillRound4"
-                android:layout_width="56dp"
+                android:layout_width="54dp"
                 android:layout_height="36dp"
+                android:layout_marginEnd="8dp"
                 android:background="@drawable/bg_round_pill_inactive"
                 android:gravity="center"
                 android:text="4 ✨"
+                android:textColor="@color/text_navy"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/pillRound5"
+                android:layout_width="54dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_round_pill_inactive"
+                android:gravity="center"
+                android:text="5 🚀"
                 android:textColor="@color/text_navy"
                 android:textSize="14sp"
                 android:textStyle="bold" />

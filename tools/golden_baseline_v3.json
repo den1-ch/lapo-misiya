@@ -1,0 +1,584 @@
+{
+  "vowels": [
+    "І",
+    "Ї",
+    "А",
+    "Е",
+    "И",
+    "О",
+    "У",
+    "Я"
+  ],
+  "phonemes": {
+    "І": "snd_i",
+    "Ї": "snd_yi",
+    "А": "snd_a",
+    "Б": "snd_b",
+    "В": "snd_v",
+    "Д": "snd_d",
+    "Е": "snd_e",
+    "Ж": "snd_zh",
+    "З": "snd_z",
+    "И": "snd_y",
+    "К": "snd_k",
+    "Л": "snd_l",
+    "М": "snd_m",
+    "Н": "snd_n",
+    "О": "snd_o",
+    "П": "snd_p",
+    "Р": "snd_r",
+    "С": "snd_s",
+    "Т": "snd_t",
+    "У": "snd_u",
+    "Ш": "snd_sh",
+    "Я": "snd_ya",
+    "Ґ": "snd_g_hard"
+  },
+  "bridges": [
+    {
+      "consonant": "М",
+      "vowel": "А",
+      "resultSyllable": "МА",
+      "loopAudio": "snd_m_loop",
+      "vowelAudio": "snd_a",
+      "resultAudio": "snd_ma",
+      "distractorVowel": "О",
+      "distractorAudio": "snd_o",
+      "exampleWord": "МАК",
+      "exampleImage": "img_poppy",
+      "exampleWordAudio": "word_mak"
+    },
+    {
+      "consonant": "Б",
+      "vowel": "А",
+      "resultSyllable": "БА",
+      "loopAudio": "snd_b_loop",
+      "vowelAudio": "snd_a",
+      "resultAudio": "snd_ba",
+      "distractorVowel": "У",
+      "distractorAudio": "snd_u",
+      "exampleWord": "БАБА",
+      "exampleImage": "img_grandma",
+      "exampleWordAudio": "word_baba"
+    },
+    {
+      "consonant": "К",
+      "vowel": "О",
+      "resultSyllable": "КО",
+      "loopAudio": "snd_k_loop",
+      "vowelAudio": "snd_o",
+      "resultAudio": "snd_ko",
+      "distractorVowel": "А",
+      "distractorAudio": "snd_ka",
+      "exampleWord": "КОЛО",
+      "exampleImage": "img_wheel",
+      "exampleWordAudio": "word_kolo"
+    },
+    {
+      "consonant": "Т",
+      "vowel": "А",
+      "resultSyllable": "ТА",
+      "loopAudio": "snd_t_loop",
+      "vowelAudio": "snd_a",
+      "resultAudio": "snd_ta",
+      "distractorVowel": "О",
+      "distractorAudio": "snd_to",
+      "exampleWord": "ТАТО",
+      "exampleImage": "img_dad",
+      "exampleWordAudio": "word_tato"
+    },
+    {
+      "consonant": "С",
+      "vowel": "О",
+      "resultSyllable": "СО",
+      "loopAudio": "snd_s_loop",
+      "vowelAudio": "snd_o",
+      "resultAudio": "snd_so",
+      "distractorVowel": "У",
+      "distractorAudio": "snd_su",
+      "exampleWord": "СОВА",
+      "exampleImage": "img_owl",
+      "exampleWordAudio": "word_sova"
+    },
+    {
+      "consonant": "Р",
+      "vowel": "И",
+      "resultSyllable": "РИ",
+      "loopAudio": "snd_r_loop",
+      "vowelAudio": "snd_y",
+      "resultAudio": "snd_ry",
+      "distractorVowel": "І",
+      "distractorAudio": "snd_ri",
+      "exampleWord": "РИБА",
+      "exampleImage": "img_fish",
+      "exampleWordAudio": "word_ryba"
+    },
+    {
+      "consonant": "Л",
+      "vowel": "І",
+      "resultSyllable": "ЛІ",
+      "loopAudio": "snd_l_loop",
+      "vowelAudio": "snd_i",
+      "resultAudio": "snd_li",
+      "distractorVowel": "О",
+      "distractorAudio": "snd_lo",
+      "exampleWord": "ЛІС",
+      "exampleImage": "img_forest",
+      "exampleWordAudio": "word_lis"
+    },
+    {
+      "consonant": "Д",
+      "vowel": "І",
+      "resultSyllable": "ДІ",
+      "loopAudio": "snd_d_loop",
+      "vowelAudio": "snd_i",
+      "resultAudio": "snd_di",
+      "distractorVowel": "А",
+      "distractorAudio": "snd_da",
+      "exampleWord": "ДІМ",
+      "exampleImage": "img_house",
+      "exampleWordAudio": "word_dim"
+    }
+  ],
+  "balloons": [
+    [
+      "МА",
+      "snd_ma",
+      "КО",
+      "snd_ko",
+      "СУ",
+      "snd_su"
+    ],
+    [
+      "БА",
+      "snd_ba",
+      "ТО",
+      "snd_to",
+      "ЛІ",
+      "snd_li"
+    ],
+    [
+      "КО",
+      "snd_ko",
+      "МА",
+      "snd_ma",
+      "РІ",
+      "snd_ri"
+    ],
+    [
+      "ША",
+      "snd_sha",
+      "ВА",
+      "snd_va",
+      "ДО",
+      "snd_do"
+    ],
+    [
+      "РИ",
+      "snd_ry",
+      "СО",
+      "snd_so",
+      "БА",
+      "snd_ba"
+    ],
+    [
+      "ЖА",
+      "snd_zha",
+      "ЛО",
+      "snd_lo",
+      "ТА",
+      "snd_ta"
+    ],
+    [
+      "КІТ",
+      "word_kit",
+      "МАК",
+      "word_mak",
+      "ЖУК",
+      "word_zhuk"
+    ],
+    [
+      "ПЕС",
+      "word_pes",
+      "ДІМ",
+      "word_dim",
+      "СИР",
+      "word_syr"
+    ],
+    [
+      "ЛЕВ",
+      "word_lev",
+      "ЛИС",
+      "word_lys",
+      "КИТ",
+      "word_kyt"
+    ],
+    [
+      "РАК",
+      "word_rak",
+      "СІК",
+      "word_sik",
+      "ОСА",
+      "word_osa"
+    ],
+    [
+      "МАМА",
+      "word_mama",
+      "ТАТО",
+      "word_tato",
+      "КАША",
+      "word_kasha"
+    ],
+    [
+      "СОВА",
+      "word_sova",
+      "РИБА",
+      "word_ryba",
+      "ЖАБА",
+      "word_zhaba"
+    ]
+  ],
+  "trains": [
+    [
+      "РИ",
+      "snd_ry",
+      "БА",
+      "snd_ba",
+      "КО",
+      "snd_ko",
+      "ША",
+      "snd_sha",
+      "РИБА",
+      "img_fish",
+      "word_ryba"
+    ],
+    [
+      "СО",
+      "snd_so",
+      "ВА",
+      "snd_va",
+      "МА",
+      "snd_ma",
+      "ЛО",
+      "snd_lo",
+      "СОВА",
+      "img_owl",
+      "word_sova"
+    ],
+    [
+      "ЖА",
+      "snd_zha",
+      "БА",
+      "snd_ba",
+      "ТО",
+      "snd_to",
+      "СУ",
+      "snd_su",
+      "ЖАБА",
+      "img_frog",
+      "word_zhaba"
+    ],
+    [
+      "КА",
+      "snd_ka",
+      "ША",
+      "snd_sha",
+      "ВА",
+      "snd_va",
+      "ДО",
+      "snd_do",
+      "КАША",
+      "img_porridge",
+      "word_kasha"
+    ],
+    [
+      "МА",
+      "snd_ma",
+      "МА",
+      "snd_ma",
+      "КО",
+      "snd_ko",
+      "РИ",
+      "snd_ry",
+      "МАМА",
+      "img_mom",
+      "word_mama"
+    ],
+    [
+      "ТА",
+      "snd_ta",
+      "ТО",
+      "snd_to",
+      "БА",
+      "snd_ba",
+      "ЛІ",
+      "snd_li",
+      "ТАТО",
+      "img_dad",
+      "word_tato"
+    ],
+    [
+      "ВО",
+      "snd_vo",
+      "ДА",
+      "snd_da",
+      "ША",
+      "snd_sha",
+      "СУ",
+      "snd_su",
+      "ВОДА",
+      "img_water",
+      "word_voda"
+    ],
+    [
+      "КО",
+      "snd_ko",
+      "ЛО",
+      "snd_lo",
+      "БА",
+      "snd_ba",
+      "МА",
+      "snd_ma",
+      "КОЛО",
+      "img_wheel",
+      "word_kolo"
+    ],
+    [
+      "БА",
+      "snd_ba",
+      "БА",
+      "snd_ba",
+      "ТО",
+      "snd_to",
+      "ВА",
+      "snd_va",
+      "БАБА",
+      "img_grandma",
+      "word_baba"
+    ],
+    [
+      "ДІ",
+      "snd_di",
+      "ДО",
+      "snd_do",
+      "МА",
+      "snd_ma",
+      "ША",
+      "snd_sha",
+      "ДІДО",
+      "img_grandpa",
+      "word_dido"
+    ],
+    [
+      "ҐА",
+      "snd_ga",
+      "ВА",
+      "snd_va",
+      "КО",
+      "snd_ko",
+      "ЛО",
+      "snd_lo",
+      "ҐАВА",
+      "img_crow",
+      "word_gava"
+    ]
+  ],
+  "words": [
+    {
+      "round": 1,
+      "word": "КІТ",
+      "distractor": "О",
+      "image": "img_cat",
+      "audio": "word_kit"
+    },
+    {
+      "round": 1,
+      "word": "ПЕС",
+      "distractor": "А",
+      "image": "img_dog",
+      "audio": "word_pes"
+    },
+    {
+      "round": 1,
+      "word": "ЛЕВ",
+      "distractor": "А",
+      "image": "img_lion",
+      "audio": "word_lev"
+    },
+    {
+      "round": 1,
+      "word": "КИТ",
+      "distractor": "О",
+      "image": "img_whale",
+      "audio": "word_kyt"
+    },
+    {
+      "round": 1,
+      "word": "ЛИС",
+      "distractor": "А",
+      "image": "img_fox",
+      "audio": "word_lys"
+    },
+    {
+      "round": 1,
+      "word": "РАК",
+      "distractor": "У",
+      "image": "img_crayfish",
+      "audio": "word_rak"
+    },
+    {
+      "round": 1,
+      "word": "СІК",
+      "distractor": "О",
+      "image": "img_juice",
+      "audio": "word_sik"
+    },
+    {
+      "round": 1,
+      "word": "ОСА",
+      "distractor": "И",
+      "image": "img_wasp",
+      "audio": "word_osa"
+    },
+    {
+      "round": 1,
+      "word": "МАК",
+      "distractor": "У",
+      "image": "img_poppy",
+      "audio": "word_mak"
+    },
+    {
+      "round": 1,
+      "word": "ДІМ",
+      "distractor": "О",
+      "image": "img_house",
+      "audio": "word_dim"
+    },
+    {
+      "round": 1,
+      "word": "ЖУК",
+      "distractor": "І",
+      "image": "img_beetle",
+      "audio": "word_zhuk"
+    },
+    {
+      "round": 1,
+      "word": "СИР",
+      "distractor": "А",
+      "image": "img_cheese",
+      "audio": "word_syr"
+    },
+    {
+      "round": 1,
+      "word": "МЕД",
+      "distractor": "У",
+      "image": "img_honey",
+      "audio": "word_med"
+    },
+    {
+      "round": 1,
+      "word": "ЛІС",
+      "distractor": "О",
+      "image": "img_forest",
+      "audio": "word_lis"
+    },
+    {
+      "round": 2,
+      "word": "МАМА",
+      "distractor": "О",
+      "image": "img_mom",
+      "audio": "word_mama"
+    },
+    {
+      "round": 2,
+      "word": "ТАТО",
+      "distractor": "У",
+      "image": "img_dad",
+      "audio": "word_tato"
+    },
+    {
+      "round": 2,
+      "word": "БАБА",
+      "distractor": "І",
+      "image": "img_grandma",
+      "audio": "word_baba"
+    },
+    {
+      "round": 2,
+      "word": "ДІДО",
+      "distractor": "А",
+      "image": "img_grandpa",
+      "audio": "word_dido"
+    },
+    {
+      "round": 2,
+      "word": "КАША",
+      "distractor": "О",
+      "image": "img_porridge",
+      "audio": "word_kasha"
+    },
+    {
+      "round": 3,
+      "word": "РИБА",
+      "distractor": "О",
+      "image": "img_fish",
+      "audio": "word_ryba"
+    },
+    {
+      "round": 3,
+      "word": "СОВА",
+      "distractor": "У",
+      "image": "img_owl",
+      "audio": "word_sova"
+    },
+    {
+      "round": 3,
+      "word": "ЖАБА",
+      "distractor": "І",
+      "image": "img_frog",
+      "audio": "word_zhaba"
+    },
+    {
+      "round": 3,
+      "word": "ВОДА",
+      "distractor": "И",
+      "image": "img_water",
+      "audio": "word_voda"
+    },
+    {
+      "round": 3,
+      "word": "КОЛО",
+      "distractor": "А",
+      "image": "img_wheel",
+      "audio": "word_kolo"
+    },
+    {
+      "round": 4,
+      "word": "ЇЖАК",
+      "distractor": "О",
+      "image": "img_hedgehog",
+      "audio": "word_yizhak"
+    },
+    {
+      "round": 4,
+      "word": "ПОЇЗД",
+      "distractor": "А",
+      "image": "img_train",
+      "audio": "word_poyizd"
+    },
+    {
+      "round": 4,
+      "word": "ҐАВА",
+      "distractor": "У",
+      "image": "img_crow",
+      "audio": "word_gava"
+    },
+    {
+      "round": 4,
+      "word": "ЯМА",
+      "distractor": "І",
+      "image": "img_pit",
+      "audio": "word_yama"
+    }
+  ]
+}

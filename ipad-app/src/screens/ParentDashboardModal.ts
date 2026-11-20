@@ -14,13 +14,6 @@ import { ProgressManager } from '../data/ProgressManager';
 import { JuicySpring } from '../engine/JuicySpring';
 import { QaBridge } from '../qa/QaBridge';
 
-const ROUND_DESCRIPTIONS: Record<number, string> = {
-  1: 'Раунд 1 • 3 літери (КІТ, ПЕС, МАК, ДІМ…)',
-  2: 'Раунд 2 • Відкриті склади (МАМА, ТАТО, КАША…)',
-  3: 'Раунд 3 • Різні склади (РИБА, СОВА, ЖАБА…)',
-  4: 'Раунд 4 • Магічні літери Ї, Ґ, Я (ЇЖАК, ПОЇЗД…)',
-};
-
 export class ParentDashboardModal {
   private readonly soundManager: SoundManager;
   private readonly progressManager: ProgressManager;
@@ -111,6 +104,7 @@ export class ParentDashboardModal {
     this.resetConfirmArmed = false;
 
     const totalStars = this.progressManager.getStars();
+    const bestStreak = this.progressManager.getBestStreak();
     const unlockedWords = this.progressManager.getUnlockedWordsCount();
     const totalWords = LevelRepository.getAllWordTasks().length;
     const mastered = this.progressManager.getMasteredItems();
@@ -162,21 +156,25 @@ export class ParentDashboardModal {
         <div>
           <h2 style="margin:0;font-size:30px;">👨‍👩‍👧 Батьківський куточок</h2>
           <div id="sw-status-line" style="font-size:15px;font-weight:700;color:${swActive ? '#15803D' : '#0284C7'};margin-top:2px;">
-            Лапо-Місія v3.14 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний — Mac можна вимикати!' : isHttps ? '🌐 Підключено по HTTPS (перевірка офлайн-кешу…)' : '🌐 Режим Wi-Fi HTTP'})
+            Лапо-Місія v4.1 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний — Mac можна вимикати!' : isHttps ? '🌐 Підключено по HTTPS (перевірка офлайн-кешу…)' : '🌐 Режим Wi-Fi HTTP'})
           </div>
         </div>
         <button id="btn-dash-close" class="btn-circle" style="width:52px;height:52px;font-size:24px;" aria-label="Закрити">✕</button>
       </div>
       ${offlineSetupCard}
 
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:18px;">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;">
         <div style="background:#FFFBEB;border:3px solid #FDE68A;border-radius:22px;padding:14px 18px;">
           <div style="font-size:15px;color:#92400E;font-weight:700;">Зірочок зібрано</div>
-          <div style="font-size:34px;color:#B45309;">⭐ ${totalStars}</div>
+          <div style="font-size:32px;color:#B45309;">⭐ ${totalStars}</div>
+        </div>
+        <div style="background:#FFF1F2;border:3px solid #FECDD3;border-radius:22px;padding:14px 18px;">
+          <div style="font-size:15px;color:#9F1239;font-weight:700;">Рекорд серії</div>
+          <div style="font-size:32px;color:#E11D48;">🔥 ${bestStreak}</div>
         </div>
         <div style="background:#F5F3FF;border:3px solid #DDD6FE;border-radius:22px;padding:14px 18px;">
           <div style="font-size:15px;color:#5B21B6;font-weight:700;">Відкрито друзів у Альбомі</div>
-          <div style="font-size:34px;color:#6D28D9;">🐾 ${unlockedWords} з ${totalWords}</div>
+          <div style="font-size:32px;color:#6D28D9;">🐾 ${unlockedWords} з ${totalWords}</div>
         </div>
       </div>
 
@@ -227,7 +225,8 @@ export class ParentDashboardModal {
 
     const rebuildRoundButtons = (): void => {
       roundsList.innerHTML = '';
-      for (let r = 1; r <= 4; r++) {
+      for (const meta of LevelRepository.getRoundsMeta()) {
+        const r = meta.number;
         const enabled = this.progressManager.isRoundEnabled(r);
         const rowBtn = document.createElement('button');
         rowBtn.style.display = 'flex';
@@ -240,7 +239,7 @@ export class ParentDashboardModal {
         rowBtn.style.color = enabled ? '#1E3A8A' : '#64748B';
         rowBtn.style.fontSize = '17px';
         rowBtn.innerHTML = `
-          <span>${ROUND_DESCRIPTIONS[r]}</span>
+          <span>${meta.title}</span>
           <span style="padding:4px 12px;border-radius:12px;background:${enabled ? '#2563EB' : '#94A3B8'};color:#FFFFFF;font-size:15px;">
             ${enabled ? 'Увімкнено' : 'Вимкнено'}
           </span>

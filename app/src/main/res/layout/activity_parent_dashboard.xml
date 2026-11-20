@@ -146,7 +146,15 @@
                     android:id="@+id/cbRound4"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Раунд 4: Магічні літери Ї, Ґ, Я (ЇЖАК, ПОЇЗД)"
+                    android:text="Раунд 4: 5 літер та Ї, Ґ, Я (БАНАН, КОТИК, ЇЖАК)"
+                    android:textColor="@color/text_slate"
+                    android:textSize="15sp" />
+
+                <CheckBox
+                    android:id="@+id/cbRound5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Раунд 5: 3 відкриті склади (МАШИНА, МАЛИНА, МОЛОКО)"
                     android:textColor="@color/text_slate"
                     android:textSize="15sp" />
 

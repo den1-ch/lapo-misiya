@@ -82,51 +82,11 @@ public class SyllableArcsView extends View {
     }
 
     /**
-     * Обчислює межі українських складів за голосними центрами для дитячого Букваря.
+     * Обчислює межі українських складів через єдине доменне ядро Букваря у LevelRepository.
      */
     private void computeUkrainianSyllableSpans(String word) {
         syllableSpans.clear();
-        if (word == null || word.isEmpty()) return;
-
-        int n = word.length();
-        List<Integer> vowelPositions = new ArrayList<>();
-        for (int i = 0; i < n; i++) {
-            String ch = String.valueOf(word.charAt(i));
-            if (LevelRepository.isVowel(ch)) {
-                vowelPositions.add(i);
-            }
-        }
-
-        if (vowelPositions.size() <= 1) {
-            syllableSpans.add(new int[]{0, n - 1});
-            return;
-        }
-
-        int start = 0;
-        for (int vIdx = 0; vIdx < vowelPositions.size(); vIdx++) {
-            if (vIdx == vowelPositions.size() - 1) {
-                syllableSpans.add(new int[]{start, n - 1});
-            } else {
-                int v1 = vowelPositions.get(vIdx);
-                int v2 = vowelPositions.get(vIdx + 1);
-                int consonantsBetween = v2 - v1 - 1;
-                int end;
-                if (consonantsBetween <= 1) {
-                    // Відкритий склад: МА-МА, РИ-БА, МО-ЛО-КО
-                    end = v1;
-                } else {
-                    // При збігу приголосних або апострофі перша частина лишається з поточним складом (СОН-ЦЕ, СІМ'-Я)
-                    end = v1 + 1;
-                    if (end + 1 < n && word.charAt(end) == '\'') {
-                        end = v1;
-                    } else if (end + 1 < n && word.charAt(end + 1) == '\'') {
-                        end = end + 1;
-                    }
-                }
-                syllableSpans.add(new int[]{start, end});
-                start = end + 1;
-            }
-        }
+        syllableSpans.addAll(LevelRepository.computeUkrainianSyllableSpans(word));
     }
 
     @Override

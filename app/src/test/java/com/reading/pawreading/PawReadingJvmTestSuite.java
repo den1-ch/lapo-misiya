@@ -1,0 +1,247 @@
+package com.reading.pawreading;
+
+import android.content.Context;
+
+import com.reading.pawreading.data.LevelRepository;
+import com.reading.pawreading.data.ProgressManager;
+import com.reading.pawreading.data.model.BalloonTask;
+import com.reading.pawreading.data.model.SyllableTask;
+import com.reading.pawreading.data.model.SyllableTrainTask;
+import com.reading.pawreading.data.model.WordTask;
+import com.reading.pawreading.ports.FeedbackPorts;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Набір характеристичних та інваріантних JVM Unit-тестів для Android Java 17:
+ * перевіряє LevelRepository, алгоритм складових дуг Букваря, моделі завдань, ProgressManager та порти.
+ */
+public final class PawReadingJvmTestSuite {
+
+    private static int passedTests = 0;
+
+    public static void main(String[] args) {
+        testVowelsAndPhonemes();
+        testBukvarSyllableSpansEngine();
+        testAllWordTasksPhonemeCoverageAndPools();
+        testSyllableBridgeTasks();
+        testBalloonAndTrainTasksUniqueness();
+        testProgressManagerParityStreaksAndLastRoundGuard();
+        testFeedbackPortsAndGameSessionRules();
+
+        System.out.println("✅ Android Java 17 JVM Tests: " + passedTests + " тест-кейсів успішно пройдено!");
+    }
+
+    private static void assertTrue(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError("ASSERTION FAILED: " + message);
+        }
+    }
+
+    private static void assertEquals(Object expected, Object actual, String message) {
+        if (expected == null ? actual != null : !expected.equals(actual)) {
+            throw new AssertionError(message + " (очікувалось=" + expected + ", отримано=" + actual + ")");
+        }
+    }
+
+    private static String formatSyllables(String word) {
+        List<int[]> spans = LevelRepository.computeUkrainianSyllableSpans(word);
+        List<String> parts = new ArrayList<>();
+        for (int[] sp : spans) {
+            parts.add(word.substring(sp[0], sp[1] + 1));
+        }
+        return String.join("-", parts);
+    }
+
+    private static void testVowelsAndPhonemes() {
+        String[] vowels = {"А", "О", "У", "І", "И", "Е", "Я", "Ї"};
+        for (String v : vowels) {
+            assertTrue(LevelRepository.isVowel(v), "Голосна має розпізнаватися: " + v);
+            assertTrue(LevelRepository.getPhonemeSoundRes(v) != R.raw.snd_pop, "Голосна не має падати на snd_pop: " + v);
+        }
+        String[] sampleConsonants = {"М", "Б", "Д", "К", "Т", "Л", "Р", "С", "Ґ"};
+        for (String c : sampleConsonants) {
+            assertTrue(!LevelRepository.isVowel(c), "Приголосна не є голосною: " + c);
+            assertTrue(LevelRepository.getPhonemeSoundRes(c) != R.raw.snd_pop, "Приголосна повинна мати власний звук: " + c);
+        }
+        assertTrue(!LevelRepository.isVowel(null), "null не є голосною");
+        passedTests++;
+    }
+
+    private static void testBukvarSyllableSpansEngine() {
+        assertEquals("КІТ", formatSyllables("КІТ"), "Односкладове слово");
+        assertEquals("О-СА", formatSyllables("ОСА"), "Голосний склад на початку");
+        assertEquals("МА-МА", formatSyllables("МАМА"), "2 відкриті склади");
+        assertEquals("ПО-ЇЗД", formatSyllables("ПОЇЗД"), "Склад із Ї та закритим кінцем");
+        assertEquals("Ї-ЖАК", formatSyllables("ЇЖАК"), "Початкова Ї");
+        assertEquals("БА-НАН", formatSyllables("БАНАН"), "2 склади із закритим кінцем");
+        assertEquals("МА-ШИ-НА", formatSyllables("МАШИНА"), "3 відкриті склади");
+        assertEquals("МО-ЛО-КО", formatSyllables("МОЛОКО"), "3 відкриті склади МО-ЛО-КО");
+        assertEquals("Я-БЛУ-КО", formatSyllables("ЯБЛУКО"), "Збіг шумний + сонорний БЛ іде до наступного складу");
+        passedTests++;
+    }
+
+    private static void testAllWordTasksPhonemeCoverageAndPools() {
+        List<WordTask> all = LevelRepository.getAllWordTasks();
+        assertTrue(all.size() >= 28, "Має бути щонайменше 28 слів у репозиторії");
+
+        Set<String> validThemeIds = new HashSet<>();
+        for (LevelRepository.ThemeInfo ti : LevelRepository.getThemes()) {
+            validThemeIds.add(ti.id);
+        }
+
+        Set<String> seenWords = new HashSet<>();
+        for (WordTask task : all) {
+            String word = task.getTargetWord();
+            assertTrue(seenWords.add(word), "Дублікат слова в LevelRepository: " + word);
+            assertTrue(task.getImageResId() > 0, "Некоректний imageResId для " + word);
+            assertTrue(task.getWordAudioResId() > 0, "Некоректний wordAudioResId для " + word);
+            assertTrue(validThemeIds.contains(task.getThemeId()), "Невідома тема " + task.getThemeId() + " для " + word);
+
+            for (int i = 0; i < word.length(); i++) {
+                String ch = String.valueOf(word.charAt(i));
+                int soundId = LevelRepository.getPhonemeSoundRes(ch);
+                assertTrue(soundId != R.raw.snd_pop, "Відсутня фонема для літери '" + ch + "' у слові " + word);
+            }
+            String dist = task.getDistractorLetter();
+            if (dist != null && !dist.isEmpty()) {
+                assertTrue(
+                        LevelRepository.getPhonemeSoundRes(dist) != R.raw.snd_pop,
+                        "Відсутня фонема для дистрактора '" + dist + "' у слові " + word
+                );
+            }
+
+            List<String> pool = task.buildShuffledLettersPool();
+            int expectedLen = word.length() + (dist != null && !dist.isEmpty() ? 1 : 0);
+            assertEquals(expectedLen, pool.size(), "Довжина пулу літер для " + word);
+
+            Map<String, Integer> expectedCounts = new HashMap<>();
+            for (int i = 0; i < word.length(); i++) {
+                String ch = String.valueOf(word.charAt(i));
+                expectedCounts.put(ch, expectedCounts.getOrDefault(ch, 0) + 1);
+            }
+            if (dist != null && !dist.isEmpty()) {
+                expectedCounts.put(dist, expectedCounts.getOrDefault(dist, 0) + 1);
+            }
+
+            Map<String, Integer> actualCounts = new HashMap<>();
+            for (String ch : pool) {
+                actualCounts.put(ch, actualCounts.getOrDefault(ch, 0) + 1);
+            }
+            assertEquals(expectedCounts, actualCounts, "Мультимножина літер пулу для " + word);
+        }
+        passedTests++;
+    }
+
+    private static void testSyllableBridgeTasks() {
+        List<SyllableTask> tasks = LevelRepository.getSyllableTasks();
+        assertTrue(tasks.size() >= 8, "Має бути щонайменше 8 завдань містка");
+        for (SyllableTask t : tasks) {
+            assertEquals(
+                    t.getConsonant() + t.getVowel(),
+                    t.getResultSyllable(),
+                    "Злиття приголосної та голосної у SyllableTask"
+            );
+            assertTrue(!t.getVowel().equals(t.getDistractorVowel()), "Дистрактор на острові має відрізнятися від цільової голосної");
+        }
+        passedTests++;
+    }
+
+    private static void testBalloonAndTrainTasksUniqueness() {
+        List<BalloonTask> balloons = LevelRepository.getBalloonTasks();
+        assertTrue(balloons.size() >= 12, "Має бути щонайменше 12 завдань кульок");
+        for (BalloonTask b : balloons) {
+            List<BalloonTask.BalloonChoice> choices = b.getShuffledChoices();
+            assertEquals(3, choices.size(), "3 кульки у виборі");
+            int correctCount = 0;
+            Set<String> texts = new HashSet<>();
+            for (BalloonTask.BalloonChoice c : choices) {
+                texts.add(c.getText());
+                if (c.isCorrect()) {
+                    correctCount++;
+                    assertEquals(b.getTargetText(), c.getText(), "Правильна кулька відповідає цілі");
+                }
+            }
+            assertEquals(1, correctCount, "Рівно 1 правильна кулька");
+            assertEquals(3, texts.size(), "Усі 3 кульки мають різні написи");
+        }
+
+        List<SyllableTrainTask> trains = LevelRepository.getTrainTasks();
+        assertTrue(trains.size() >= 11, "Має бути щонайменше 11 завдань потяга");
+        for (SyllableTrainTask tr : trains) {
+            assertEquals(
+                    tr.getFirstSyllable() + tr.getSecondSyllable(),
+                    tr.getFullWord(),
+                    "Склади потяга складають повне слово"
+            );
+            List<SyllableTrainTask.WagonOption> wagons = tr.getShuffledWagons();
+            assertEquals(3, wagons.size(), "3 вагончики у депо");
+            int correctWagons = 0;
+            Set<String> syls = new HashSet<>();
+            for (SyllableTrainTask.WagonOption w : wagons) {
+                syls.add(w.getSyllable());
+                if (w.isCorrect()) correctWagons++;
+            }
+            assertEquals(1, correctWagons, "Рівно 1 правильний вагончик");
+            assertEquals(3, syls.size(), "Усі 3 вагончики у депо унікальні");
+        }
+        passedTests++;
+    }
+
+    private static void testProgressManagerParityStreaksAndLastRoundGuard() {
+        Context ctx = new Context();
+        ProgressManager pm = new ProgressManager(ctx);
+        pm.resetAllProgress();
+
+        assertEquals(0, pm.getStars(), "Початкові зірки = 0");
+        for (int i = 1; i <= 5; i++) {
+            assertEquals(i, pm.addStar(), "Нарахування зірки #" + i);
+        }
+        assertTrue(pm.isBubblePartyMilestone(5), "5 зірок запускають BubbleParty");
+
+        // Перевірка серій успіхів (Streaks)
+        assertEquals(0, pm.getCurrentStreak(), "Початкова серія = 0");
+        pm.recordAttemptResult("КІТ", true);
+        pm.recordAttemptResult("ПЕС", true);
+        assertTrue(!pm.isStreakMilestone(), "2 поспіль — ще не салют серії");
+        pm.recordAttemptResult("ЛЕВ", true);
+        assertEquals(3, pm.getCurrentStreak(), "Серія = 3");
+        assertEquals(3, pm.getBestStreak(), "Рекорд серії = 3");
+        assertTrue(pm.isStreakMilestone(), "3 поспіль активують салют серії!");
+
+        // Помилка тихо скидає currentStreak, але НЕ bestStreak і НЕ зірочки
+        pm.recordAttemptResult("РИБА", false);
+        assertEquals(0, pm.getCurrentStreak(), "Тихе скидання поточної серії");
+        assertEquals(3, pm.getBestStreak(), "Рекорд серії зберігається");
+        assertEquals(5, pm.getStars(), "Зірочки ніколи не згорають при помилці");
+
+        // Захист від вимкнення останнього активного раунду на Android (паритет з iPadOS!)
+        int maxRound = LevelRepository.getRoundCount();
+        for (int r = 1; r < maxRound; r++) {
+            assertTrue(pm.setRoundEnabled(r, false), "Дозволено вимкнути раунд " + r);
+        }
+        assertTrue(!pm.setRoundEnabled(maxRound, false), "Блокування вимкнення останнього активного раунду!");
+        assertEquals(maxRound, pm.getFirstEnabledRound(), "Останній раунд лишається активним");
+
+        pm.resetAllProgress();
+        passedTests++;
+    }
+
+    private static void testFeedbackPortsAndGameSessionRules() {
+        assertTrue(!FeedbackPorts.GameSessionRules.shouldActivateSmartHint(0, false), "0 помилок — без підказки");
+        assertTrue(!FeedbackPorts.GameSessionRules.shouldActivateSmartHint(1, false), "1 помилка — ще без підказки");
+        assertTrue(FeedbackPorts.GameSessionRules.shouldActivateSmartHint(2, false), "2 помилки — вмикаємо розумну підказку");
+        assertTrue(!FeedbackPorts.GameSessionRules.shouldActivateSmartHint(3, true), "Підказка не дублюється, якщо вже показана");
+        assertEquals(
+                FeedbackPorts.RevivalAnimation.FLOAT_BUBBLES,
+                FeedbackPorts.RevivalAnimation.fromId("FLOAT_BUBBLES"),
+                "Розпізнавання RevivalAnimation"
+        );
+        passedTests++;
+    }
+}

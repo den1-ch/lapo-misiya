@@ -1,11 +1,20 @@
+// AUTO-GENERATED FROM shared-assets/content/curriculum.json BY tools/sync_curriculum.py — DO NOT EDIT MANUALLY
 /**
- * Репозиторій усіх рівнів гри «Лапо-Місія» v3.0 (Цуценя Тося):
- * - Етап 1: 8 завдань «Місток складів» із розвилкою на 2 острови та живими словами-прикладами
- * - Етап 2: 10 завдань «Повітряні кульки» (впізнавання складів і слів на слух)
- * - Етап 3: 11 завдань «Складовий потяг» (читання 2-складових слів вагончиками)
- * - Етап 4: 22 слова у 4 раундах зростаючої складності для «Склади слово» (включно з Ї, Ґ, Я)
- * - Повна таблиця чистих українських фонем та алгоритм складових дуг Букваря
+ * Єдиний згенерований репозиторій навчальної програми Букваря «Лапо-Місія» (Android ↔ iPadOS).
  */
+
+export interface ThemeInfo {
+  id: string;
+  icon: string;
+  title: string;
+}
+
+export interface RoundMeta {
+  number: number;
+  pill: string;
+  shortLabel: string;
+  title: string;
+}
 
 export interface SyllableTask {
   consonant: string;
@@ -56,38 +65,59 @@ export interface WordTask {
   distractorLetter: string;
   imageSvg: string;
   wordAudioId: string;
+  themeId?: string;
+  revivalAnim?: string;
 }
 
-const VOWEL_SET = new Set<string>(['А', 'О', 'У', 'І', 'И', 'Е', 'Я', 'Ї']);
+const ROUND_COUNT = 5;
+const VOWEL_SET = new Set<string>(['І', 'Ї', 'А', 'Е', 'И', 'О', 'У', 'Я']);
+const SONORANT_SET = new Set<string>(['Л', 'Р', 'Н', 'М', 'В', 'Й']);
 
 const PHONEME_AUDIO_MAP: Record<string, string> = {
-  // Голосні
-  А: 'snd_a',
-  О: 'snd_o',
-  У: 'snd_u',
   І: 'snd_i',
-  И: 'snd_y',
-  Е: 'snd_e',
-  // Приголосні
-  М: 'snd_m',
-  Б: 'snd_b',
-  Д: 'snd_d',
-  К: 'snd_k',
-  Т: 'snd_t',
-  П: 'snd_p',
-  С: 'snd_s',
-  Ж: 'snd_zh',
-  Л: 'snd_l',
-  Р: 'snd_r',
-  В: 'snd_v',
-  Ш: 'snd_sh',
-  Н: 'snd_n',
-  З: 'snd_z',
-  // Магічні літери Раунду 4
   Ї: 'snd_yi',
-  Ґ: 'snd_g_hard',
+  А: 'snd_a',
+  Б: 'snd_b',
+  В: 'snd_v',
+  Д: 'snd_d',
+  Е: 'snd_e',
+  Ж: 'snd_zh',
+  З: 'snd_z',
+  И: 'snd_y',
+  К: 'snd_k',
+  Л: 'snd_l',
+  М: 'snd_m',
+  Н: 'snd_n',
+  О: 'snd_o',
+  П: 'snd_p',
+  Р: 'snd_r',
+  С: 'snd_s',
+  Т: 'snd_t',
+  У: 'snd_u',
+  Ш: 'snd_sh',
   Я: 'snd_ya',
+  Ґ: 'snd_g_hard',
+  Г: 'snd_h',
+  Х: 'snd_kh',
+  Ч: 'snd_ch',
+  Й: 'snd_j',
+  Ц: 'snd_ts',
 };
+
+const ROUNDS_META: RoundMeta[] = [
+  { number: 1, pill: '1 ⭐', shortLabel: 'Раунд 1', title: 'Раунд 1 • 3 літери (КІТ, ПЕС, НІС, СУП…)' },
+  { number: 2, pill: '2 ⭐', shortLabel: 'Раунд 2', title: 'Раунд 2 • Прості 2 склади (МАМА, ЛАПА, РУКА…)' },
+  { number: 3, pill: '3 ⭐', shortLabel: 'Раунд 3', title: 'Раунд 3 • Відкриті склади (ЗИМА, МОРЕ, МИЛО…)' },
+  { number: 4, pill: '4 ✨', shortLabel: '4 • Закритий склад + Ї Ґ', title: 'Раунд 4 • 5 літер та Ї, Ґ, Я (БАНАН, КОТИК, ЇЖАК…)' },
+  { number: 5, pill: '5 🚀', shortLabel: '5 • 3 склади', title: 'Раунд 5 • 3 відкриті склади (МАШИНА, МАЛИНА, МОЛОКО…)' },
+];
+
+const THEMES_META: ThemeInfo[] = [
+  { id: 'body_tosia', icon: '🐾', title: 'Тося і я' },
+  { id: 'animals', icon: '🦊', title: 'Звірята' },
+  { id: 'family_home', icon: '🏠', title: 'Родина і дім' },
+  { id: 'nature_food', icon: '🌈', title: 'Природа і смаколики' },
+];
 
 function svgPath(name: string): string {
   return `assets/svg/${name}.svg`;
@@ -105,6 +135,18 @@ export function shuffleArray<T>(items: T[]): T[] {
 }
 
 export class LevelRepository {
+  static getRoundCount(): number {
+    return ROUND_COUNT;
+  }
+
+  static getRoundsMeta(): RoundMeta[] {
+    return ROUNDS_META.slice();
+  }
+
+  static getThemes(): ThemeInfo[] {
+    return THEMES_META.slice();
+  }
+
   static isVowel(letter: string): boolean {
     return Boolean(letter) && VOWEL_SET.has(letter);
   }
@@ -223,6 +265,110 @@ export class LevelRepository {
         exampleImageSvg: svgPath('img_house'),
         exampleWordAudioId: 'word_dim',
       },
+      {
+        consonant: 'Л',
+        vowel: 'А',
+        resultSyllable: 'ЛА',
+        soundConsonantLoopId: 'snd_l_loop',
+        soundVowelId: 'snd_a',
+        soundResultId: 'snd_la',
+        distractorVowel: 'І',
+        distractorAudioId: 'snd_li',
+        exampleWord: 'ЛАПА',
+        exampleImageSvg: svgPath('img_paw'),
+        exampleWordAudioId: 'word_lapa',
+      },
+      {
+        consonant: 'Р',
+        vowel: 'У',
+        resultSyllable: 'РУ',
+        soundConsonantLoopId: 'snd_r_loop',
+        soundVowelId: 'snd_u',
+        soundResultId: 'snd_ru',
+        distractorVowel: 'А',
+        distractorAudioId: 'snd_ra',
+        exampleWord: 'РУКА',
+        exampleImageSvg: svgPath('img_hand'),
+        exampleWordAudioId: 'word_ruka',
+      },
+      {
+        consonant: 'М',
+        vowel: 'И',
+        resultSyllable: 'МИ',
+        soundConsonantLoopId: 'snd_m_loop',
+        soundVowelId: 'snd_y',
+        soundResultId: 'snd_my',
+        distractorVowel: 'А',
+        distractorAudioId: 'snd_ma',
+        exampleWord: 'МИЛО',
+        exampleImageSvg: svgPath('img_soap'),
+        exampleWordAudioId: 'word_mylo',
+      },
+      {
+        consonant: 'М',
+        vowel: 'О',
+        resultSyllable: 'МО',
+        soundConsonantLoopId: 'snd_m_loop',
+        soundVowelId: 'snd_o',
+        soundResultId: 'snd_mo',
+        distractorVowel: 'У',
+        distractorAudioId: 'snd_mu',
+        exampleWord: 'МОРЕ',
+        exampleImageSvg: svgPath('img_sea'),
+        exampleWordAudioId: 'word_more',
+      },
+      {
+        consonant: 'С',
+        vowel: 'У',
+        resultSyllable: 'СУ',
+        soundConsonantLoopId: 'snd_s_loop',
+        soundVowelId: 'snd_u',
+        soundResultId: 'snd_su',
+        distractorVowel: 'О',
+        distractorAudioId: 'snd_so',
+        exampleWord: 'СУП',
+        exampleImageSvg: svgPath('img_soup'),
+        exampleWordAudioId: 'word_sup',
+      },
+      {
+        consonant: 'К',
+        vowel: 'И',
+        resultSyllable: 'КИ',
+        soundConsonantLoopId: 'snd_k_loop',
+        soundVowelId: 'snd_y',
+        soundResultId: 'snd_ky',
+        distractorVowel: 'О',
+        distractorAudioId: 'snd_ko',
+        exampleWord: 'КИЦЯ',
+        exampleImageSvg: svgPath('img_kitty'),
+        exampleWordAudioId: 'word_kytsia',
+      },
+      {
+        consonant: 'Д',
+        vowel: 'И',
+        resultSyllable: 'ДИ',
+        soundConsonantLoopId: 'snd_d_loop',
+        soundVowelId: 'snd_y',
+        soundResultId: 'snd_dy',
+        distractorVowel: 'О',
+        distractorAudioId: 'snd_do',
+        exampleWord: 'ДИНЯ',
+        exampleImageSvg: svgPath('img_melon'),
+        exampleWordAudioId: 'word_dynia',
+      },
+      {
+        consonant: 'Л',
+        vowel: 'Я',
+        resultSyllable: 'ЛЯ',
+        soundConsonantLoopId: 'snd_l_loop',
+        soundVowelId: 'snd_ya',
+        soundResultId: 'snd_lia',
+        distractorVowel: 'А',
+        distractorAudioId: 'snd_la',
+        exampleWord: 'ЛЯЛЯ',
+        exampleImageSvg: svgPath('img_doll'),
+        exampleWordAudioId: 'word_lialia',
+      },
     ];
   }
 
@@ -240,6 +386,20 @@ export class LevelRepository {
       ['РАК', 'word_rak', 'СІК', 'word_sik', 'ОСА', 'word_osa'],
       ['МАМА', 'word_mama', 'ТАТО', 'word_tato', 'КАША', 'word_kasha'],
       ['СОВА', 'word_sova', 'РИБА', 'word_ryba', 'ЖАБА', 'word_zhaba'],
+      ['ЛА', 'snd_la', 'МО', 'snd_mo', 'РУ', 'snd_ru'],
+      ['МИ', 'snd_my', 'ЗИ', 'snd_zi', 'ПА', 'snd_pa'],
+      ['НЕ', 'snd_ne', 'БО', 'snd_bo', 'ГА', 'snd_ha'],
+      ['МУ', 'snd_mu', 'ХА', 'snd_kha', 'ЗА', 'snd_za'],
+      ['НІС', 'word_nis', 'РОТ', 'word_rot', 'ОКО', 'word_oko'],
+      ['СУП', 'word_sup', 'ЧАЙ', 'word_chai', 'ЛІД', 'word_lid'],
+      ['ЛАПА', 'word_lapa', 'РУКА', 'word_ruka', 'НОГА', 'word_noha'],
+      ['ЛЯЛЯ', 'word_lialia', 'КИЦЯ', 'word_kytsia', 'МИША', 'word_mysha'],
+      ['ЗИМА', 'word_zyma', 'ЛІТО', 'word_lito', 'НЕБО', 'word_nebo'],
+      ['МОРЕ', 'word_more', 'ГОРА', 'word_hora', 'МИЛО', 'word_mylo'],
+      ['БАНАН', 'word_banan', 'ЛИМОН', 'word_lymon', 'КАВУН', 'word_kavun'],
+      ['КОТИК', 'word_kotyk', 'ПЕСИК', 'word_pesyk', 'РАНОК', 'word_ranok'],
+      ['МАШИНА', 'word_mashyna', 'РАКЕТА', 'word_raketa', 'КОРОВА', 'word_korova'],
+      ['МАЛИНА', 'word_malyna', 'МОЛОКО', 'word_moloko', 'ДИНЯ', 'word_dynia'],
     ];
 
     return raw.map(([tText, tAud, w1Text, w1Aud, w2Text, w2Aud]) => ({
@@ -266,6 +426,20 @@ export class LevelRepository {
       ['БА', 'snd_ba', 'БА', 'snd_ba', 'ТО', 'snd_to', 'ВА', 'snd_va', 'БАБА', 'img_grandma', 'word_baba'],
       ['ДІ', 'snd_di', 'ДО', 'snd_do', 'МА', 'snd_ma', 'ША', 'snd_sha', 'ДІДО', 'img_grandpa', 'word_dido'],
       ['ҐА', 'snd_ga', 'ВА', 'snd_va', 'КО', 'snd_ko', 'ЛО', 'snd_lo', 'ҐАВА', 'img_crow', 'word_gava'],
+      ['ЛА', 'snd_la', 'ПА', 'snd_pa', 'КО', 'snd_ko', 'СУ', 'snd_su', 'ЛАПА', 'img_paw', 'word_lapa'],
+      ['РУ', 'snd_ru', 'КА', 'snd_ka', 'БА', 'snd_ba', 'ТО', 'snd_to', 'РУКА', 'img_hand', 'word_ruka'],
+      ['НО', 'snd_no', 'ГА', 'snd_ha', 'МА', 'snd_ma', 'ЛО', 'snd_lo', 'НОГА', 'img_leg', 'word_noha'],
+      ['КО', 'snd_ko', 'ЗА', 'snd_za', 'ША', 'snd_sha', 'ЛІ', 'snd_li', 'КОЗА', 'img_goat', 'word_koza'],
+      ['МИ', 'snd_my', 'ША', 'snd_sha', 'ДА', 'snd_da', 'РИ', 'snd_ry', 'МИША', 'img_mouse', 'word_mysha'],
+      ['КИ', 'snd_ky', 'ЦЯ', 'snd_tsia', 'ВА', 'snd_va', 'ДО', 'snd_do', 'КИЦЯ', 'img_kitty', 'word_kytsia'],
+      ['ЛЯ', 'snd_lia', 'ЛЯ', 'snd_lia', 'КО', 'snd_ko', 'БА', 'snd_ba', 'ЛЯЛЯ', 'img_doll', 'word_lialia'],
+      ['ЗИ', 'snd_zi', 'МА', 'snd_ma', 'ТО', 'snd_to', 'СУ', 'snd_su', 'ЗИМА', 'img_winter', 'word_zyma'],
+      ['ЛІ', 'snd_li', 'ТО', 'snd_to', 'БА', 'snd_ba', 'ША', 'snd_sha', 'ЛІТО', 'img_summer', 'word_lito'],
+      ['НЕ', 'snd_ne', 'БО', 'snd_bo', 'КА', 'snd_ka', 'РИ', 'snd_ry', 'НЕБО', 'img_sky', 'word_nebo'],
+      ['МО', 'snd_mo', 'РЕ', 'snd_re', 'ВА', 'snd_va', 'ЛО', 'snd_lo', 'МОРЕ', 'img_sea', 'word_more'],
+      ['ГО', 'snd_ho', 'РА', 'snd_ra', 'МА', 'snd_ma', 'ТО', 'snd_to', 'ГОРА', 'img_mountain', 'word_hora'],
+      ['МУ', 'snd_mu', 'ХА', 'snd_kha', 'БА', 'snd_ba', 'СО', 'snd_so', 'МУХА', 'img_fly', 'word_mukha'],
+      ['МИ', 'snd_my', 'ЛО', 'snd_lo', 'ДА', 'snd_da', 'ША', 'snd_sha', 'МИЛО', 'img_soap', 'word_mylo'],
     ];
 
     return raw.map(([s1, a1, s2, a2, w1, wa1, w2, wa2, word, img, wordAud]) => ({
@@ -286,46 +460,76 @@ export class LevelRepository {
 
   static getAllWordTasks(): WordTask[] {
     return [
-      // Раунд 1: Стартові слова з 3 літер (CVC / VCV)
-      { roundNumber: 1, targetWord: 'КІТ', distractorLetter: 'О', imageSvg: svgPath('img_cat'), wordAudioId: 'word_kit' },
-      { roundNumber: 1, targetWord: 'ПЕС', distractorLetter: 'А', imageSvg: svgPath('img_dog'), wordAudioId: 'word_pes' },
-      { roundNumber: 1, targetWord: 'ЛЕВ', distractorLetter: 'А', imageSvg: svgPath('img_lion'), wordAudioId: 'word_lev' },
-      { roundNumber: 1, targetWord: 'КИТ', distractorLetter: 'О', imageSvg: svgPath('img_whale'), wordAudioId: 'word_kyt' },
-      { roundNumber: 1, targetWord: 'ЛИС', distractorLetter: 'А', imageSvg: svgPath('img_fox'), wordAudioId: 'word_lys' },
-      { roundNumber: 1, targetWord: 'РАК', distractorLetter: 'У', imageSvg: svgPath('img_crayfish'), wordAudioId: 'word_rak' },
-      { roundNumber: 1, targetWord: 'СІК', distractorLetter: 'О', imageSvg: svgPath('img_juice'), wordAudioId: 'word_sik' },
-      { roundNumber: 1, targetWord: 'ОСА', distractorLetter: 'И', imageSvg: svgPath('img_wasp'), wordAudioId: 'word_osa' },
-      { roundNumber: 1, targetWord: 'МАК', distractorLetter: 'У', imageSvg: svgPath('img_poppy'), wordAudioId: 'word_mak' },
-      { roundNumber: 1, targetWord: 'ДІМ', distractorLetter: 'О', imageSvg: svgPath('img_house'), wordAudioId: 'word_dim' },
-      { roundNumber: 1, targetWord: 'ЖУК', distractorLetter: 'І', imageSvg: svgPath('img_beetle'), wordAudioId: 'word_zhuk' },
-      { roundNumber: 1, targetWord: 'СИР', distractorLetter: 'А', imageSvg: svgPath('img_cheese'), wordAudioId: 'word_syr' },
-      { roundNumber: 1, targetWord: 'МЕД', distractorLetter: 'У', imageSvg: svgPath('img_honey'), wordAudioId: 'word_med' },
-      { roundNumber: 1, targetWord: 'ЛІС', distractorLetter: 'О', imageSvg: svgPath('img_forest'), wordAudioId: 'word_lis' },
-
-      // Раунд 2: Прості 4-літерні слова з повторюваними складами
-      { roundNumber: 2, targetWord: 'МАМА', distractorLetter: 'О', imageSvg: svgPath('img_mom'), wordAudioId: 'word_mama' },
-      { roundNumber: 2, targetWord: 'ТАТО', distractorLetter: 'У', imageSvg: svgPath('img_dad'), wordAudioId: 'word_tato' },
-      { roundNumber: 2, targetWord: 'БАБА', distractorLetter: 'І', imageSvg: svgPath('img_grandma'), wordAudioId: 'word_baba' },
-      { roundNumber: 2, targetWord: 'ДІДО', distractorLetter: 'А', imageSvg: svgPath('img_grandpa'), wordAudioId: 'word_dido' },
-      { roundNumber: 2, targetWord: 'КАША', distractorLetter: 'О', imageSvg: svgPath('img_porridge'), wordAudioId: 'word_kasha' },
-
-      // Раунд 3: 4-літерні слова з різними відкритими складами
-      { roundNumber: 3, targetWord: 'РИБА', distractorLetter: 'О', imageSvg: svgPath('img_fish'), wordAudioId: 'word_ryba' },
-      { roundNumber: 3, targetWord: 'СОВА', distractorLetter: 'У', imageSvg: svgPath('img_owl'), wordAudioId: 'word_sova' },
-      { roundNumber: 3, targetWord: 'ЖАБА', distractorLetter: 'І', imageSvg: svgPath('img_frog'), wordAudioId: 'word_zhaba' },
-      { roundNumber: 3, targetWord: 'ВОДА', distractorLetter: 'И', imageSvg: svgPath('img_water'), wordAudioId: 'word_voda' },
-      { roundNumber: 3, targetWord: 'КОЛО', distractorLetter: 'А', imageSvg: svgPath('img_wheel'), wordAudioId: 'word_kolo' },
-
-      // Раунд 4: Магічні українські літери (Ї, Ґ, Я)
-      { roundNumber: 4, targetWord: 'ЇЖАК', distractorLetter: 'О', imageSvg: svgPath('img_hedgehog'), wordAudioId: 'word_yizhak' },
-      { roundNumber: 4, targetWord: 'ПОЇЗД', distractorLetter: 'А', imageSvg: svgPath('img_train'), wordAudioId: 'word_poyizd' },
-      { roundNumber: 4, targetWord: 'ҐАВА', distractorLetter: 'У', imageSvg: svgPath('img_crow'), wordAudioId: 'word_gava' },
-      { roundNumber: 4, targetWord: 'ЯМА', distractorLetter: 'І', imageSvg: svgPath('img_pit'), wordAudioId: 'word_yama' },
+      { roundNumber: 1, targetWord: 'КІТ', distractorLetter: 'О', imageSvg: svgPath('img_cat'), wordAudioId: 'word_kit', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'ПЕС', distractorLetter: 'А', imageSvg: svgPath('img_dog'), wordAudioId: 'word_pes', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'ЛЕВ', distractorLetter: 'А', imageSvg: svgPath('img_lion'), wordAudioId: 'word_lev', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'КИТ', distractorLetter: 'О', imageSvg: svgPath('img_whale'), wordAudioId: 'word_kyt', themeId: 'animals', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 1, targetWord: 'ЛИС', distractorLetter: 'А', imageSvg: svgPath('img_fox'), wordAudioId: 'word_lys', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'РАК', distractorLetter: 'У', imageSvg: svgPath('img_crayfish'), wordAudioId: 'word_rak', themeId: 'animals', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 1, targetWord: 'СІК', distractorLetter: 'О', imageSvg: svgPath('img_juice'), wordAudioId: 'word_sik', themeId: 'nature_food', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 1, targetWord: 'ОСА', distractorLetter: 'И', imageSvg: svgPath('img_wasp'), wordAudioId: 'word_osa', themeId: 'animals', revivalAnim: 'FLUTTER_FLY' },
+      { roundNumber: 1, targetWord: 'МАК', distractorLetter: 'У', imageSvg: svgPath('img_poppy'), wordAudioId: 'word_mak', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'ДІМ', distractorLetter: 'О', imageSvg: svgPath('img_house'), wordAudioId: 'word_dim', themeId: 'family_home', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 1, targetWord: 'ЖУК', distractorLetter: 'І', imageSvg: svgPath('img_beetle'), wordAudioId: 'word_zhuk', themeId: 'animals', revivalAnim: 'FLUTTER_FLY' },
+      { roundNumber: 1, targetWord: 'СИР', distractorLetter: 'А', imageSvg: svgPath('img_cheese'), wordAudioId: 'word_syr', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'МЕД', distractorLetter: 'У', imageSvg: svgPath('img_honey'), wordAudioId: 'word_med', themeId: 'nature_food', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 1, targetWord: 'ЛІС', distractorLetter: 'О', imageSvg: svgPath('img_forest'), wordAudioId: 'word_lis', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'НІС', distractorLetter: 'О', imageSvg: svgPath('img_nose'), wordAudioId: 'word_nis', themeId: 'body_tosia', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'РОТ', distractorLetter: 'А', imageSvg: svgPath('img_mouth'), wordAudioId: 'word_rot', themeId: 'body_tosia', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 1, targetWord: 'ОКО', distractorLetter: 'У', imageSvg: svgPath('img_eye'), wordAudioId: 'word_oko', themeId: 'body_tosia', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 1, targetWord: 'СУП', distractorLetter: 'А', imageSvg: svgPath('img_soup'), wordAudioId: 'word_sup', themeId: 'nature_food', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 1, targetWord: 'ЧАЙ', distractorLetter: 'О', imageSvg: svgPath('img_tea'), wordAudioId: 'word_chai', themeId: 'nature_food', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 1, targetWord: 'ЛІД', distractorLetter: 'А', imageSvg: svgPath('img_ice'), wordAudioId: 'word_lid', themeId: 'nature_food', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 2, targetWord: 'МАМА', distractorLetter: 'О', imageSvg: svgPath('img_mom'), wordAudioId: 'word_mama', themeId: 'family_home', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 2, targetWord: 'ТАТО', distractorLetter: 'У', imageSvg: svgPath('img_dad'), wordAudioId: 'word_tato', themeId: 'family_home', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 2, targetWord: 'БАБА', distractorLetter: 'І', imageSvg: svgPath('img_grandma'), wordAudioId: 'word_baba', themeId: 'family_home', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 2, targetWord: 'ДІДО', distractorLetter: 'А', imageSvg: svgPath('img_grandpa'), wordAudioId: 'word_dido', themeId: 'family_home', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 2, targetWord: 'КАША', distractorLetter: 'О', imageSvg: svgPath('img_porridge'), wordAudioId: 'word_kasha', themeId: 'nature_food', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 2, targetWord: 'ЛЯЛЯ', distractorLetter: 'О', imageSvg: svgPath('img_doll'), wordAudioId: 'word_lialia', themeId: 'family_home', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 2, targetWord: 'КИЦЯ', distractorLetter: 'У', imageSvg: svgPath('img_kitty'), wordAudioId: 'word_kytsia', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 2, targetWord: 'ЛАПА', distractorLetter: 'О', imageSvg: svgPath('img_paw'), wordAudioId: 'word_lapa', themeId: 'body_tosia', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 2, targetWord: 'РУКА', distractorLetter: 'І', imageSvg: svgPath('img_hand'), wordAudioId: 'word_ruka', themeId: 'body_tosia', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 2, targetWord: 'НОГА', distractorLetter: 'У', imageSvg: svgPath('img_leg'), wordAudioId: 'word_noha', themeId: 'body_tosia', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 2, targetWord: 'КОЗА', distractorLetter: 'И', imageSvg: svgPath('img_goat'), wordAudioId: 'word_koza', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 2, targetWord: 'МИША', distractorLetter: 'О', imageSvg: svgPath('img_mouse'), wordAudioId: 'word_mysha', themeId: 'animals', revivalAnim: 'ZOOM_SPIN' },
+      { roundNumber: 3, targetWord: 'РИБА', distractorLetter: 'О', imageSvg: svgPath('img_fish'), wordAudioId: 'word_ryba', themeId: 'animals', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 3, targetWord: 'СОВА', distractorLetter: 'У', imageSvg: svgPath('img_owl'), wordAudioId: 'word_sova', themeId: 'animals', revivalAnim: 'FLUTTER_FLY' },
+      { roundNumber: 3, targetWord: 'ЖАБА', distractorLetter: 'І', imageSvg: svgPath('img_frog'), wordAudioId: 'word_zhaba', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 3, targetWord: 'ВОДА', distractorLetter: 'И', imageSvg: svgPath('img_water'), wordAudioId: 'word_voda', themeId: 'nature_food', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 3, targetWord: 'КОЛО', distractorLetter: 'А', imageSvg: svgPath('img_wheel'), wordAudioId: 'word_kolo', themeId: 'family_home', revivalAnim: 'ZOOM_SPIN' },
+      { roundNumber: 3, targetWord: 'ЗИМА', distractorLetter: 'О', imageSvg: svgPath('img_winter'), wordAudioId: 'word_zyma', themeId: 'nature_food', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 3, targetWord: 'ЛІТО', distractorLetter: 'У', imageSvg: svgPath('img_summer'), wordAudioId: 'word_lito', themeId: 'nature_food', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 3, targetWord: 'НЕБО', distractorLetter: 'А', imageSvg: svgPath('img_sky'), wordAudioId: 'word_nebo', themeId: 'nature_food', revivalAnim: 'FLUTTER_FLY' },
+      { roundNumber: 3, targetWord: 'МОРЕ', distractorLetter: 'І', imageSvg: svgPath('img_sea'), wordAudioId: 'word_more', themeId: 'nature_food', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 3, targetWord: 'ГОРА', distractorLetter: 'У', imageSvg: svgPath('img_mountain'), wordAudioId: 'word_hora', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 3, targetWord: 'МУХА', distractorLetter: 'О', imageSvg: svgPath('img_fly'), wordAudioId: 'word_mukha', themeId: 'animals', revivalAnim: 'FLUTTER_FLY' },
+      { roundNumber: 3, targetWord: 'ДИНЯ', distractorLetter: 'О', imageSvg: svgPath('img_melon'), wordAudioId: 'word_dynia', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 3, targetWord: 'МИЛО', distractorLetter: 'А', imageSvg: svgPath('img_soap'), wordAudioId: 'word_mylo', themeId: 'family_home', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 4, targetWord: 'ЇЖАК', distractorLetter: 'О', imageSvg: svgPath('img_hedgehog'), wordAudioId: 'word_yizhak', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 4, targetWord: 'ПОЇЗД', distractorLetter: 'А', imageSvg: svgPath('img_train'), wordAudioId: 'word_poyizd', themeId: 'family_home', revivalAnim: 'ZOOM_SPIN' },
+      { roundNumber: 4, targetWord: 'ҐАВА', distractorLetter: 'У', imageSvg: svgPath('img_crow'), wordAudioId: 'word_gava', themeId: 'animals', revivalAnim: 'FLUTTER_FLY' },
+      { roundNumber: 4, targetWord: 'ЯМА', distractorLetter: 'І', imageSvg: svgPath('img_pit'), wordAudioId: 'word_yama', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 4, targetWord: 'БАНАН', distractorLetter: 'О', imageSvg: svgPath('img_banana'), wordAudioId: 'word_banan', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 4, targetWord: 'ЛИМОН', distractorLetter: 'А', imageSvg: svgPath('img_lemon'), wordAudioId: 'word_lymon', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 4, targetWord: 'КАВУН', distractorLetter: 'І', imageSvg: svgPath('img_watermelon'), wordAudioId: 'word_kavun', themeId: 'nature_food', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 4, targetWord: 'КОТИК', distractorLetter: 'А', imageSvg: svgPath('img_kitten'), wordAudioId: 'word_kotyk', themeId: 'animals', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 4, targetWord: 'ПЕСИК', distractorLetter: 'О', imageSvg: svgPath('img_puppy_friend'), wordAudioId: 'word_pesyk', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 4, targetWord: 'РАНОК', distractorLetter: 'У', imageSvg: svgPath('img_morning'), wordAudioId: 'word_ranok', themeId: 'nature_food', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 5, targetWord: 'МАШИНА', distractorLetter: 'О', imageSvg: svgPath('img_car'), wordAudioId: 'word_mashyna', themeId: 'family_home', revivalAnim: 'ZOOM_SPIN' },
+      { roundNumber: 5, targetWord: 'МАЛИНА', distractorLetter: 'У', imageSvg: svgPath('img_raspberry'), wordAudioId: 'word_malyna', themeId: 'nature_food', revivalAnim: 'WARM_HEARTS' },
+      { roundNumber: 5, targetWord: 'КОРОВА', distractorLetter: 'І', imageSvg: svgPath('img_cow'), wordAudioId: 'word_korova', themeId: 'animals', revivalAnim: 'BOUNCE_JOY' },
+      { roundNumber: 5, targetWord: 'МОЛОКО', distractorLetter: 'А', imageSvg: svgPath('img_milk'), wordAudioId: 'word_moloko', themeId: 'nature_food', revivalAnim: 'FLOAT_BUBBLES' },
+      { roundNumber: 5, targetWord: 'РАКЕТА', distractorLetter: 'У', imageSvg: svgPath('img_rocket'), wordAudioId: 'word_raketa', themeId: 'family_home', revivalAnim: 'ZOOM_SPIN' },
     ];
   }
 
   static getWordsForRound(roundNumber: number): WordTask[] {
     return LevelRepository.getAllWordTasks().filter((w) => w.roundNumber === roundNumber);
+  }
+
+  static getWordsForTheme(themeId: string): WordTask[] {
+    if (!themeId || themeId === 'all') return LevelRepository.getAllWordTasks();
+    return LevelRepository.getAllWordTasks().filter((w) => w.themeId === themeId);
   }
 
   static buildShuffledLettersPool(task: WordTask): string[] {
@@ -337,8 +541,7 @@ export class LevelRepository {
   }
 
   /**
-   * Обчислює межі українських складів за голосними центрами для дитячого Букваря
-   * (МА-МА, РИ-БА, ПО-ЇЗД, Ї-ЖАК).
+   * Єдиний алгоритм складових дуг українського Букваря (МА-МА, РИ-БА, ПО-ЇЗД, Ї-ЖАК, МА-ШИ-НА, Я-БЛУ-КО).
    */
   static computeUkrainianSyllableSpans(word: string): Array<[number, number]> {
     if (!word) return [];
@@ -365,11 +568,22 @@ export class LevelRepository {
         const v1 = vowelPositions[vIdx];
         const v2 = vowelPositions[vIdx + 1];
         const consonantsBetween = v2 - v1 - 1;
-        let end = consonantsBetween <= 1 ? v1 : v1 + 1;
-        if (end + 1 < n && chars[end] === "'") {
+        let end: number;
+        if (consonantsBetween <= 1) {
           end = v1;
-        } else if (end + 1 < n && chars[end + 1] === "'") {
-          end = end + 1;
+        } else {
+          const c1 = chars[v1 + 1];
+          const c2 = chars[v1 + 2];
+          if (consonantsBetween === 2 && !SONORANT_SET.has(c1) && c1 !== "'" && SONORANT_SET.has(c2)) {
+            end = v1;
+          } else {
+            end = v1 + 1;
+            if (end + 1 < n && chars[end] === "'") {
+              end = v1;
+            } else if (end + 1 < n && chars[end + 1] === "'") {
+              end = end + 1;
+            }
+          }
         }
         spans.push([start, end]);
         start = end + 1;

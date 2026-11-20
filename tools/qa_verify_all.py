@@ -37,7 +37,7 @@ SRC_DIR = IPAD_DIR / "src"
 DIST_DIR = IPAD_DIR / "dist"
 SHARED_RAW_DIR = REPO_ROOT / "shared-assets" / "res" / "raw"
 SHARED_SVG_DIR = REPO_ROOT / "shared-assets" / "svg"
-ANDROID_LEVEL_REPO = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "LevelRepository.java"
+ANDROID_LEVEL_REPO = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "data" / "LevelRepository.java"
 JSC_BIN = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc")
 NODE_BIN = Path("/opt/homebrew/bin/node")
 
@@ -108,12 +108,12 @@ def gate_2_shared_assets_audit() -> None:
                 missing_svg.append(f"{rel}: assets/svg/{sname}.svg")
 
     # Перевіряємо також R.raw.* у Android LevelRepository.java!
-    if ANDROID_LEVEL_REPO.exists():
-        java_text = ANDROID_LEVEL_REPO.read_text(encoding="utf-8")
-        for m in re.finditer(r"\bR\.raw\.([a-z0-9_]+)\b", java_text):
-            aid = m.group(1)
-            if aid != "confetti" and aid not in available_wavs:
-                missing_audio.append(f"LevelRepository.java: R.raw.{aid}")
+    assert ANDROID_LEVEL_REPO.exists(), f"Не знайдено {ANDROID_LEVEL_REPO}"
+    java_text = ANDROID_LEVEL_REPO.read_text(encoding="utf-8")
+    for m in re.finditer(r"\bR\.raw\.([a-z0-9_]+)\b", java_text):
+        aid = m.group(1)
+        if aid != "confetti" and aid not in available_wavs:
+            missing_audio.append(f"LevelRepository.java: R.raw.{aid}")
 
     if missing_audio:
         raise RuntimeError("❌ Відсутні аудіофайли у shared-assets/res/raw/:\n  " + "\n  ".join(missing_audio))
@@ -121,6 +121,8 @@ def gate_2_shared_assets_audit() -> None:
         raise RuntimeError("❌ Відсутні SVG-файли у shared-assets/svg/:\n  " + "\n  ".join(missing_svg))
 
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True, env=build_env())
+    subprocess.run(["python3", str(REPO_ROOT / "tools" / "sync_curriculum.py"), "--check"], check=True, env=build_env())
+    subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_cross_platform_parity.py")], check=True, env=build_env())
     verify_version_sync()
     verify_audio_regressions()
     print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV) та ілюстрації ({84 if len(available_svgs) == 84 else len(available_svgs)} SVG) узгоджені між Android та iPad!")
@@ -428,6 +430,8 @@ const spanPairs = [
   ["МАМА", "МА-МА"],
   ["ПОЇЗД", "ПО-ЇЗД"],
   ["ЇЖАК", "Ї-ЖАК"],
+  ["МАШИНА", "МА-ШИ-НА"],
+  ["ЯБЛУКО", "Я-БЛУ-КО"],
 ];
 for (const [word, expected] of spanPairs) {
   const actual = LevelRepository.computeUkrainianSyllableSpans(word)
@@ -440,10 +444,14 @@ for (const [word, expected] of spanPairs) {
 
 const pm = ProgressManager.getInstance();
 pm.resetAllProgress();
-if (!pm.setRoundEnabled(1, false) || !pm.setRoundEnabled(2, false) || !pm.setRoundEnabled(3, false)) {
-  throw new Error("Should allow disabling 3 of 4 rounds");
+const maxR = LevelRepository.getRoundCount();
+if (maxR < 5) throw new Error("Expected at least 5 Bukvar rounds, got " + maxR);
+for (let r = 1; r < maxR; r++) {
+  if (!pm.setRoundEnabled(r, false)) {
+    throw new Error("Should allow disabling round " + r + " of " + maxR);
+  }
 }
-if (pm.setRoundEnabled(4, false) !== false) {
+if (pm.setRoundEnabled(maxR, false) !== false) {
   throw new Error("ProgressManager MUST block disabling the last remaining active round!");
 }
 pm.resetAllProgress();
@@ -562,7 +570,7 @@ sm.playSequence = (steps, cb) => {
   capturedWordSeq = steps;
   return origPlaySeq(steps, cb);
 };
-for (let r = 1; r <= 4; r++) {
+for (let r = 1; r <= LevelRepository.getRoundCount(); r++) {
   const wb = new WordBuilderScreen(appCtx);
   wb.loadRoundPool(r);
   stage.innerHTML = "";
@@ -602,13 +610,50 @@ if (!dblPrevented) {
   throw new Error("Regression: document dblclick must call preventDefault() to block Safari double-tap zoom!");
 }
 
-// 6. Sticker Book + Parent Dashboard + Bubble Party + Movable QaBridge Visual Bug Report!
+// 6. Sticker Book + Parent Dashboard + Bubble Party + Multi-Viewport + Drag Gestures + Offline Reload + QaBridge!
 router.navigate(ScreenId.STICKERS);
 await flushFrames(5);
 appCtx.openParentGate();
 parentModal.renderDashboardInside(parentModal.backdropEl);
 bp.startParty();
 await flushFrames(6);
+
+// Multi-viewport layout test (1112x764 Safari with tabs bar + 834x1112 Portrait + 1112x834 Standalone PWA)
+for (const [vw, vh] of [[1112, 764], [834, 1112], [1112, 834]]) {
+  globalThis.innerWidth = vw;
+  globalThis.innerHeight = vh;
+  stage.width = vw; stage.height = vh;
+  stage.clientWidth = vw; stage.clientHeight = vh;
+  for (const fn of (winListeners["resize"] || [])) fn({});
+  router.navigate(ScreenId.WORDS);
+  await flushFrames(4);
+  router.navigate(ScreenId.STICKERS);
+  await flushFrames(4);
+}
+
+// Drag gesture lifecycle test (pointerdown -> pointermove -> pointercancel) on WordBuilder tile & Train wagon
+{
+  const wbDrag = new WordBuilderScreen(appCtx);
+  stage.innerHTML = "";
+  wbDrag.mount(stage);
+  await flushFrames(4);
+  if (wbDrag.tiles && wbDrag.tiles.length > 0) {
+    const tEl = wbDrag.tiles[0].el;
+    tEl.dispatch("pointerdown", { clientX: 300, clientY: 620, pointerId: 7 });
+    tEl.dispatch("pointermove", { clientX: 340, clientY: 500, pointerId: 7 });
+    tEl.dispatch("pointercancel", { clientX: 340, clientY: 500, pointerId: 7 });
+    await flushFrames(3);
+  }
+  wbDrag.destroy();
+}
+
+// Offline persistence reload verification
+const savedRawBeforeReload = globalThis.localStorage.getItem("paw_reading_progress_v3");
+if (!savedRawBeforeReload) throw new Error("Progress was not persisted to localStorage!");
+const parsedReload = JSON.parse(savedRawBeforeReload);
+if (parsedReload.totalStars !== pm.getStars() || parsedReload.unlockedWords.length !== pm.getUnlockedWordsCount()) {
+  throw new Error("Persisted localStorage JSON does not match active ProgressManager state!");
+}
 
 const qa = QaBridge.getInstance();
 qa.setQaModeEnabled(true);
@@ -650,20 +695,27 @@ print("QA_E2E_RESULT_JSON:" + JSON.stringify({
     )
 
 
+def gate_6_android_jvm_and_bug_triage() -> None:
+    print("🔍 [Gate 6/6] Компіляція та JVM Unit-тести Android Java 17 + Аудит баг-репортів iPad...")
+    subprocess.run(["python3", str(REPO_ROOT / "tools" / "run_android_jvm_tests.py")], check=True, env=build_env())
+    subprocess.run(["python3", str(REPO_ROOT / "tools" / "triage_ipad_bugs.py"), "--check"], check=True, env=build_env())
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Повний 5-рівневий авто-тест Лапо-Місія v3.0")
+    parser = argparse.ArgumentParser(description="Повний 6-рівневий авто-тест Лапо-Місія")
     parser.add_argument("--require-tsc", action="store_true", help="Вимагати встановленого tsc --noEmit")
     args = parser.parse_args()
 
     print("=" * 74)
-    print("🛡️  ЗАПУСК ПОВНОЇ АВТОМАТИЧНОЇ ПЕРЕВІРКИ «ЛАПО-МІСІЯ» v3.0 (Gates 1–5)")
+    print("🛡️  ЗАПУСК ПОВНОЇ АВТОМАТИЧНОЇ ПЕРЕВІРКИ «ЛАПО-МІСІЯ» (Gates 1–6)")
     print("=" * 74)
     gate_1_typescript_checks(require_tsc=args.require_tsc)
     gate_2_shared_assets_audit()
     gate_3_build_and_precache()
     gate_4_and_5_webkit_e2e_simulation()
+    gate_6_android_jvm_and_bug_triage()
     print("=" * 74)
-    print("🎉 УСІ 5 РІВНІВ ПЕРЕВІРКИ ПРОЙДЕНО УСПІШНО! Жодних регресій не виявлено.")
+    print("🎉 УСІ 6 РІВНІВ ПЕРЕВІРКИ ПРОЙДЕНО УСПІШНО! Жодних регресій не виявлено.")
     print("=" * 74)
 
 

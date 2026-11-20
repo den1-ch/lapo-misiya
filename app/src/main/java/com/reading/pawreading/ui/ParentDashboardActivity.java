@@ -49,7 +49,8 @@ public class ParentDashboardActivity extends BaseChildActivity {
                 findViewById(R.id.cbRound1),
                 findViewById(R.id.cbRound2),
                 findViewById(R.id.cbRound3),
-                findViewById(R.id.cbRound4)
+                findViewById(R.id.cbRound4),
+                findViewById(R.id.cbRound5)
         };
 
         ImageButton btnHome = findViewById(R.id.btnHome);
@@ -64,12 +65,10 @@ public class ParentDashboardActivity extends BaseChildActivity {
             CheckBox cb = roundCheckBoxes[i];
             cb.setChecked(progressManager.isRoundEnabled(roundNum));
             cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (!isChecked && countCheckedRounds() == 0) {
+                if (!progressManager.setRoundEnabled(roundNum, isChecked)) {
                     buttonView.setChecked(true);
                     Toast.makeText(this, "Має бути активний хоча б один раунд", Toast.LENGTH_SHORT).show();
-                    return;
                 }
-                progressManager.setRoundEnabled(roundNum, isChecked);
             });
         }
 
@@ -101,13 +100,14 @@ public class ParentDashboardActivity extends BaseChildActivity {
 
     private void refreshStatsUI() {
         int stars = progressManager.getStars();
+        int bestStreak = progressManager.getBestStreak();
         int unlocked = progressManager.getUnlockedWordsCount();
         int totalWords = LevelRepository.getAllWordTasks().size();
 
         tvSummaryStats.setText(String.format(
-                new Locale("uk", "UA"),
-                "⭐ Зірочок зібрано: %d   |   🐾 Відкрито друзів: %d з %d",
-                stars, unlocked, totalWords
+                Locale.forLanguageTag("uk-UA"),
+                "⭐ Зірочок: %d   |   🔥 Рекорд серії: %d   |   🐾 Друзів: %d з %d",
+                stars, bestStreak, unlocked, totalWords
         ));
 
         List<String> mastered = progressManager.getMasteredItems();

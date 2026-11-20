@@ -115,8 +115,28 @@ RECORDING_SEQUENCE: List[Tuple[str, str]] = [
     ("word_yama", "Яма"),
 ]
 
+# Додатковий пакет розширення Букваря v4.0 (--append-pack v4: 58 елементів = 5 фонем + 21 склад + 32 слова)
+PACK_V4_SEQUENCE: List[Tuple[str, str]] = [
+    ("snd_h", "Г"), ("snd_kh", "Х"), ("snd_ch", "Ч"), ("snd_j", "Й"), ("snd_ts", "Ц"),
+    ("snd_la", "ЛА"), ("snd_pa", "ПА"), ("snd_ru", "РУ"), ("snd_no", "НО"),
+    ("snd_ha", "ГА"), ("snd_ho", "ГО"), ("snd_ra", "РА"), ("snd_my", "МИ"),
+    ("snd_zi", "ЗИ"), ("snd_ne", "НЕ"), ("snd_bo", "БО"), ("snd_mo", "МО"),
+    ("snd_re", "РЕ"), ("snd_mu", "МУ"), ("snd_kha", "ХА"), ("snd_za", "ЗА"),
+    ("snd_ky", "КИ"), ("snd_tsia", "ЦЯ"), ("snd_lia", "ЛЯ"), ("snd_dy", "ДИ"), ("snd_nia", "НЯ"),
+    ("word_nis", "Ніс"), ("word_rot", "Рот"), ("word_oko", "Око"),
+    ("word_sup", "Суп"), ("word_chai", "Чай"), ("word_lid", "Лід"),
+    ("word_lialia", "Ляля"), ("word_kytsia", "Киця"), ("word_lapa", "Лапа"),
+    ("word_ruka", "Рука"), ("word_noha", "Нога"), ("word_koza", "Коза"), ("word_mysha", "Миша"),
+    ("word_zyma", "Зима"), ("word_lito", "Літо"), ("word_nebo", "Небо"), ("word_more", "Море"),
+    ("word_hora", "Гора"), ("word_mukha", "Муха"), ("word_dynia", "Диня"), ("word_mylo", "Мило"),
+    ("word_banan", "Банан"), ("word_lymon", "Лимон"), ("word_kavun", "Кавун"),
+    ("word_kotyk", "Котик"), ("word_pesyk", "Песик"), ("word_ranok", "Ранок"),
+    ("word_mashyna", "Машина"), ("word_malyna", "Малина"), ("word_korova", "Корова"),
+    ("word_moloko", "Молоко"), ("word_raketa", "Ракета"),
+]
+
 # Проривні глухі приголосні — нормалізуємо трохи м'якше, щоб не піднімати кімнатний шум
-SOFT_VOICELESS_IDS = {"snd_k", "snd_t", "snd_p", "snd_s", "snd_sh"}
+SOFT_VOICELESS_IDS = {"snd_k", "snd_t", "snd_p", "snd_s", "snd_sh", "snd_kh", "snd_ch", "snd_ts"}
 
 # Автоматичні ритмічні лупи для проривних приголосних на «Містку складів»
 PLOSIVE_AUTO_LOOPS = {
@@ -342,6 +362,7 @@ def run_self_test() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Нарізка єдиного голосового запису для Лапо-Місії")
     parser.add_argument("input_audio", nargs="?", help="Шлях до записаного файлу (.m4a, .wav, .mp3, .caf)")
+    parser.add_argument("--append-pack", choices=["v4"], help="Нарізати лише пакет дозапису нових слів v4 (58 елементів)")
     parser.add_argument("--dry-run", action="store_true", help="Лише показати таблицю таймкодів без запису файлів")
     parser.add_argument("--self-test", action="store_true", help="Запустити самоперевірку алгоритму")
     args = parser.parse_args()
@@ -351,6 +372,8 @@ def main() -> int:
 
     if not args.input_audio:
         parser.error("Вкажіть шлях до аудіофайлу або використайте --self-test")
+
+    active_seq = PACK_V4_SEQUENCE if args.append_pack == "v4" else RECORDING_SEQUENCE
 
     in_path = Path(args.input_audio).expanduser().resolve()
     if not in_path.exists():
@@ -362,22 +385,22 @@ def main() -> int:
     total_sec = len(samples) / TARGET_SR
     print(f"   Тривалість запису: {total_sec:.1f} с")
 
-    segments = detect_segments(samples, TARGET_SR, len(RECORDING_SEQUENCE))
-    print(f"🔍 Знайдено голосових сегментів: {len(segments)} (очікується: {len(RECORDING_SEQUENCE)})")
+    segments = detect_segments(samples, TARGET_SR, len(active_seq))
+    print(f"🔍 Знайдено голосових сегментів: {len(segments)} (очікується: {len(active_seq)})")
 
-    limit = min(len(segments), len(RECORDING_SEQUENCE))
+    limit = min(len(segments), len(active_seq))
     for i in range(limit):
         s, e = segments[i]
-        cid, label = RECORDING_SEQUENCE[i]
+        cid, label = active_seq[i]
         print(f"   #{i+1:02d} [{s/TARGET_SR:6.2f}s – {e/TARGET_SR:6.2f}s] ({(e-s)/TARGET_SR:.2f}s) ➔ {cid:<12} «{label}»")
 
-    if len(segments) != len(RECORDING_SEQUENCE):
-        if len(segments) > len(RECORDING_SEQUENCE):
-            for extra_i in range(len(RECORDING_SEQUENCE), len(segments)):
+    if len(segments) != len(active_seq):
+        if len(segments) > len(active_seq):
+            for extra_i in range(len(active_seq), len(segments)):
                 s, e = segments[extra_i]
                 print(f"   ⚠️ ЗАЙВИЙ СЕГМЕНТ #{extra_i+1:02d} [{s/TARGET_SR:6.2f}s – {e/TARGET_SR:6.2f}s] ({(e-s)/TARGET_SR:.2f}s)")
         print(
-            f"\n⚠️ Кількість сегментів ({len(segments)}) відрізняється від {len(RECORDING_SEQUENCE)}. "
+            f"\n⚠️ Кількість сегментів ({len(segments)}) відрізняється від {len(active_seq)}. "
             f"Перевірте таблицю вище перед записом у гру!",
             file=sys.stderr,
         )
@@ -389,18 +412,21 @@ def main() -> int:
         return 0
 
     mastered_cache = {}
-    for i, (cid, _label) in enumerate(RECORDING_SEQUENCE):
+    for i, (cid, _label) in enumerate(active_seq):
         s, e = segments[i]
         clip = master_clip(samples, s, e, cid, TARGET_SR)
         mastered_cache[cid] = clip
         write_canonical_riff_wav(SHARED_RAW_DIR / f"{cid}.wav", clip, TARGET_SR)
 
-    # Автогенерація м'яких ритмічних лупів для Б, Д, К, Т із записаного голосу
+    # Автогенерація м'яких ритмічних лупів для Б, Д, К, Т із записаного голосу (якщо присутні у пакеті)
+    auto_count = 0
     for loop_id, src_id in PLOSIVE_AUTO_LOOPS.items():
-        loop_clip = build_plosive_loop(mastered_cache[src_id], TARGET_SR)
-        write_canonical_riff_wav(SHARED_RAW_DIR / f"{loop_id}.wav", loop_clip, TARGET_SR)
+        if src_id in mastered_cache:
+            loop_clip = build_plosive_loop(mastered_cache[src_id], TARGET_SR)
+            write_canonical_riff_wav(SHARED_RAW_DIR / f"{loop_id}.wav", loop_clip, TARGET_SR)
+            auto_count += 1
 
-    print(f"\n✅ Записано {len(RECORDING_SEQUENCE)} голосових файлів + {len(PLOSIVE_AUTO_LOOPS)} лупів у shared-assets/res/raw/!")
+    print(f"\n✅ Записано {len(active_seq)} голосових файлів + {auto_count} лупів у shared-assets/res/raw/!")
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "export_assets_for_ios.py")], check=True)
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "build_ipad_pwa.py")], check=True)
     return 0

@@ -1,12 +1,13 @@
 /**
- * «Альбом друзів» (StickerBookScreen) для iPad Pro 10.5" (1112×834 pt Landscape + Portrait):
- * - Адаптивна галерея на всі 22 слова з 4 раундів
- * - Відкриті друзі сяють у повному кольорі, вимовляють своє слово українською та пускають зірковий салют при дотику!
- * - Ще не відкриті друзі чекають у вигляді загадкових силуетів «? ? ?»
+ * Тематичний «Альбом друзів» v4.0 (StickerBookScreen) для iPad Pro 10.5":
+ * - Великі візуальні вкладки колекцій для 4-річної дитини (`🌟 Усі`, `🐾 Тося і я`, `🦊 Звірята`, `🏠 Родина і дім`, `🌈 Природа і смаколики`)
+ * - Золотий значок колекції `🏆`, коли відкрито всі слова у тематиці!
+ * - Усі 60 слів з 5 раундів Букваря з інтерактивним озвучуванням і мікро-анімацією при дотику
  */
 
 import { LevelRepository, WordTask } from '../data/LevelRepository';
 import { JuicySpring } from '../engine/JuicySpring';
+import { GameSessionRules } from '../ports/FeedbackPorts';
 import { ParticleTheme } from '../views/ConfettiOverlay';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
 import { AppContext, AppScreen, ScreenId } from './ScreenRouter';
@@ -14,7 +15,10 @@ import { AppContext, AppScreen, ScreenId } from './ScreenRouter';
 export class StickerBookScreen implements AppScreen {
   private readonly ctx: AppContext;
   private rootEl: HTMLDivElement | null = null;
+  private gridEl: HTMLDivElement | null = null;
+  private filterBarEl: HTMLElement | null = null;
   private mascot: PuppyMascotCanvas | null = null;
+  private activeThemeId: string = 'all';
 
   constructor(ctx: AppContext) {
     this.ctx = ctx;
@@ -29,7 +33,6 @@ export class StickerBookScreen implements AppScreen {
     const allWords: WordTask[] = LevelRepository.getAllWordTasks();
     const unlockedCount = this.ctx.progressManager.getUnlockedWordsCount();
 
-    // Верхній HUD
     const hud = document.createElement('header');
     hud.className = 'top-hud';
     hud.innerHTML = `
@@ -47,7 +50,19 @@ export class StickerBookScreen implements AppScreen {
     `;
     root.appendChild(hud);
 
-    // Скролована галерея карток друзів (5 колонок у 1112×834 Landscape, 3 колонки у Portrait)
+    // Тематичні вкладки колекцій із Золотими значками 🏆
+    const filterBar = document.createElement('nav');
+    filterBar.id = 'sticker-theme-tabs';
+    filterBar.style.display = 'flex';
+    filterBar.style.alignItems = 'center';
+    filterBar.style.justifyContent = 'center';
+    filterBar.style.flexWrap = 'wrap';
+    filterBar.style.gap = '10px';
+    filterBar.style.padding = '4px 24px 8px 24px';
+    filterBar.style.zIndex = '20';
+    root.appendChild(filterBar);
+    this.filterBarEl = filterBar;
+
     const galleryWrap = document.createElement('main');
     galleryWrap.style.flex = '1';
     galleryWrap.style.overflowY = 'auto';
@@ -55,13 +70,94 @@ export class StickerBookScreen implements AppScreen {
     galleryWrap.style.padding = '8px 26px 128px 26px';
 
     const grid = document.createElement('div');
+    grid.id = 'stickers-grid';
     grid.style.display = 'grid';
-    grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(186px, 1fr))';
-    grid.style.gap = '18px';
+    grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(182px, 1fr))';
+    grid.style.gap = '16px';
     grid.style.maxWidth = '1060px';
     grid.style.margin = '0 auto';
+    galleryWrap.appendChild(grid);
+    root.appendChild(galleryWrap);
+    this.gridEl = grid;
 
-    for (const item of allWords) {
+    this.renderThemeTabs();
+    this.renderStickersGrid();
+
+    const mascotDock = document.createElement('div');
+    mascotDock.className = 'mascot-helper-dock';
+    const mascotBtn = document.createElement('button');
+    mascotBtn.className = 'mascot-canvas-btn';
+    mascotBtn.setAttribute('aria-label', 'Привітання Тосі');
+    mascotDock.appendChild(mascotBtn);
+    root.appendChild(mascotDock);
+
+    this.mascot = new PuppyMascotCanvas(108);
+    this.mascot.mount(mascotBtn);
+
+    container.appendChild(root);
+
+    const homeBtn = hud.querySelector('#btn-home') as HTMLButtonElement;
+    JuicySpring.attach(homeBtn, true);
+    JuicySpring.attach(mascotBtn, true);
+
+    homeBtn.addEventListener('click', () => this.ctx.navigate(ScreenId.VALLEY));
+    mascotBtn.addEventListener('click', () => {
+      JuicySpring.bounceJoyfully(mascotBtn);
+      this.mascot?.celebrate(2000);
+      this.ctx.soundManager.playVoice('prompt_stickers');
+    });
+
+    this.ctx.soundManager.playVoice('prompt_stickers');
+    this.mascot.celebrate(2000);
+  }
+
+  private renderThemeTabs(): void {
+    if (!this.filterBarEl) return;
+    this.filterBarEl.innerHTML = '';
+
+    const tabs = [
+      { id: 'all', label: `🌟 Усі (${this.ctx.progressManager.getUnlockedWordsCount()}/${LevelRepository.getAllWordTasks().length})`, completed: false },
+      ...LevelRepository.getThemes().map((t) => {
+        const total = LevelRepository.getWordsForTheme(t.id).length;
+        const done = this.ctx.progressManager.getUnlockedWordsCountForTheme(t.id);
+        const completed = this.ctx.progressManager.isThemeCompleted(t.id);
+        return {
+          id: t.id,
+          label: `${completed ? '🏆 ' : ''}${t.icon} ${t.title} (${done}/${total})`,
+          completed,
+        };
+      }),
+    ];
+
+    for (const tab of tabs) {
+      const btn = document.createElement('button');
+      const isActive = tab.id === this.activeThemeId;
+      btn.className = `mode-pill${isActive ? ' active' : ''}`;
+      btn.style.height = '44px';
+      btn.style.padding = '0 16px';
+      btn.style.fontSize = '16px';
+      if (tab.completed && !isActive) {
+        btn.style.borderColor = '#F59E0B';
+        btn.style.background = '#FEF3C7';
+      }
+      btn.textContent = tab.label;
+      JuicySpring.attach(btn, true);
+      btn.addEventListener('click', () => {
+        if (this.activeThemeId === tab.id) return;
+        this.activeThemeId = tab.id;
+        this.renderThemeTabs();
+        this.renderStickersGrid();
+      });
+      this.filterBarEl.appendChild(btn);
+    }
+  }
+
+  private renderStickersGrid(): void {
+    if (!this.gridEl) return;
+    this.gridEl.innerHTML = '';
+
+    const filteredWords = LevelRepository.getWordsForTheme(this.activeThemeId);
+    for (const item of filteredWords) {
       const unlocked = this.ctx.progressManager.isWordUnlocked(item.targetWord);
       const card = document.createElement('button');
       card.style.position = 'relative';
@@ -104,15 +200,7 @@ export class StickerBookScreen implements AppScreen {
           this.ctx.soundManager.playVoice(item.wordAudioId);
           JuicySpring.bounceJoyfully(card);
           this.mascot?.celebrate(1800);
-          if (imgEl) {
-            imgEl.style.transform = 'rotate(-10deg) scale(1.16)';
-            setTimeout(() => {
-              imgEl.style.transform = 'rotate(8deg) scale(1.12)';
-            }, 180);
-            setTimeout(() => {
-              imgEl.style.transform = 'rotate(0deg) scale(1)';
-            }, 380);
-          }
+          GameSessionRules.playElementRevival(imgEl, item.revivalAnim);
           const r = card.getBoundingClientRect();
           this.ctx.confetti.burstAt(r.left + r.width * 0.5, r.top + r.height * 0.45, ParticleTheme.RAINBOW_STARS, 34);
         } else {
@@ -120,49 +208,14 @@ export class StickerBookScreen implements AppScreen {
           this.mascot?.encourage(1500);
           if (imgEl) {
             imgEl.style.transform = 'translateX(-6px)';
-            setTimeout(() => {
-              imgEl.style.transform = 'translateX(6px)';
-            }, 110);
-            setTimeout(() => {
-              imgEl.style.transform = 'translateX(0px)';
-            }, 220);
+            setTimeout(() => { imgEl.style.transform = 'translateX(6px)'; }, 110);
+            setTimeout(() => { imgEl.style.transform = 'translateX(0px)'; }, 220);
           }
         }
       });
 
-      grid.appendChild(card);
+      this.gridEl.appendChild(card);
     }
-
-    galleryWrap.appendChild(grid);
-    root.appendChild(galleryWrap);
-
-    // Кутовий помічник Цуценя Тося
-    const mascotDock = document.createElement('div');
-    mascotDock.className = 'mascot-helper-dock';
-    const mascotBtn = document.createElement('button');
-    mascotBtn.className = 'mascot-canvas-btn';
-    mascotBtn.setAttribute('aria-label', 'Привітання Тосі');
-    mascotDock.appendChild(mascotBtn);
-    root.appendChild(mascotDock);
-
-    this.mascot = new PuppyMascotCanvas(108);
-    this.mascot.mount(mascotBtn);
-
-    container.appendChild(root);
-
-    const homeBtn = hud.querySelector('#btn-home') as HTMLButtonElement;
-    JuicySpring.attach(homeBtn, true);
-    JuicySpring.attach(mascotBtn, true);
-
-    homeBtn.addEventListener('click', () => this.ctx.navigate(ScreenId.VALLEY));
-    mascotBtn.addEventListener('click', () => {
-      JuicySpring.bounceJoyfully(mascotBtn);
-      this.mascot?.celebrate(2000);
-      this.ctx.soundManager.playVoice('prompt_stickers');
-    });
-
-    this.ctx.soundManager.playVoice('prompt_stickers');
-    this.mascot.celebrate(2000);
   }
 
   destroy(): void {

@@ -9,6 +9,7 @@
 import { SoundManager, VoiceSequenceStep } from '../audio/SoundManager';
 import { LevelRepository, shuffleArray, WordTask } from '../data/LevelRepository';
 import { JuicySpring, proMotionLoop } from '../engine/JuicySpring';
+import { GameSessionRules } from '../ports/FeedbackPorts';
 import { ParticleTheme } from '../views/ConfettiOverlay';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
 import { SyllableArcsCanvas } from '../views/SyllableArcsCanvas';
@@ -237,11 +238,12 @@ export class WordBuilderScreen implements AppScreen {
   private renderRoundPills(): void {
     if (!this.roundPillsBarEl) return;
     this.roundPillsBarEl.innerHTML = '';
-    for (let r = 1; r <= 4; r++) {
+    for (const meta of LevelRepository.getRoundsMeta()) {
+      const r = meta.number;
       if (!this.ctx.progressManager.isRoundEnabled(r)) continue;
       const btn = document.createElement('button');
       btn.className = `mode-pill${r === this.activeRound ? ' active' : ''}`;
-      btn.textContent = r === 4 ? '4 • Ї Ґ Я' : `Раунд ${r}`;
+      btn.textContent = meta.shortLabel;
       JuicySpring.attach(btn, true);
       btn.addEventListener('click', () => {
         if (this.activeRound === r) return;
@@ -276,12 +278,13 @@ export class WordBuilderScreen implements AppScreen {
       this.charBadgeEl.classList.remove('revealed');
     }
 
-    // Будуємо комірки слова
+    // Будуємо комірки слова (адаптивний розмір для 3..6 літер)
     if (this.slotsRowEl) {
       this.slotsRowEl.innerHTML = '';
       this.slotEls = [];
       this.filledFlags = chars.map(() => false);
-      const slotSize = chars.length >= 5 ? 92 : 98;
+      const slotSize = chars.length >= 6 ? 80 : chars.length === 5 ? 90 : 98;
+      this.slotsRowEl.style.gap = chars.length >= 6 ? '10px' : '14px';
 
       chars.forEach((expectedChar, idx) => {
         const slotBtn = document.createElement('button');
@@ -309,12 +312,16 @@ export class WordBuilderScreen implements AppScreen {
       this.tiles = [];
 
       const pool = LevelRepository.buildShuffledLettersPool(task);
+      const tileW = pool.length >= 7 ? 84 : pool.length === 6 ? 94 : 102;
+      const tileH = pool.length >= 7 ? 92 : pool.length === 6 ? 100 : 108;
+      this.trayRowEl.style.gap = pool.length >= 7 ? '10px' : '14px';
       for (const ch of pool) {
         const isVowel = LevelRepository.isVowel(ch);
         const tileEl = document.createElement('div');
         tileEl.className = `bukvar-tile ${isVowel ? 'vowel' : 'consonant'}`;
-        tileEl.style.width = '102px';
-        tileEl.style.height = '108px';
+        tileEl.style.width = `${tileW}px`;
+        tileEl.style.height = `${tileH}px`;
+        if (pool.length >= 7) tileEl.style.fontSize = '38px';
         tileEl.style.cursor = 'grab';
         tileEl.textContent = ch;
 
@@ -509,7 +516,7 @@ export class WordBuilderScreen implements AppScreen {
     this.mascot?.encourage(1500);
     this.springTileBack(tile);
 
-    if (this.wrongTries >= 2) {
+    if (GameSessionRules.shouldActivateSmartHint(this.wrongTries, this.hintShown)) {
       this.activateSmartHint();
     } else {
       const task = this.currentTask();
@@ -594,6 +601,9 @@ export class WordBuilderScreen implements AppScreen {
     const totalStars = this.ctx.progressManager.addStar();
     if (this.starsValEl) {
       this.starsValEl.textContent = String(totalStars);
+      if (this.ctx.progressManager.isStreakMilestone()) {
+        this.ctx.confetti.burstAt(960, 72, ParticleTheme.RAINBOW_STARS, 42);
+      }
     }
 
     this.playWordSynthesis(this.ctx.progressManager.isBubblePartyMilestone(totalStars));
@@ -651,9 +661,11 @@ export class WordBuilderScreen implements AppScreen {
 
   private revealAndAnimateLivingCharacter(word: string): void {
     if (!this.charImgEl || !this.charBadgeEl || !this.charCardEl) return;
+    const task = this.currentTask();
 
     this.charImgEl.classList.remove('silhouette-mystery');
-    this.charBadgeEl.textContent = `${word}`;
+    const streak = this.ctx.progressManager.getCurrentStreak();
+    this.charBadgeEl.textContent = streak >= 3 && streak % 3 === 0 ? `${word} • 🔥 ${streak}!` : `${word}`;
     this.charBadgeEl.classList.add('revealed');
     JuicySpring.bounceJoyfully(this.charCardEl);
 
@@ -661,35 +673,14 @@ export class WordBuilderScreen implements AppScreen {
     const cx = rect.left + rect.width * 0.5;
     const cy = rect.top + rect.height * 0.5;
 
-    // Унікальне «оживлення» слів за змістом!
-    if (word === 'КОЛО') {
-      this.charImgEl.style.transform = 'rotate(360deg) scale(1.16)';
-      this.ctx.confetti.burstAt(cx, cy, ParticleTheme.RAINBOW_STARS, 55);
-    } else if (word === 'РИБА' || word === 'ВОДА') {
-      this.charImgEl.style.transform = 'translateX(18px) rotate(-10deg) scale(1.16)';
-      setTimeout(() => {
-        if (this.charImgEl) this.charImgEl.style.transform = 'translateX(-14px) rotate(8deg) scale(1.14)';
-      }, 220);
-      setTimeout(() => {
-        if (this.charImgEl) this.charImgEl.style.transform = 'scale(1.12)';
-      }, 450);
+    // Тематичне «Оживлення слів» через єдиний порт FeedbackPorts!
+    GameSessionRules.playElementRevival(this.charImgEl, task.revivalAnim);
+    if (task.revivalAnim === 'FLOAT_BUBBLES') {
       this.ctx.confetti.burstAt(cx, cy, ParticleTheme.WATER_SPLASH, 55);
-    } else if (word === 'ЛІС' || word === 'МАК') {
-      this.charImgEl.style.transform = 'scale(1.18)';
+    } else if (task.revivalAnim === 'FLUTTER_FLY') {
       this.ctx.confetti.burstAt(cx, cy, ParticleTheme.DANDELION_PUFFS, 55);
-    } else if (word === 'ПОЇЗД' || word === 'ЇЖАК') {
-      this.charImgEl.style.transform = 'translateX(22px) scale(1.16)';
-      setTimeout(() => {
-        if (this.charImgEl) this.charImgEl.style.transform = 'translateX(0px) scale(1.12)';
-      }, 340);
-      this.ctx.confetti.burstAt(cx, cy, ParticleTheme.RAINBOW_STARS, 60);
     } else {
-      // ЖАБА, КІТ, ПЕС та інші друзі високо підстрибують від радості!
-      this.charImgEl.style.transform = 'translateY(-22px) scale(1.20)';
-      setTimeout(() => {
-        if (this.charImgEl) this.charImgEl.style.transform = 'translateY(0px) scale(1.12)';
-      }, 300);
-      this.ctx.confetti.burstAt(cx, cy, ParticleTheme.RAINBOW_STARS, 55);
+      this.ctx.confetti.burstAt(cx, cy, ParticleTheme.RAINBOW_STARS, 58);
     }
   }
 

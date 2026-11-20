@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Завдання для Механіки 2: складання цілого слова з літер та оживлення малюнка.
+ * Завдання для Механіки 2: складання цілого слова з літер, прив'язка до теми колекції та анімація оживлення.
  */
 public class WordTask {
     private final int roundNumber;
@@ -13,6 +13,8 @@ public class WordTask {
     private final String distractorLetter;
     private final int imageResId;
     private final int wordAudioResId;
+    private final String themeId;
+    private final String revivalAnim;
 
     public WordTask(
             int roundNumber,
@@ -21,11 +23,25 @@ public class WordTask {
             int imageResId,
             int wordAudioResId
     ) {
+        this(roundNumber, targetWord, distractorLetter, imageResId, wordAudioResId, "animals", "BOUNCE_JOY");
+    }
+
+    public WordTask(
+            int roundNumber,
+            String targetWord,
+            String distractorLetter,
+            int imageResId,
+            int wordAudioResId,
+            String themeId,
+            String revivalAnim
+    ) {
         this.roundNumber = roundNumber;
         this.targetWord = targetWord;
         this.distractorLetter = distractorLetter;
         this.imageResId = imageResId;
         this.wordAudioResId = wordAudioResId;
+        this.themeId = themeId != null ? themeId : "animals";
+        this.revivalAnim = revivalAnim != null ? revivalAnim : "BOUNCE_JOY";
     }
 
     public int getRoundNumber() {
@@ -46,6 +62,14 @@ public class WordTask {
 
     public int getWordAudioResId() {
         return wordAudioResId;
+    }
+
+    public String getThemeId() {
+        return themeId;
+    }
+
+    public String getRevivalAnim() {
+        return revivalAnim;
     }
 
     /**

@@ -1,3 +1,4 @@
+// AUTO-GENERATED FROM shared-assets/content/curriculum.json BY tools/sync_curriculum.py — DO NOT EDIT MANUALLY
 package com.reading.pawreading.data;
 
 import com.reading.pawreading.R;
@@ -10,52 +11,103 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Репозиторій усіх рівнів гри:
- * - Етап 1: Склади для гри «Місток складів» (з розвилкою та словами-прикладами)
- * - Етап 2: 4 раунди слів зростаючої складності для гри «Конструктор слів»
- * - Карта чистих українських фонем та ознака голосних/приголосних (Буквар)
+ * Єдиний згенерований репозиторій навчальної програми Букваря «Лапо-Місія» (Android ↔ iPadOS).
  */
 public class LevelRepository {
 
+    public static class ThemeInfo {
+        public final String id;
+        public final String icon;
+        public final String title;
+
+        public ThemeInfo(String id, String icon, String title) {
+            this.id = id;
+            this.icon = icon;
+            this.title = title;
+        }
+    }
+
+    private static final int ROUND_COUNT = 5;
     private static final Map<String, Integer> PHONEME_MAP = new HashMap<>();
+    private static final Map<Integer, String> ROUND_TITLES = new LinkedHashMap<>();
+    private static final Map<Integer, String> ROUND_PILLS = new LinkedHashMap<>();
     private static final Set<String> VOWELS = new HashSet<>(
-            Arrays.asList("А", "О", "У", "І", "И", "Е", "Я", "Ї")
+            Arrays.asList("І", "Ї", "А", "Е", "И", "О", "У", "Я")
+    );
+    private static final Set<Character> SONORANTS = new HashSet<>(
+            Arrays.asList('Л', 'Р', 'Н', 'М', 'В', 'Й')
     );
 
     static {
-        // Голосні
-        PHONEME_MAP.put("А", R.raw.snd_a);
-        PHONEME_MAP.put("О", R.raw.snd_o);
-        PHONEME_MAP.put("У", R.raw.snd_u);
         PHONEME_MAP.put("І", R.raw.snd_i);
-        PHONEME_MAP.put("И", R.raw.snd_y);
-        PHONEME_MAP.put("Е", R.raw.snd_e);
-
-        // Приголосні
-        PHONEME_MAP.put("М", R.raw.snd_m);
-        PHONEME_MAP.put("Б", R.raw.snd_b);
-        PHONEME_MAP.put("Д", R.raw.snd_d);
-        PHONEME_MAP.put("К", R.raw.snd_k);
-        PHONEME_MAP.put("Т", R.raw.snd_t);
-        PHONEME_MAP.put("П", R.raw.snd_p);
-        PHONEME_MAP.put("С", R.raw.snd_s);
-        PHONEME_MAP.put("Ж", R.raw.snd_zh);
-        PHONEME_MAP.put("Л", R.raw.snd_l);
-        PHONEME_MAP.put("Р", R.raw.snd_r);
-        PHONEME_MAP.put("В", R.raw.snd_v);
-        PHONEME_MAP.put("Ш", R.raw.snd_sh);
-        PHONEME_MAP.put("Н", R.raw.snd_n);
-        PHONEME_MAP.put("З", R.raw.snd_z);
-
-        // Магічні літери Раунду 4
         PHONEME_MAP.put("Ї", R.raw.snd_yi);
-        PHONEME_MAP.put("Ґ", R.raw.snd_g_hard);
+        PHONEME_MAP.put("А", R.raw.snd_a);
+        PHONEME_MAP.put("Б", R.raw.snd_b);
+        PHONEME_MAP.put("В", R.raw.snd_v);
+        PHONEME_MAP.put("Д", R.raw.snd_d);
+        PHONEME_MAP.put("Е", R.raw.snd_e);
+        PHONEME_MAP.put("Ж", R.raw.snd_zh);
+        PHONEME_MAP.put("З", R.raw.snd_z);
+        PHONEME_MAP.put("И", R.raw.snd_y);
+        PHONEME_MAP.put("К", R.raw.snd_k);
+        PHONEME_MAP.put("Л", R.raw.snd_l);
+        PHONEME_MAP.put("М", R.raw.snd_m);
+        PHONEME_MAP.put("Н", R.raw.snd_n);
+        PHONEME_MAP.put("О", R.raw.snd_o);
+        PHONEME_MAP.put("П", R.raw.snd_p);
+        PHONEME_MAP.put("Р", R.raw.snd_r);
+        PHONEME_MAP.put("С", R.raw.snd_s);
+        PHONEME_MAP.put("Т", R.raw.snd_t);
+        PHONEME_MAP.put("У", R.raw.snd_u);
+        PHONEME_MAP.put("Ш", R.raw.snd_sh);
         PHONEME_MAP.put("Я", R.raw.snd_ya);
+        PHONEME_MAP.put("Ґ", R.raw.snd_g_hard);
+        PHONEME_MAP.put("Г", R.raw.snd_h);
+        PHONEME_MAP.put("Х", R.raw.snd_kh);
+        PHONEME_MAP.put("Ч", R.raw.snd_ch);
+        PHONEME_MAP.put("Й", R.raw.snd_j);
+        PHONEME_MAP.put("Ц", R.raw.snd_ts);
+
+        ROUND_TITLES.put(1, "Раунд 1 • 3 літери (КІТ, ПЕС, НІС, СУП…)");
+        ROUND_TITLES.put(2, "Раунд 2 • Прості 2 склади (МАМА, ЛАПА, РУКА…)");
+        ROUND_TITLES.put(3, "Раунд 3 • Відкриті склади (ЗИМА, МОРЕ, МИЛО…)");
+        ROUND_TITLES.put(4, "Раунд 4 • 5 літер та Ї, Ґ, Я (БАНАН, КОТИК, ЇЖАК…)");
+        ROUND_TITLES.put(5, "Раунд 5 • 3 відкриті склади (МАШИНА, МАЛИНА, МОЛОКО…)");
+
+        ROUND_PILLS.put(1, "1 ⭐");
+        ROUND_PILLS.put(2, "2 ⭐");
+        ROUND_PILLS.put(3, "3 ⭐");
+        ROUND_PILLS.put(4, "4 ✨");
+        ROUND_PILLS.put(5, "5 🚀");
+    }
+
+    public static int getRoundCount() {
+        return ROUND_COUNT;
+    }
+
+    public static String getRoundTitle(int roundNumber) {
+        String title = ROUND_TITLES.get(roundNumber);
+        return title != null ? title : ("Раунд " + roundNumber);
+    }
+
+    public static String getRoundPillLabel(int roundNumber) {
+        String pill = ROUND_PILLS.get(roundNumber);
+        return pill != null ? pill : (roundNumber + " ⭐");
+    }
+
+    public static List<ThemeInfo> getThemes() {
+        return Arrays.asList(
+                new ThemeInfo("body_tosia", "🐾", "Тося і я"),
+                new ThemeInfo("animals", "🦊", "Звірята"),
+                new ThemeInfo("family_home", "🏠", "Родина і дім"),
+                new ThemeInfo("nature_food", "🌈", "Природа і смаколики")
+        );
     }
 
     public static int getPhonemeSoundRes(String letter) {
@@ -63,16 +115,10 @@ public class LevelRepository {
         return res != null ? res : R.raw.snd_pop;
     }
 
-    /**
-     * Повертає true для голосних літер (коралово-червоний колір за методикою Букваря).
-     */
     public static boolean isVowel(String letter) {
         return letter != null && VOWELS.contains(letter);
     }
 
-    /**
-     * Завдання для Механіки 1: Злиття звуків у склади з прикладом живого слова та розвилкою.
-     */
     public static List<SyllableTask> getSyllableTasks() {
         return Arrays.asList(
                 new SyllableTask("М", "А", "МА", R.raw.snd_m_loop, R.raw.snd_a, R.raw.snd_ma,
@@ -90,13 +136,26 @@ public class LevelRepository {
                 new SyllableTask("Л", "І", "ЛІ", R.raw.snd_l_loop, R.raw.snd_i, R.raw.snd_li,
                         "О", R.raw.snd_lo, "ЛІС", R.drawable.img_forest, R.raw.word_lis),
                 new SyllableTask("Д", "І", "ДІ", R.raw.snd_d_loop, R.raw.snd_i, R.raw.snd_di,
-                        "А", R.raw.snd_da, "ДІМ", R.drawable.img_house, R.raw.word_dim)
+                        "А", R.raw.snd_da, "ДІМ", R.drawable.img_house, R.raw.word_dim),
+                new SyllableTask("Л", "А", "ЛА", R.raw.snd_l_loop, R.raw.snd_a, R.raw.snd_la,
+                        "І", R.raw.snd_li, "ЛАПА", R.drawable.img_paw, R.raw.word_lapa),
+                new SyllableTask("Р", "У", "РУ", R.raw.snd_r_loop, R.raw.snd_u, R.raw.snd_ru,
+                        "А", R.raw.snd_ra, "РУКА", R.drawable.img_hand, R.raw.word_ruka),
+                new SyllableTask("М", "И", "МИ", R.raw.snd_m_loop, R.raw.snd_y, R.raw.snd_my,
+                        "А", R.raw.snd_ma, "МИЛО", R.drawable.img_soap, R.raw.word_mylo),
+                new SyllableTask("М", "О", "МО", R.raw.snd_m_loop, R.raw.snd_o, R.raw.snd_mo,
+                        "У", R.raw.snd_mu, "МОРЕ", R.drawable.img_sea, R.raw.word_more),
+                new SyllableTask("С", "У", "СУ", R.raw.snd_s_loop, R.raw.snd_u, R.raw.snd_su,
+                        "О", R.raw.snd_so, "СУП", R.drawable.img_soup, R.raw.word_sup),
+                new SyllableTask("К", "И", "КИ", R.raw.snd_k_loop, R.raw.snd_y, R.raw.snd_ky,
+                        "О", R.raw.snd_ko, "КИЦЯ", R.drawable.img_kitty, R.raw.word_kytsia),
+                new SyllableTask("Д", "И", "ДИ", R.raw.snd_d_loop, R.raw.snd_y, R.raw.snd_dy,
+                        "О", R.raw.snd_do, "ДИНЯ", R.drawable.img_melon, R.raw.word_dynia),
+                new SyllableTask("Л", "Я", "ЛЯ", R.raw.snd_l_loop, R.raw.snd_ya, R.raw.snd_lia,
+                        "А", R.raw.snd_la, "ЛЯЛЯ", R.drawable.img_doll, R.raw.word_lialia)
         );
     }
 
-    /**
-     * Повертає слова для обраного раунду (1..4).
-     */
     public static List<WordTask> getWordsForRound(int roundNumber) {
         List<WordTask> result = new ArrayList<>();
         for (WordTask task : getAllWordTasks()) {
@@ -107,52 +166,84 @@ public class LevelRepository {
         return result;
     }
 
-    /**
-     * Усі 4 раунди слів відповідно до педагогічного плану.
-     */
+    public static List<WordTask> getWordsForTheme(String themeId) {
+        if (themeId == null || "all".equals(themeId)) {
+            return getAllWordTasks();
+        }
+        List<WordTask> result = new ArrayList<>();
+        for (WordTask task : getAllWordTasks()) {
+            if (themeId.equals(task.getThemeId())) {
+                result.add(task);
+            }
+        }
+        return result;
+    }
+
     public static List<WordTask> getAllWordTasks() {
         return Arrays.asList(
-                // Раунд 1: Стартові слова з 3 літер (CVC / VCV)
-                new WordTask(1, "КІТ", "О", R.drawable.img_cat, R.raw.word_kit),
-                new WordTask(1, "ПЕС", "А", R.drawable.img_dog, R.raw.word_pes),
-                new WordTask(1, "ЛЕВ", "А", R.drawable.img_lion, R.raw.word_lev),
-                new WordTask(1, "КИТ", "О", R.drawable.img_whale, R.raw.word_kyt),
-                new WordTask(1, "ЛИС", "А", R.drawable.img_fox, R.raw.word_lys),
-                new WordTask(1, "РАК", "У", R.drawable.img_crayfish, R.raw.word_rak),
-                new WordTask(1, "СІК", "О", R.drawable.img_juice, R.raw.word_sik),
-                new WordTask(1, "ОСА", "И", R.drawable.img_wasp, R.raw.word_osa),
-                new WordTask(1, "МАК", "У", R.drawable.img_poppy, R.raw.word_mak),
-                new WordTask(1, "ДІМ", "О", R.drawable.img_house, R.raw.word_dim),
-                new WordTask(1, "ЖУК", "І", R.drawable.img_beetle, R.raw.word_zhuk),
-                new WordTask(1, "СИР", "А", R.drawable.img_cheese, R.raw.word_syr),
-                new WordTask(1, "МЕД", "У", R.drawable.img_honey, R.raw.word_med),
-                new WordTask(1, "ЛІС", "О", R.drawable.img_forest, R.raw.word_lis),
-
-                // Раунд 2: Прості 4-літерні слова з повторюваними складами
-                new WordTask(2, "МАМА", "О", R.drawable.img_mom, R.raw.word_mama),
-                new WordTask(2, "ТАТО", "У", R.drawable.img_dad, R.raw.word_tato),
-                new WordTask(2, "БАБА", "І", R.drawable.img_grandma, R.raw.word_baba),
-                new WordTask(2, "ДІДО", "А", R.drawable.img_grandpa, R.raw.word_dido),
-                new WordTask(2, "КАША", "О", R.drawable.img_porridge, R.raw.word_kasha),
-
-                // Раунд 3: 4-літерні слова з різними відкритими складами
-                new WordTask(3, "РИБА", "О", R.drawable.img_fish, R.raw.word_ryba),
-                new WordTask(3, "СОВА", "У", R.drawable.img_owl, R.raw.word_sova),
-                new WordTask(3, "ЖАБА", "І", R.drawable.img_frog, R.raw.word_zhaba),
-                new WordTask(3, "ВОДА", "И", R.drawable.img_water, R.raw.word_voda),
-                new WordTask(3, "КОЛО", "А", R.drawable.img_wheel, R.raw.word_kolo),
-
-                // Раунд 4: Магічні українські літери (Ї, Ґ, Я)
-                new WordTask(4, "ЇЖАК", "О", R.drawable.img_hedgehog, R.raw.word_yizhak),
-                new WordTask(4, "ПОЇЗД", "А", R.drawable.img_train, R.raw.word_poyizd),
-                new WordTask(4, "ҐАВА", "У", R.drawable.img_crow, R.raw.word_gava),
-                new WordTask(4, "ЯМА", "І", R.drawable.img_pit, R.raw.word_yama)
+                new WordTask(1, "КІТ", "О", R.drawable.img_cat, R.raw.word_kit, "animals", "BOUNCE_JOY"),
+                new WordTask(1, "ПЕС", "А", R.drawable.img_dog, R.raw.word_pes, "animals", "BOUNCE_JOY"),
+                new WordTask(1, "ЛЕВ", "А", R.drawable.img_lion, R.raw.word_lev, "animals", "BOUNCE_JOY"),
+                new WordTask(1, "КИТ", "О", R.drawable.img_whale, R.raw.word_kyt, "animals", "FLOAT_BUBBLES"),
+                new WordTask(1, "ЛИС", "А", R.drawable.img_fox, R.raw.word_lys, "animals", "BOUNCE_JOY"),
+                new WordTask(1, "РАК", "У", R.drawable.img_crayfish, R.raw.word_rak, "animals", "FLOAT_BUBBLES"),
+                new WordTask(1, "СІК", "О", R.drawable.img_juice, R.raw.word_sik, "nature_food", "FLOAT_BUBBLES"),
+                new WordTask(1, "ОСА", "И", R.drawable.img_wasp, R.raw.word_osa, "animals", "FLUTTER_FLY"),
+                new WordTask(1, "МАК", "У", R.drawable.img_poppy, R.raw.word_mak, "nature_food", "BOUNCE_JOY"),
+                new WordTask(1, "ДІМ", "О", R.drawable.img_house, R.raw.word_dim, "family_home", "WARM_HEARTS"),
+                new WordTask(1, "ЖУК", "І", R.drawable.img_beetle, R.raw.word_zhuk, "animals", "FLUTTER_FLY"),
+                new WordTask(1, "СИР", "А", R.drawable.img_cheese, R.raw.word_syr, "nature_food", "BOUNCE_JOY"),
+                new WordTask(1, "МЕД", "У", R.drawable.img_honey, R.raw.word_med, "nature_food", "WARM_HEARTS"),
+                new WordTask(1, "ЛІС", "О", R.drawable.img_forest, R.raw.word_lis, "nature_food", "BOUNCE_JOY"),
+                new WordTask(1, "НІС", "О", R.drawable.img_nose, R.raw.word_nis, "body_tosia", "BOUNCE_JOY"),
+                new WordTask(1, "РОТ", "А", R.drawable.img_mouth, R.raw.word_rot, "body_tosia", "WARM_HEARTS"),
+                new WordTask(1, "ОКО", "У", R.drawable.img_eye, R.raw.word_oko, "body_tosia", "BOUNCE_JOY"),
+                new WordTask(1, "СУП", "А", R.drawable.img_soup, R.raw.word_sup, "nature_food", "FLOAT_BUBBLES"),
+                new WordTask(1, "ЧАЙ", "О", R.drawable.img_tea, R.raw.word_chai, "nature_food", "WARM_HEARTS"),
+                new WordTask(1, "ЛІД", "А", R.drawable.img_ice, R.raw.word_lid, "nature_food", "FLOAT_BUBBLES"),
+                new WordTask(2, "МАМА", "О", R.drawable.img_mom, R.raw.word_mama, "family_home", "WARM_HEARTS"),
+                new WordTask(2, "ТАТО", "У", R.drawable.img_dad, R.raw.word_tato, "family_home", "WARM_HEARTS"),
+                new WordTask(2, "БАБА", "І", R.drawable.img_grandma, R.raw.word_baba, "family_home", "WARM_HEARTS"),
+                new WordTask(2, "ДІДО", "А", R.drawable.img_grandpa, R.raw.word_dido, "family_home", "WARM_HEARTS"),
+                new WordTask(2, "КАША", "О", R.drawable.img_porridge, R.raw.word_kasha, "nature_food", "WARM_HEARTS"),
+                new WordTask(2, "ЛЯЛЯ", "О", R.drawable.img_doll, R.raw.word_lialia, "family_home", "WARM_HEARTS"),
+                new WordTask(2, "КИЦЯ", "У", R.drawable.img_kitty, R.raw.word_kytsia, "animals", "BOUNCE_JOY"),
+                new WordTask(2, "ЛАПА", "О", R.drawable.img_paw, R.raw.word_lapa, "body_tosia", "BOUNCE_JOY"),
+                new WordTask(2, "РУКА", "І", R.drawable.img_hand, R.raw.word_ruka, "body_tosia", "WARM_HEARTS"),
+                new WordTask(2, "НОГА", "У", R.drawable.img_leg, R.raw.word_noha, "body_tosia", "BOUNCE_JOY"),
+                new WordTask(2, "КОЗА", "И", R.drawable.img_goat, R.raw.word_koza, "animals", "BOUNCE_JOY"),
+                new WordTask(2, "МИША", "О", R.drawable.img_mouse, R.raw.word_mysha, "animals", "ZOOM_SPIN"),
+                new WordTask(3, "РИБА", "О", R.drawable.img_fish, R.raw.word_ryba, "animals", "FLOAT_BUBBLES"),
+                new WordTask(3, "СОВА", "У", R.drawable.img_owl, R.raw.word_sova, "animals", "FLUTTER_FLY"),
+                new WordTask(3, "ЖАБА", "І", R.drawable.img_frog, R.raw.word_zhaba, "animals", "BOUNCE_JOY"),
+                new WordTask(3, "ВОДА", "И", R.drawable.img_water, R.raw.word_voda, "nature_food", "FLOAT_BUBBLES"),
+                new WordTask(3, "КОЛО", "А", R.drawable.img_wheel, R.raw.word_kolo, "family_home", "ZOOM_SPIN"),
+                new WordTask(3, "ЗИМА", "О", R.drawable.img_winter, R.raw.word_zyma, "nature_food", "FLOAT_BUBBLES"),
+                new WordTask(3, "ЛІТО", "У", R.drawable.img_summer, R.raw.word_lito, "nature_food", "WARM_HEARTS"),
+                new WordTask(3, "НЕБО", "А", R.drawable.img_sky, R.raw.word_nebo, "nature_food", "FLUTTER_FLY"),
+                new WordTask(3, "МОРЕ", "І", R.drawable.img_sea, R.raw.word_more, "nature_food", "FLOAT_BUBBLES"),
+                new WordTask(3, "ГОРА", "У", R.drawable.img_mountain, R.raw.word_hora, "nature_food", "BOUNCE_JOY"),
+                new WordTask(3, "МУХА", "О", R.drawable.img_fly, R.raw.word_mukha, "animals", "FLUTTER_FLY"),
+                new WordTask(3, "ДИНЯ", "О", R.drawable.img_melon, R.raw.word_dynia, "nature_food", "BOUNCE_JOY"),
+                new WordTask(3, "МИЛО", "А", R.drawable.img_soap, R.raw.word_mylo, "family_home", "FLOAT_BUBBLES"),
+                new WordTask(4, "ЇЖАК", "О", R.drawable.img_hedgehog, R.raw.word_yizhak, "animals", "BOUNCE_JOY"),
+                new WordTask(4, "ПОЇЗД", "А", R.drawable.img_train, R.raw.word_poyizd, "family_home", "ZOOM_SPIN"),
+                new WordTask(4, "ҐАВА", "У", R.drawable.img_crow, R.raw.word_gava, "animals", "FLUTTER_FLY"),
+                new WordTask(4, "ЯМА", "І", R.drawable.img_pit, R.raw.word_yama, "nature_food", "BOUNCE_JOY"),
+                new WordTask(4, "БАНАН", "О", R.drawable.img_banana, R.raw.word_banan, "nature_food", "BOUNCE_JOY"),
+                new WordTask(4, "ЛИМОН", "А", R.drawable.img_lemon, R.raw.word_lymon, "nature_food", "BOUNCE_JOY"),
+                new WordTask(4, "КАВУН", "І", R.drawable.img_watermelon, R.raw.word_kavun, "nature_food", "BOUNCE_JOY"),
+                new WordTask(4, "КОТИК", "А", R.drawable.img_kitten, R.raw.word_kotyk, "animals", "WARM_HEARTS"),
+                new WordTask(4, "ПЕСИК", "О", R.drawable.img_puppy_friend, R.raw.word_pesyk, "animals", "BOUNCE_JOY"),
+                new WordTask(4, "РАНОК", "У", R.drawable.img_morning, R.raw.word_ranok, "nature_food", "WARM_HEARTS"),
+                new WordTask(5, "МАШИНА", "О", R.drawable.img_car, R.raw.word_mashyna, "family_home", "ZOOM_SPIN"),
+                new WordTask(5, "МАЛИНА", "У", R.drawable.img_raspberry, R.raw.word_malyna, "nature_food", "WARM_HEARTS"),
+                new WordTask(5, "КОРОВА", "І", R.drawable.img_cow, R.raw.word_korova, "animals", "BOUNCE_JOY"),
+                new WordTask(5, "МОЛОКО", "А", R.drawable.img_milk, R.raw.word_moloko, "nature_food", "FLOAT_BUBBLES"),
+                new WordTask(5, "РАКЕТА", "У", R.drawable.img_rocket, R.raw.word_raketa, "family_home", "ZOOM_SPIN")
         );
     }
 
-    /**
-     * Завдання для Міні-гри «Повітряні кульки» (впізнавання складів та коротких слів на слух).
-     */
     public static List<BalloonTask> getBalloonTasks() {
         return Arrays.asList(
                 new BalloonTask("МА", R.raw.snd_ma, "КО", R.raw.snd_ko, "СУ", R.raw.snd_su),
@@ -166,13 +257,24 @@ public class LevelRepository {
                 new BalloonTask("ЛЕВ", R.raw.word_lev, "ЛИС", R.raw.word_lys, "КИТ", R.raw.word_kyt),
                 new BalloonTask("РАК", R.raw.word_rak, "СІК", R.raw.word_sik, "ОСА", R.raw.word_osa),
                 new BalloonTask("МАМА", R.raw.word_mama, "ТАТО", R.raw.word_tato, "КАША", R.raw.word_kasha),
-                new BalloonTask("СОВА", R.raw.word_sova, "РИБА", R.raw.word_ryba, "ЖАБА", R.raw.word_zhaba)
+                new BalloonTask("СОВА", R.raw.word_sova, "РИБА", R.raw.word_ryba, "ЖАБА", R.raw.word_zhaba),
+                new BalloonTask("ЛА", R.raw.snd_la, "МО", R.raw.snd_mo, "РУ", R.raw.snd_ru),
+                new BalloonTask("МИ", R.raw.snd_my, "ЗИ", R.raw.snd_zi, "ПА", R.raw.snd_pa),
+                new BalloonTask("НЕ", R.raw.snd_ne, "БО", R.raw.snd_bo, "ГА", R.raw.snd_ha),
+                new BalloonTask("МУ", R.raw.snd_mu, "ХА", R.raw.snd_kha, "ЗА", R.raw.snd_za),
+                new BalloonTask("НІС", R.raw.word_nis, "РОТ", R.raw.word_rot, "ОКО", R.raw.word_oko),
+                new BalloonTask("СУП", R.raw.word_sup, "ЧАЙ", R.raw.word_chai, "ЛІД", R.raw.word_lid),
+                new BalloonTask("ЛАПА", R.raw.word_lapa, "РУКА", R.raw.word_ruka, "НОГА", R.raw.word_noha),
+                new BalloonTask("ЛЯЛЯ", R.raw.word_lialia, "КИЦЯ", R.raw.word_kytsia, "МИША", R.raw.word_mysha),
+                new BalloonTask("ЗИМА", R.raw.word_zyma, "ЛІТО", R.raw.word_lito, "НЕБО", R.raw.word_nebo),
+                new BalloonTask("МОРЕ", R.raw.word_more, "ГОРА", R.raw.word_hora, "МИЛО", R.raw.word_mylo),
+                new BalloonTask("БАНАН", R.raw.word_banan, "ЛИМОН", R.raw.word_lymon, "КАВУН", R.raw.word_kavun),
+                new BalloonTask("КОТИК", R.raw.word_kotyk, "ПЕСИК", R.raw.word_pesyk, "РАНОК", R.raw.word_ranok),
+                new BalloonTask("МАШИНА", R.raw.word_mashyna, "РАКЕТА", R.raw.word_raketa, "КОРОВА", R.raw.word_korova),
+                new BalloonTask("МАЛИНА", R.raw.word_malyna, "МОЛОКО", R.raw.word_moloko, "ДИНЯ", R.raw.word_dynia)
         );
     }
 
-    /**
-     * Завдання для Міні-гри «Складовий потяг» (читання 2-складових слів вагончиками).
-     */
     public static List<SyllableTrainTask> getTrainTasks() {
         return Arrays.asList(
                 new SyllableTrainTask("РИ", R.raw.snd_ry, "БА", R.raw.snd_ba,
@@ -207,7 +309,102 @@ public class LevelRepository {
                         "ДІДО", R.drawable.img_grandpa, R.raw.word_dido),
                 new SyllableTrainTask("ҐА", R.raw.snd_ga, "ВА", R.raw.snd_va,
                         "КО", R.raw.snd_ko, "ЛО", R.raw.snd_lo,
-                        "ҐАВА", R.drawable.img_crow, R.raw.word_gava)
+                        "ҐАВА", R.drawable.img_crow, R.raw.word_gava),
+                new SyllableTrainTask("ЛА", R.raw.snd_la, "ПА", R.raw.snd_pa,
+                        "КО", R.raw.snd_ko, "СУ", R.raw.snd_su,
+                        "ЛАПА", R.drawable.img_paw, R.raw.word_lapa),
+                new SyllableTrainTask("РУ", R.raw.snd_ru, "КА", R.raw.snd_ka,
+                        "БА", R.raw.snd_ba, "ТО", R.raw.snd_to,
+                        "РУКА", R.drawable.img_hand, R.raw.word_ruka),
+                new SyllableTrainTask("НО", R.raw.snd_no, "ГА", R.raw.snd_ha,
+                        "МА", R.raw.snd_ma, "ЛО", R.raw.snd_lo,
+                        "НОГА", R.drawable.img_leg, R.raw.word_noha),
+                new SyllableTrainTask("КО", R.raw.snd_ko, "ЗА", R.raw.snd_za,
+                        "ША", R.raw.snd_sha, "ЛІ", R.raw.snd_li,
+                        "КОЗА", R.drawable.img_goat, R.raw.word_koza),
+                new SyllableTrainTask("МИ", R.raw.snd_my, "ША", R.raw.snd_sha,
+                        "ДА", R.raw.snd_da, "РИ", R.raw.snd_ry,
+                        "МИША", R.drawable.img_mouse, R.raw.word_mysha),
+                new SyllableTrainTask("КИ", R.raw.snd_ky, "ЦЯ", R.raw.snd_tsia,
+                        "ВА", R.raw.snd_va, "ДО", R.raw.snd_do,
+                        "КИЦЯ", R.drawable.img_kitty, R.raw.word_kytsia),
+                new SyllableTrainTask("ЛЯ", R.raw.snd_lia, "ЛЯ", R.raw.snd_lia,
+                        "КО", R.raw.snd_ko, "БА", R.raw.snd_ba,
+                        "ЛЯЛЯ", R.drawable.img_doll, R.raw.word_lialia),
+                new SyllableTrainTask("ЗИ", R.raw.snd_zi, "МА", R.raw.snd_ma,
+                        "ТО", R.raw.snd_to, "СУ", R.raw.snd_su,
+                        "ЗИМА", R.drawable.img_winter, R.raw.word_zyma),
+                new SyllableTrainTask("ЛІ", R.raw.snd_li, "ТО", R.raw.snd_to,
+                        "БА", R.raw.snd_ba, "ША", R.raw.snd_sha,
+                        "ЛІТО", R.drawable.img_summer, R.raw.word_lito),
+                new SyllableTrainTask("НЕ", R.raw.snd_ne, "БО", R.raw.snd_bo,
+                        "КА", R.raw.snd_ka, "РИ", R.raw.snd_ry,
+                        "НЕБО", R.drawable.img_sky, R.raw.word_nebo),
+                new SyllableTrainTask("МО", R.raw.snd_mo, "РЕ", R.raw.snd_re,
+                        "ВА", R.raw.snd_va, "ЛО", R.raw.snd_lo,
+                        "МОРЕ", R.drawable.img_sea, R.raw.word_more),
+                new SyllableTrainTask("ГО", R.raw.snd_ho, "РА", R.raw.snd_ra,
+                        "МА", R.raw.snd_ma, "ТО", R.raw.snd_to,
+                        "ГОРА", R.drawable.img_mountain, R.raw.word_hora),
+                new SyllableTrainTask("МУ", R.raw.snd_mu, "ХА", R.raw.snd_kha,
+                        "БА", R.raw.snd_ba, "СО", R.raw.snd_so,
+                        "МУХА", R.drawable.img_fly, R.raw.word_mukha),
+                new SyllableTrainTask("МИ", R.raw.snd_my, "ЛО", R.raw.snd_lo,
+                        "ДА", R.raw.snd_da, "ША", R.raw.snd_sha,
+                        "МИЛО", R.drawable.img_soap, R.raw.word_mylo)
         );
+    }
+
+    /**
+     * Єдиний алгоритм складових дуг українського Букваря (враховує відкриті склади та збіги шумний + сонорний: Я-БЛУ-КО).
+     */
+    public static List<int[]> computeUkrainianSyllableSpans(String word) {
+        List<int[]> spans = new ArrayList<>();
+        if (word == null || word.isEmpty()) return spans;
+
+        int n = word.length();
+        List<Integer> vowelPositions = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            if (isVowel(String.valueOf(word.charAt(i)))) {
+                vowelPositions.add(i);
+            }
+        }
+
+        if (vowelPositions.size() <= 1) {
+            spans.add(new int[]{0, n - 1});
+            return spans;
+        }
+
+        int start = 0;
+        for (int vIdx = 0; vIdx < vowelPositions.size(); vIdx++) {
+            if (vIdx == vowelPositions.size() - 1) {
+                spans.add(new int[]{start, n - 1});
+            } else {
+                int v1 = vowelPositions.get(vIdx);
+                int v2 = vowelPositions.get(vIdx + 1);
+                int consonantsBetween = v2 - v1 - 1;
+                int end;
+                if (consonantsBetween <= 1) {
+                    end = v1;
+                } else {
+                    char c1 = word.charAt(v1 + 1);
+                    char c2 = word.charAt(v1 + 2);
+                    // Якщо перший у збігу не сонорний і не 'Й', а другий сонорний (напр. БЛ у Я-БЛУ-КО), обидва йдуть до наступного складу
+                    if (consonantsBetween == 2 && !SONORANTS.contains(c1) && c1 != '\'' && SONORANTS.contains(c2)) {
+                        end = v1;
+                    } else {
+                        end = v1 + 1;
+                        if (end + 1 < n && word.charAt(end) == '\'') {
+                            end = v1;
+                        } else if (end + 1 < n && word.charAt(end + 1) == '\'') {
+                            end = end + 1;
+                        }
+                    }
+                }
+                spans.add(new int[]{start, end});
+                start = end + 1;
+            }
+        }
+        return spans;
     }
 }
