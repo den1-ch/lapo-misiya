@@ -196,6 +196,8 @@ class DualStackPolyglotServer(http.server.ThreadingHTTPServer):
 
     address_family = socket.AF_INET6
     allow_reuse_address = True
+    request_queue_size = 64
+    daemon_threads = True
 
     def __init__(
         self,
@@ -212,25 +214,42 @@ class DualStackPolyglotServer(http.server.ThreadingHTTPServer):
         self.server_bind()
         self.server_activate()
 
-    def get_request(self) -> Tuple[socket.socket, Any]:
-        conn, addr = super().get_request()
-        client_host = addr[0].replace("::ffff:", "") if isinstance(addr, tuple) and addr else str(addr)
-        conn.settimeout(5.0)
+    def process_request_thread(self, request: socket.socket, client_address: Any) -> None:
+        """
+        Виконуємо розпізнавання HTTP vs HTTPS (MSG_PEEK + TLS handshake) виключно у робочому потоці,
+        а НЕ в головному циклі accept()/get_request(), щоб спекулятивні порожні TCP-з'єднання Safari
+        ніколи не блокували завантаження SVG та аудіофайлів (регресія bug-20261122-160916).
+        """
+        client_host = (
+            client_address[0].replace("::ffff:", "")
+            if isinstance(client_address, tuple) and client_address
+            else str(client_address)
+        )
+        conn: socket.socket = request
         try:
+            conn.settimeout(8.0)
             first_byte = conn.recv(1, socket.MSG_PEEK)
-            conn.settimeout(None)
+            if not first_byte:
+                self.shutdown_request(conn)
+                return
             if first_byte == b"\x16" and self.ssl_ctx is not None:
                 print(f"🔒 Вхідне HTTPS-з'єднання від {client_host}")
-                tls_conn = self.ssl_ctx.wrap_socket(conn, server_side=True)
-                return tls_conn, addr
-            print(f"📲 Вхідне HTTP-з'єднання від {client_host}")
+                conn = self.ssl_ctx.wrap_socket(conn, server_side=True)
+            else:
+                print(f"📲 Вхідне HTTP-з'єднання від {client_host}")
+            conn.settimeout(20.0)
+            super().process_request_thread(conn, client_address)
         except ssl.SSLError as exc:
-            print(f"⚠️ TLS-попередження від {client_host} ({exc.reason}) — натисніть у Safari «Детальніше ➔ Відвідати цей вебсайт» або використайте http://")
-            conn.close()
-            raise
+            print(
+                f"⚠️ TLS-попередження від {client_host} ({exc.reason}) — "
+                "натисніть у Safari «Детальніше ➔ Відвідати цей вебсайт» або використайте http://"
+            )
+            self.shutdown_request(conn)
+        except (TimeoutError, socket.timeout, ConnectionResetError, BrokenPipeError):
+            self.shutdown_request(conn)
         except Exception:
-            conn.settimeout(None)
-        return conn, addr
+            self.handle_error(conn, client_address)
+            self.shutdown_request(conn)
 
 
 class IPadPwaHandler(http.server.SimpleHTTPRequestHandler):
@@ -240,7 +259,7 @@ class IPadPwaHandler(http.server.SimpleHTTPRequestHandler):
         ".json": "application/json; charset=utf-8",
         ".js": "application/javascript; charset=utf-8",
         ".css": "text/css; charset=utf-8",
-        ".svg": "image/svg+xml",
+        ".svg": "image/svg+xml; charset=utf-8",
         ".m4a": "audio/mp4",
         ".wav": "audio/wav",
         ".png": "image/png",

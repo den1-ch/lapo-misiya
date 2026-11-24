@@ -28,6 +28,7 @@ public final class PawReadingJvmTestSuite {
     public static void main(String[] args) {
         testVowelsAndPhonemes();
         testBukvarSyllableSpansEngine();
+        testSyllableReadingChunks();
         testAllWordTasksPhonemeCoverageAndPools();
         testSyllableBridgeTasks();
         testBalloonAndTrainTasksUniqueness();
@@ -134,6 +135,39 @@ public final class PawReadingJvmTestSuite {
                 actualCounts.put(ch, actualCounts.getOrDefault(ch, 0) + 1);
             }
             assertEquals(expectedCounts, actualCounts, "Мультимножина літер пулу для " + word);
+        }
+        passedTests++;
+    }
+
+    private static void testSyllableReadingChunks() {
+        List<LevelRepository.ReadingChunk> malyna = LevelRepository.computeWordReadingChunks("МАЛИНА");
+        assertEquals(3, malyna.size(), "МАЛИНА має читатися як 3 склади [МА, ЛИ, НА], а не 6 літер");
+        assertEquals("МА", malyna.get(0).text, "1-й склад МАЛИНА");
+        assertEquals("ЛИ", malyna.get(1).text, "2-й склад МАЛИНА");
+        assertEquals("НА", malyna.get(2).text, "3-й склад МАЛИНА");
+
+        List<LevelRepository.ReadingChunk> kit = LevelRepository.computeWordReadingChunks("КІТ");
+        assertEquals(2, kit.size(), "КІТ має читатися як [КІ, Т]");
+        assertEquals("КІ", kit.get(0).text, "1-й блок КІТ");
+        assertEquals("Т", kit.get(1).text, "2-й блок КІТ");
+
+        List<LevelRepository.ReadingChunk> banan = LevelRepository.computeWordReadingChunks("БАНАН");
+        assertEquals(3, banan.size(), "БАНАН має читатися як [БА, НА, Н]");
+        assertEquals("БА", banan.get(0).text, "1-й блок БАНАН");
+        assertEquals("НА", banan.get(1).text, "2-й блок БАНАН");
+        assertEquals("Н", banan.get(2).text, "3-й блок БАНАН");
+
+        for (WordTask task : LevelRepository.getAllWordTasks()) {
+            String w = task.getTargetWord();
+            List<LevelRepository.ReadingChunk> chunks = LevelRepository.computeWordReadingChunks(w);
+            assertTrue(!chunks.isEmpty(), "Непорожні складові блоки для " + w);
+            int expectedStart = 0;
+            for (LevelRepository.ReadingChunk c : chunks) {
+                assertEquals(expectedStart, c.startIdx, "Неперервність індексів для " + w);
+                assertTrue(c.audioResId != 0 && c.audioResId != R.raw.snd_pop, "Валідний аудіоресурс для " + c.text + " у " + w);
+                expectedStart = c.endIdx + 1;
+            }
+            assertEquals(w.length(), expectedStart, "Повне покриття слова " + w);
         }
         passedTests++;
     }

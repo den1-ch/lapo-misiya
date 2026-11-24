@@ -1,6 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M50,10 C72.09,10 90,27.91 90,50 C90,72.09 72.09,90 50,90 C27.91,90 10,72.09 10,50 C10,27.91 27.91,10 50,10 Z" fill="#DCFCE7" />
-  <path d="M38,18 H56 L54,62 L72,68 C78,70 78,80 70,80 H36 C32,80 32,74 34,66 Z" fill="#FED7AA" stroke="#C2410C" stroke-width="2.8" stroke-linejoin="round" />
-  <path d="M33,66 H56 L74,71 C78,73 77,82 69,82 H33 Z" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5" />
-  <path d="M33,78 H74" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+  <!-- Soft ground shadow -->
+  <path d="M20.00,87.00 A32.00,5.50 0 1,0 84.00,87.00 A32.00,5.50 0 1,0 20.00,87.00 Z" fill="#0284C7" fill-opacity="0.18" />
+  <!-- Sporty blue shorts leg at top -->
+  <path d="M26,12 H54 L52,32 H24 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="2.2" stroke-linejoin="round" />
+  <!-- Warm calf & knee -->
+  <path d="M28,32 H50 L49,62 H30 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="2.2" stroke-linejoin="round" />
+  <!-- Cozy striped white sock -->
+  <path d="M30,54 H49 V68 H30 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6" />
+  <path d="M30,58 H49" fill="none" stroke="#FB7185" stroke-width="2.6" />
+  <!-- Bright cheerful red-and-white sneaker -->
+  <path d="M26,66 H54 C64,66 78,70 82,78 C83,82 80,85 74,85 H26 C22,85 21,82 22,78 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="2.4" stroke-linejoin="round" />
+  <!-- Thick white sneaker sole & toe cap -->
+  <path d="M22,80 H82 C82,84 79,86 74,86 H26 C23,86 22,84 22,80 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.6" />
+  <path d="M70,71 C77,72 81,75 82,80 H70 Z" fill="#FFFFFF" />
+  <!-- Crisp shoelaces -->
+  <path d="M52,68 L57,72 M57,70 L62,74 M62,72 L67,76" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
 </svg>

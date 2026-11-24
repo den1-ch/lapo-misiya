@@ -35,7 +35,7 @@ from typing import List, Tuple
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW_OUT_DIR = REPO_ROOT / "shared-assets" / "res" / "raw"
 BRAIN_SCRATCH = Path("/Users/denysch/.gemini/antigravity/brain/69bed2c6-9269-4e2d-85ef-613c269c474e/scratch")
-CACHE_DIR = BRAIN_SCRATCH / "achird_v4_batches"
+CACHE_DIR = BRAIN_SCRATCH / "achird_v4_uk_batches"
 KEY_FILE = BRAIN_SCRATCH / ".gemini_key"
 
 API_BASE = "https://generativelanguage.googleapis.com/v1beta"
@@ -43,13 +43,37 @@ PRIMARY_MODEL = "gemini-3.8-flash-tts"
 FALLBACK_MODEL = "gemini-3.8-flash-lite-tts"
 VOICE_NAME = "Achird"
 
+# Унікальний український фонетичний якір на старті кожного батчу (містить Ї, І, Є),
+# щоб мультимовний автодетектор Gemini 3.8 TTS з першої мілісекунди вмикав чисту українську фонетику
+# (тверде «РЕ», «НЕ», «МИ», «КИ», глоткове «ГА/ГО», ніколи російське «РЄ» чи «МІ»!).
+# Перший сегмент (якір) автоматично відкидається під час нарізки (clips[1:])!
+UKRAINIAN_ANCHOR = "Їжачок читає українською"
+UK_SYLLABLE_STYLE = (
+    "native Ukrainian speaker (uk-UA), crystal-clear Ukrainian Bukvar pronunciation "
+    "with hard non-palatalized consonants before Е and И (hard РЕ like ребус, never Russian рє), "
+    "warm, gentle, encouraging"
+)
+UK_WORD_STYLE = (
+    "native Ukrainian speaker (uk-UA), authentic Ukrainian pronunciation "
+    "with hard consonants before Е and И and soft glottal Г, warm, clear, gentle, smiling"
+)
+UK_VOWEL_STYLE = (
+    "native Ukrainian speaker (uk-UA), warm friendly primary school Bukvar teacher, "
+    "pronouncing each standalone Ukrainian vowel clearly and melodically (А, О, У, І, И, Е, Я, Ї)"
+)
+UK_PHONEME_STYLE = (
+    "native Ukrainian speaker (uk-UA), Bukvar phonics teacher, pronouncing ONLY the pure short consonant "
+    "phoneme sound (NOT the alphabet letter name: say short 'м' not 'ем', 'с' not 'ес', 'б' not 'бе', "
+    "'к' not 'ка', 'р' not 'ер', glottal Ukrainian 'г', hard plosive 'ґ'), crisp, warm, clear"
+)
+
 SEP = ". <short pause> <short pause> "
 
 # (batch_id, style, [(clip_id, spoken_uk_text), ...])
 ACHIRD_BATCHES: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     (
         "achird_01_syllables_a",
-        "warm, clear, gentle, encouraging",
+        UK_SYLLABLE_STYLE,
         [
             ("snd_la", "Ла"), ("snd_pa", "Па"), ("snd_ru", "Ру"), ("snd_no", "Но"),
             ("snd_ha", "Га"), ("snd_ho", "Го"), ("snd_ra", "Ра"), ("snd_my", "Ми"),
@@ -58,7 +82,7 @@ ACHIRD_BATCHES: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     ),
     (
         "achird_02_syllables_b",
-        "warm, clear, gentle, encouraging",
+        UK_SYLLABLE_STYLE,
         [
             ("snd_mo", "Мо"), ("snd_re", "Ре"), ("snd_mu", "Му"), ("snd_kha", "Ха"),
             ("snd_za", "За"), ("snd_ky", "Ки"), ("snd_tsia", "Ця"), ("snd_lia", "Ля"),
@@ -67,7 +91,7 @@ ACHIRD_BATCHES: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     ),
     (
         "achird_03_words_v36",
-        "warm, clear, gentle, smiling",
+        UK_WORD_STYLE,
         [
             ("word_lev", "Лев"), ("word_kyt", "Кит"), ("word_lys", "Лис"),
             ("word_rak", "Рак"), ("word_sik", "Сік"), ("word_osa", "Оса"),
@@ -75,7 +99,7 @@ ACHIRD_BATCHES: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     ),
     (
         "achird_04_words_r1_r2",
-        "warm, clear, gentle, smiling",
+        UK_WORD_STYLE,
         [
             ("word_nis", "Ніс"), ("word_rot", "Рот"), ("word_oko", "Око"),
             ("word_sup", "Суп"), ("word_chai", "Чай"), ("word_lid", "Лід"),
@@ -84,7 +108,7 @@ ACHIRD_BATCHES: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     ),
     (
         "achird_05_words_r2_r3",
-        "warm, clear, gentle, smiling",
+        UK_WORD_STYLE,
         [
             ("word_noha", "Нога"), ("word_koza", "Коза"), ("word_mysha", "Миша"),
             ("word_zyma", "Зима"), ("word_lito", "Літо"), ("word_nebo", "Небо"),
@@ -93,7 +117,7 @@ ACHIRD_BATCHES: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     ),
     (
         "achird_06_words_r3_r4",
-        "warm, clear, gentle, smiling",
+        UK_WORD_STYLE,
         [
             ("word_mylo", "Мило"), ("word_banan", "Банан"), ("word_lymon", "Лимон"),
             ("word_kavun", "Кавун"), ("word_kotyk", "Котик"), ("word_pesyk", "Песик"), ("word_ranok", "Ранок"),
@@ -101,10 +125,54 @@ ACHIRD_BATCHES: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     ),
     (
         "achird_07_words_r5",
-        "warm, clear, gentle, smiling",
+        UK_WORD_STYLE,
         [
             ("word_mashyna", "Машина"), ("word_malyna", "Малина"), ("word_korova", "Корова"),
             ("word_moloko", "Молоко"), ("word_raketa", "Ракета"),
+        ],
+    ),
+    (
+        "achird_08_syllables_c",
+        UK_SYLLABLE_STYLE,
+        [
+            ("snd_na", "На"), ("snd_ly", "Ли"), ("snd_shy", "Ши"),
+            ("snd_ro", "Ро"), ("snd_ke", "Ке"), ("snd_sa", "Са"),
+            ("snd_po", "По"), ("snd_pe", "Пе"), ("snd_ty", "Ти"),
+        ],
+    ),
+    (
+        "achird_09_syllables_d",
+        UK_SYLLABLE_STYLE,
+        [
+            ("snd_sy", "Си"), ("snd_vu", "Ву"), ("snd_ki", "Кі"),
+            ("snd_le", "Ле"), ("snd_zhu", "Жу"), ("snd_me", "Ме"),
+            ("snd_ni", "Ні"), ("snd_si", "Сі"), ("snd_cha", "Ча"),
+        ],
+    ),
+    (
+        "achird_10_vowels",
+        UK_VOWEL_STYLE,
+        [
+            ("snd_a", "А"), ("snd_o", "О"), ("snd_u", "У"), ("snd_i", "І"),
+            ("snd_y", "И"), ("snd_e", "Е"), ("snd_ya", "Я"), ("snd_yi", "Ї"),
+        ],
+    ),
+    (
+        "achird_11_consonants_a",
+        UK_PHONEME_STYLE,
+        [
+            ("snd_m", "Ммм"), ("snd_n", "Ннн"), ("snd_l", "Ллл"), ("snd_r", "Ррр"),
+            ("snd_v", "Ввв"), ("snd_s", "Ссс"), ("snd_z", "Ззз"), ("snd_sh", "Шшш"),
+            ("snd_zh", "Жжж"), ("snd_kh", "Ххх"),
+        ],
+    ),
+    (
+        "achird_12_consonants_b",
+        UK_PHONEME_STYLE,
+        [
+            ("snd_b", "Б"), ("snd_p", "П"), ("snd_d", "Д"), ("snd_t", "Т"),
+            ("snd_k", "К"), ("snd_h", "Г"), ("snd_g_hard", "Ґ"), ("snd_ch", "Ч"),
+            ("snd_ts", "Ц"), ("snd_j", "Й"),
         ],
     ),
 ]
@@ -213,15 +281,18 @@ def gentle_trim_island(samples: List[float], sr: int) -> List[float]:
     win = sr // 100
     if len(samples) <= win * 2:
         return samples
-    active = [
-        i for i in range(0, len(samples) - win, win)
-        if math.sqrt(sum(x * x for x in samples[i : i + win]) / win) > 0.0012
+    rms_vals = [
+        math.sqrt(sum(x * x for x in samples[i : i + win]) / win)
+        for i in range(0, len(samples) - win, win)
     ]
+    peak_rms = max(rms_vals, default=0.0)
+    thresh = max(0.0035, peak_rms * 0.025)
+    active = [idx * win for idx, r in enumerate(rms_vals) if r > thresh]
     if not active:
         return samples
-    s = max(0, active[0] - int(sr * 0.080))
-    e = min(len(samples), active[-1] + win + int(sr * 0.240))
-    return apply_fades(samples[s:e], sr)
+    s = max(0, active[0] - int(sr * 0.055))
+    e = min(len(samples), active[-1] + win + int(sr * 0.180))
+    return apply_fades(samples[s:e], sr, fade_in_ms=14.0, fade_out_ms=45.0)
 
 
 def split_into_k_clips(samples: List[float], sr: int, k: int, batch_name: str) -> List[List[float]]:
@@ -233,17 +304,17 @@ def split_into_k_clips(samples: List[float], sr: int, k: int, batch_name: str) -
         math.sqrt(sum(x * x for x in samples[i : i + win]) / win)
         for i in range(0, len(samples) - win, win)
     ]
-    voiced = [idx for idx, r in enumerate(rms) if r >= 0.032]
+    voiced = [idx for idx, r in enumerate(rms) if r >= 0.012]
     if not voiced:
         raise RuntimeError(f"Батч {batch_name} порожній (тиша)!")
 
     first_v, last_v = voiced[0], voiced[-1]
-    for min_canyon_frames in (24, 18, 14):
+    for min_canyon_frames in (55, 35, 22):
         canyons = []
         in_quiet = False
         q_start = first_v
         for idx in range(first_v, last_v + 1):
-            if rms[idx] < 0.028:
+            if rms[idx] < 0.012:
                 if not in_quiet:
                     in_quiet = True
                     q_start = idx
@@ -312,18 +383,18 @@ def main() -> int:
         calls_made = 0
         for b_id, style, items in ACHIRD_BATCHES:
             batch_wav = CACHE_DIR / f"{b_id}.wav"
-            prompt_text = SEP.join(txt for _, txt in items) + "."
+            prompt_text = SEP.join([UKRAINIAN_ANCHOR] + [txt for _, txt in items]) + "."
             if not batch_wav.exists() or batch_wav.stat().st_size < 4000:
                 if calls_made > 0:
                     time.sleep(6)
-                print(f"🎙️ Запит до Gemini TTS ({VOICE_NAME}): {b_id} ({len(items)} елементів)...", flush=True)
+                print(f"🎙️ Запит до Gemini TTS ({VOICE_NAME}, uk-UA anchor): {b_id} ({len(items)} елементів)...", flush=True)
                 wav_bytes = fetch_tts_wav(api_key, style, prompt_text)
                 batch_wav.write_bytes(wav_bytes)
                 calls_made += 1
             else:
                 print(f"📦 З кешу: {b_id}.wav", flush=True)
         if args.fetch_only:
-            print(f"✅ Усі {len(ACHIRD_BATCHES)} батчів `{VOICE_NAME}` завантажено у кеш!")
+            print(f"✅ Усі {len(ACHIRD_BATCHES)} україномовних батчів `{VOICE_NAME}` завантажено у кеш!")
             return 0
 
     written = 0
@@ -332,7 +403,9 @@ def main() -> int:
         if not batch_wav.exists():
             raise RuntimeError(f"Відсутній батч у кеші: {batch_wav}")
         sr, samples = read_wav_mono(batch_wav)
-        clips = split_into_k_clips(samples, sr, len(items), b_id)
+        # Нарізаємо (1 якір + N елементів) та відкидаємо 0-й якірний сегмент «Їжачок читає українською»!
+        all_clips = split_into_k_clips(samples, sr, len(items) + 1, b_id)
+        clips = all_clips[1:]
         for (cid, _txt), clip_samples in zip(items, clips):
             write_canonical_wav(RAW_OUT_DIR / f"{cid}.wav", clip_samples, sr, target_peak=0.88)
             written += 1

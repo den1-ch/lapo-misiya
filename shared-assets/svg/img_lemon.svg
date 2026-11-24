@@ -1,6 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M14,50 C18,44 22,42 26,42 C34,26 66,26 74,42 C78,42 82,44 86,50 C82,56 78,58 74,58 C66,74 34,74 26,58 C22,58 18,56 14,50 Z" fill="#FDE047" stroke="#CA8A04" stroke-width="3" stroke-linejoin="round" />
-  <path d="M48,28 C52,18 64,16 68,24 C60,28 52,28 48,28 Z" fill="#22C55E" />
-  <path d="M38,42 C39.1,42 40,42.9 40,44 C40,45.1 39.1,46 38,46 C36.9,46 36,45.1 36,44 C36,42.9 36.9,42 38,42 Z" fill="#EAB308" />
-  <path d="M56,54 C57.1,54 58,54.9 58,56 C58,57.1 57.1,58 56,58 C54.9,58 54,57.1 54,56 C54,54.9 54.9,54 56,54 Z" fill="#EAB308" />
+  <!-- Soft shadow -->
+  <path d="M16.00,84.00 A34.00,6.50 0 1,0 84.00,84.00 A34.00,6.50 0 1,0 16.00,84.00 Z" fill="#CA8A04" fill-opacity="0.18" />
+  <!-- Fresh green leaves at top -->
+  <path d="M48,26 C40,14 26,16 28,28 C36,30 44,29 48,26 Z" fill="#22C55E" stroke="#15803D" stroke-width="1.6" />
+  <path d="M52,26 C60,15 73,18 70,28 C63,30 56,29 52,26 Z" fill="#16A34A" stroke="#15803D" stroke-width="1.6" />
+  <!-- Iconic bright yellow lemon silhouette with pointed ends -->
+  <path d="M12,54 C12,48 18,46 22,42 C30,30 40,26 50,26 C60,26 70,30 78,42 C82,46 88,48 88,54 C88,60 82,62 78,66 C70,77 60,80 50,80 C40,80 30,77 22,66 C18,62 12,60 12,54 Z" fill="#FDE047" stroke="#CA8A04" stroke-width="2.4" stroke-linejoin="round" />
+  <!-- Sunny underside shading -->
+  <path d="M22,62 C32,74 68,74 78,62 C70,76 30,76 22,62 Z" fill="#FACC15" />
+  <!-- Glossy curved shine & citrus dimple dots -->
+  <path d="M28,42 C36,34 52,32 62,36" fill="none" stroke="#FEF9C3" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M62.50,56.00 A1.50,1.50 0 1,0 65.50,56.00 A1.50,1.50 0 1,0 62.50,56.00 Z" fill="#EAB308" />
+  <path d="M68.50,52.00 A1.50,1.50 0 1,0 71.50,52.00 A1.50,1.50 0 1,0 68.50,52.00 Z" fill="#EAB308" />
+  <path d="M56.50,62.00 A1.50,1.50 0 1,0 59.50,62.00 A1.50,1.50 0 1,0 56.50,62.00 Z" fill="#EAB308" />
+  <!-- Cute smiling kawaii face -->
+  <path d="M37.50,52.00 A2.50,2.50 0 1,0 42.50,52.00 A2.50,2.50 0 1,0 37.50,52.00 Z" fill="#78350F" />
+  <path d="M55.50,52.00 A2.50,2.50 0 1,0 60.50,52.00 A2.50,2.50 0 1,0 55.50,52.00 Z" fill="#78350F" />
+  <path d="M38.30,51.00 A0.90,0.90 0 1,0 40.10,51.00 A0.90,0.90 0 1,0 38.30,51.00 Z" fill="#FFFFFF" />
+  <path d="M56.30,51.00 A0.90,0.90 0 1,0 58.10,51.00 A0.90,0.90 0 1,0 56.30,51.00 Z" fill="#FFFFFF" />
+  <path d="M32.00,57.00 A3.00,3.00 0 1,0 38.00,57.00 A3.00,3.00 0 1,0 32.00,57.00 Z" fill="#FB7185" fill-opacity="0.55" />
+  <path d="M60.00,57.00 A3.00,3.00 0 1,0 66.00,57.00 A3.00,3.00 0 1,0 60.00,57.00 Z" fill="#FB7185" fill-opacity="0.55" />
+  <path d="M45,57 C47,61 51,61 53,57" fill="none" stroke="#78350F" stroke-width="2.2" stroke-linecap="round" />
 </svg>

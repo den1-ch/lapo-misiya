@@ -1,8 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M16,52 H84 C82,76 68,86 50,86 C32,86 18,76 16,52 Z" fill="#F97316" />
-  <path d="M50,43 C68.78,43 84,47.03 84,52 C84,56.97 68.78,61 50,61 C31.22,61 16,56.97 16,52 C16,47.03 31.22,43 50,43 Z" fill="#FDE047" stroke="#EA580C" stroke-width="3" />
-  <path d="M40,47.5 C41.93,47.5 43.5,49.07 43.5,51 C43.5,52.93 41.93,54.5 40,54.5 C38.07,54.5 36.5,52.93 36.5,51 C36.5,49.07 38.07,47.5 40,47.5 Z" fill="#22C55E" />
-  <path d="M56,49 C58.21,49 60,50.79 60,53 C60,55.21 58.21,57 56,57 C53.79,57 52,55.21 52,53 C52,50.79 53.79,49 56,49 Z" fill="#EF4444" />
-  <path d="M49,46 C50.66,46 52,47.34 52,49 C52,50.66 50.66,52 49,52 C47.34,52 46,50.66 46,49 C46,47.34 47.34,46 49,46 Z" fill="#16A34A" />
-  <path d="M38,34 C35,28 41,22 38,16 M52,32 C49,26 55,20 52,14 M64,34 C61,28 67,22 64,16" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" fill="none" />
+  <!-- Table shadow -->
+  <path d="M14.00,86.00 A36.00,6.00 0 1,0 86.00,86.00 A36.00,6.00 0 1,0 14.00,86.00 Z" fill="#92400E" fill-opacity="0.16" />
+  <!-- Rising aromatic steam -->
+  <path d="M35,34 C31,27 38,22 35,14" fill="none" stroke="#BAE6FD" stroke-width="3" stroke-linecap="round" />
+  <path d="M50,30 C46,22 54,17 50,10" fill="none" stroke="#BAE6FD" stroke-width="3" stroke-linecap="round" />
+  <path d="M65,34 C61,27 68,22 65,14" fill="none" stroke="#BAE6FD" stroke-width="3" stroke-linecap="round" />
+  <!-- Soup ladle sticking out -->
+  <path d="M64,46 L82,20 C84,17 88,19 86,23 L71,48 Z" fill="#94A3B8" stroke="#475569" stroke-width="1.8" />
+  <!-- Golden broth surface inside bowl -->
+  <path d="M16.00,48.00 A34.00,11.00 0 1,0 84.00,48.00 A34.00,11.00 0 1,0 16.00,48.00 Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2.5" />
+  <!-- Colorful floating veggies: orange carrot slices, green peas, herbs -->
+  <path d="M31.50,48.00 A4.50,4.50 0 1,0 40.50,48.00 A4.50,4.50 0 1,0 31.50,48.00 Z" fill="#EA580C" />
+  <path d="M50.00,45.00 A4.00,4.00 0 1,0 58.00,45.00 A4.00,4.00 0 1,0 50.00,45.00 Z" fill="#EA580C" />
+  <path d="M42.80,51.00 A3.20,3.20 0 1,0 49.20,51.00 A3.20,3.20 0 1,0 42.80,51.00 Z" fill="#22C55E" />
+  <path d="M60.80,49.00 A3.20,3.20 0 1,0 67.20,49.00 A3.20,3.20 0 1,0 60.80,49.00 Z" fill="#22C55E" />
+  <path d="M26.50,46.00 A2.50,2.50 0 1,0 31.50,46.00 A2.50,2.50 0 1,0 26.50,46.00 Z" fill="#FEF08A" />
+  <path d="M44,44 C48,42 52,42 55,44" fill="none" stroke="#FEF9C3" stroke-width="2" stroke-linecap="round" />
+  <!-- Warm emerald soup bowl -->
+  <path d="M14,49 C15,72 28,83 50,83 C72,83 85,72 86,49 C74,56 26,56 14,49 Z" fill="#10B981" stroke="#047857" stroke-width="2.4" stroke-linejoin="round" />
+  <!-- Decorative golden stripe on bowl -->
+  <path d="M22,64 C36,69 64,69 78,64" fill="none" stroke="#FDE047" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M36,82 H64 L61,86 H39 Z" fill="#065F46" />
 </svg>

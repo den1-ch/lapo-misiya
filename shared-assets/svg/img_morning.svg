@@ -1,6 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M12,68 H88 V84 H12 Z" fill="#4ADE80" />
-  <path d="M24,68 C24,52 36,40 50,40 C64,40 76,52 76,68 Z" fill="#FACC15" stroke="#F59E0B" stroke-width="3" />
-  <path d="M50,22 V32 M26,34 L33,41 M74,34 L67,41 M16,54 L26,56 M84,54 L74,56" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" />
-  <path d="M12,68 C32,62 68,62 88,68" stroke="#16A34A" stroke-width="3" fill="none" />
+  <!-- Warm sunrise sky dome -->
+  <path d="M10,72 A40,40 0 0,1 90,72 Z" fill="#FEF08A" />
+  <path d="M16,72 A34,34 0 0,1 84,72 Z" fill="#FDE68A" />
+  <!-- Radiant golden sunbeams -->
+  <path d="M50,10 L50,21" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" />
+  <path d="M22,22 L30,30" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" />
+  <path d="M78,22 L70,30" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" />
+  <path d="M11,46 L21,49" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" />
+  <path d="M89,46 L79,49" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" />
+  <!-- Big smiling rising sun -->
+  <path d="M28.00,56.00 A22.00,22.00 0 1,0 72.00,56.00 A22.00,22.00 0 1,0 28.00,56.00 Z" fill="#FACC15" stroke="#F59E0B" stroke-width="2" />
+  <path d="M38.00,48.00 A6.00,6.00 0 1,0 50.00,48.00 A6.00,6.00 0 1,0 38.00,48.00 Z" fill="#FEF9C3" fill-opacity="0.7" />
+  <!-- Friendly sun face -->
+  <path d="M40.50,52.00 A2.50,2.50 0 1,0 45.50,52.00 A2.50,2.50 0 1,0 40.50,52.00 Z" fill="#78350F" />
+  <path d="M54.50,52.00 A2.50,2.50 0 1,0 59.50,52.00 A2.50,2.50 0 1,0 54.50,52.00 Z" fill="#78350F" />
+  <path d="M41.30,51.20 A0.90,0.90 0 1,0 43.10,51.20 A0.90,0.90 0 1,0 41.30,51.20 Z" fill="#FFFFFF" />
+  <path d="M55.30,51.20 A0.90,0.90 0 1,0 57.10,51.20 A0.90,0.90 0 1,0 55.30,51.20 Z" fill="#FFFFFF" />
+  <path d="M34.80,56.00 A3.20,3.20 0 1,0 41.20,56.00 A3.20,3.20 0 1,0 34.80,56.00 Z" fill="#FB7185" fill-opacity="0.55" />
+  <path d="M58.80,56.00 A3.20,3.20 0 1,0 65.20,56.00 A3.20,3.20 0 1,0 58.80,56.00 Z" fill="#FB7185" fill-opacity="0.55" />
+  <path d="M45,57 C47,61 53,61 55,57" fill="none" stroke="#78350F" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Two rolling green morning hills -->
+  <path d="M8,76 C22,62 42,64 58,74 C70,64 84,65 92,76 C88,86 12,86 8,76 Z" fill="#22C55E" />
+  <path d="M44,82 C58,68 78,66 92,77 C88,85 52,86 44,82 Z" fill="#16A34A" />
+  <!-- Two tiny morning birds -->
+  <path d="M24,36 C26,33 29,33 30,36 C31,33 34,33 36,36" fill="none" stroke="#0C4A6E" stroke-width="2" stroke-linecap="round" />
+  <path d="M68,26 C70,24 72,24 73,26 C74,24 76,24 78,26" fill="none" stroke="#0C4A6E" stroke-width="1.8" stroke-linecap="round" />
 </svg>

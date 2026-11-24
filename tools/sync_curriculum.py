@@ -44,6 +44,11 @@ def validate_curriculum(data: Dict[str, Any]) -> None:
         if snd not in wavs:
             errors.append(f"Фонема '{ch}' посилається на відсутній WAV '{snd}.wav'")
 
+    syllables: Dict[str, str] = data.get("syllables", {})
+    for syl, snd in syllables.items():
+        if snd not in wavs:
+            errors.append(f"Склад '{syl}' посилається на відсутній WAV '{snd}.wav'")
+
     for b in data["bridges"]:
         if b["consonant"] + b["vowel"] != b["resultSyllable"]:
             errors.append(f"Місток {b['resultSyllable']}: {b['consonant']} + {b['vowel']} не збігається")
@@ -98,6 +103,7 @@ def validate_curriculum(data: Dict[str, Any]) -> None:
 def render_java(data: Dict[str, Any]) -> str:
     vowels_csv = ", ".join(f'"{v}"' for v in data["vowels"])
     ph_lines = [f'        PHONEME_MAP.put("{ch}", R.raw.{snd});' for ch, snd in data["phonemes"].items()]
+    syl_lines = [f'        SYLLABLE_MAP.put("{syl}", R.raw.{snd});' for syl, snd in data.get("syllables", {}).items()]
 
     round_title_lines = []
     round_pill_lines = []
@@ -181,8 +187,23 @@ public class LevelRepository {{
         }}
     }}
 
+    public static class ReadingChunk {{
+        public final int startIdx;
+        public final int endIdx;
+        public final String text;
+        public final int audioResId;
+
+        public ReadingChunk(int startIdx, int endIdx, String text, int audioResId) {{
+            this.startIdx = startIdx;
+            this.endIdx = endIdx;
+            this.text = text;
+            this.audioResId = audioResId;
+        }}
+    }}
+
     private static final int ROUND_COUNT = {max_round};
     private static final Map<String, Integer> PHONEME_MAP = new HashMap<>();
+    private static final Map<String, Integer> SYLLABLE_MAP = new HashMap<>();
     private static final Map<Integer, String> ROUND_TITLES = new LinkedHashMap<>();
     private static final Map<Integer, String> ROUND_PILLS = new LinkedHashMap<>();
     private static final Set<String> VOWELS = new HashSet<>(
@@ -194,6 +215,8 @@ public class LevelRepository {{
 
     static {{
 {chr(10).join(ph_lines)}
+
+{chr(10).join(syl_lines)}
 
 {chr(10).join(round_title_lines)}
 
@@ -223,6 +246,11 @@ public class LevelRepository {{
     public static int getPhonemeSoundRes(String letter) {{
         Integer res = PHONEME_MAP.get(letter);
         return res != null ? res : R.raw.snd_pop;
+    }}
+
+    public static int getSyllableSoundRes(String syllable) {{
+        Integer res = SYLLABLE_MAP.get(syllable);
+        return res != null ? res : 0;
     }}
 
     public static boolean isVowel(String letter) {{
@@ -328,6 +356,40 @@ public class LevelRepository {{
         }}
         return spans;
     }}
+
+    /**
+     * Складове озвучення слова за методикою українського Букваря:
+     * МА-ЛИ-НА ➔ [МА, ЛИ, НА], КІТ ➔ [КІ, Т], БА-НАН ➔ [БА, НА, Н], О-СА ➔ [О, СА].
+     */
+    public static List<ReadingChunk> computeWordReadingChunks(String word) {{
+        List<ReadingChunk> chunks = new ArrayList<>();
+        if (word == null || word.isEmpty()) return chunks;
+        List<int[]> spans = computeUkrainianSyllableSpans(word);
+        for (int[] span : spans) {{
+            int s = span[0];
+            int e = span[1];
+            String syl = word.substring(s, e + 1);
+            int sylRes = getSyllableSoundRes(syl);
+            if (sylRes != 0) {{
+                chunks.add(new ReadingChunk(s, e, syl, sylRes));
+            }} else if (syl.length() == 1) {{
+                chunks.add(new ReadingChunk(s, e, syl, getPhonemeSoundRes(syl)));
+            }} else if (syl.length() >= 3 && getSyllableSoundRes(syl.substring(0, 2)) != 0) {{
+                String openCv = syl.substring(0, 2);
+                chunks.add(new ReadingChunk(s, s + 1, openCv, getSyllableSoundRes(openCv)));
+                for (int k = s + 2; k <= e; k++) {{
+                    String ch = String.valueOf(word.charAt(k));
+                    chunks.add(new ReadingChunk(k, k, ch, getPhonemeSoundRes(ch)));
+                }}
+            }} else {{
+                for (int k = s; k <= e; k++) {{
+                    String ch = String.valueOf(word.charAt(k));
+                    chunks.add(new ReadingChunk(k, k, ch, getPhonemeSoundRes(ch)));
+                }}
+            }}
+        }}
+        return chunks;
+    }}
 }}
 """
 
@@ -335,6 +397,7 @@ public class LevelRepository {{
 def render_ts(data: Dict[str, Any]) -> str:
     vowels_csv = ", ".join(f"'{v}'" for v in data["vowels"])
     ph_lines = [f"  {ch}: '{snd}'," for ch, snd in data["phonemes"].items()]
+    syl_lines = [f"  {syl}: '{snd}'," for syl, snd in data.get("syllables", {}).items()]
 
     round_lines = []
     for r in data["rounds"]:
@@ -453,12 +516,23 @@ export interface WordTask {{
   revivalAnim?: string;
 }}
 
+export interface ReadingChunk {{
+  startIdx: number;
+  endIdx: number;
+  text: string;
+  audioId: string;
+}}
+
 const ROUND_COUNT = {max_round};
 const VOWEL_SET = new Set<string>([{vowels_csv}]);
 const SONORANT_SET = new Set<string>(['Л', 'Р', 'Н', 'М', 'В', 'Й']);
 
 const PHONEME_AUDIO_MAP: Record<string, string> = {{
 {chr(10).join(ph_lines)}
+}};
+
+const SYLLABLE_AUDIO_MAP: Record<string, string> = {{
+{chr(10).join(syl_lines)}
 }};
 
 const ROUNDS_META: RoundMeta[] = [
@@ -507,6 +581,10 @@ export class LevelRepository {{
 
   static getPhonemeAudioId(letter: string): string | null {{
     return PHONEME_AUDIO_MAP[letter] || null;
+  }}
+
+  static getSyllableAudioId(syllable: string): string | null {{
+    return SYLLABLE_AUDIO_MAP[syllable] || null;
   }}
 
   static getSyllableTasks(): SyllableTask[] {{
@@ -625,6 +703,37 @@ export class LevelRepository {{
       }}
     }}
     return spans;
+  }}
+
+  /**
+   * Складове озвучення слова за методикою українського Букваря:
+   * МА-ЛИ-НА ➔ [МА, ЛИ, НА], КІТ ➔ [КІ, Т], БА-НАН ➔ [БА, НА, Н], О-СА ➔ [О, СА].
+   */
+  static computeWordReadingChunks(word: string): ReadingChunk[] {{
+    const chunks: ReadingChunk[] = [];
+    if (!word) return chunks;
+    const chars = Array.from(word);
+    const spans = LevelRepository.computeUkrainianSyllableSpans(word);
+    for (const [s, e] of spans) {{
+      const syl = chars.slice(s, e + 1).join('');
+      const sylAud = LevelRepository.getSyllableAudioId(syl);
+      if (sylAud) {{
+        chunks.push({{ startIdx: s, endIdx: e, text: syl, audioId: sylAud }});
+      }} else if (syl.length === 1) {{
+        chunks.push({{ startIdx: s, endIdx: e, text: syl, audioId: LevelRepository.getPhonemeSoundId(syl) }});
+      }} else if (syl.length >= 3 && LevelRepository.getSyllableAudioId(chars.slice(s, s + 2).join(''))) {{
+        const openCv = chars.slice(s, s + 2).join('');
+        chunks.push({{ startIdx: s, endIdx: s + 1, text: openCv, audioId: LevelRepository.getSyllableAudioId(openCv)! }});
+        for (let k = s + 2; k <= e; k++) {{
+          chunks.push({{ startIdx: k, endIdx: k, text: chars[k], audioId: LevelRepository.getPhonemeSoundId(chars[k]) }});
+        }}
+      }} else {{
+        for (let k = s; k <= e; k++) {{
+          chunks.push({{ startIdx: k, endIdx: k, text: chars[k], audioId: LevelRepository.getPhonemeSoundId(chars[k]) }});
+        }}
+      }}
+    }}
+    return chunks;
   }}
 }}
 """

@@ -125,6 +125,7 @@ def gate_2_shared_assets_audit() -> None:
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_cross_platform_parity.py")], check=True, env=build_env())
     verify_version_sync()
     verify_audio_regressions()
+    verify_svg_regressions()
     print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV) та ілюстрації ({84 if len(available_svgs) == 84 else len(available_svgs)} SVG) узгоджені між Android та iPad!")
 
 
@@ -139,6 +140,98 @@ def verify_audio_regressions() -> None:
         raise RuntimeError(
             f"❌ Регресія звуку prompt_bonus.wav: тривалість {dur_ms}мс поза межами [1400..2600]мс (перевірте відсутність 'Ура, свято!')!"
         )
+
+    # Регресія bug-20261119-235329: вагончик «РЕ» (snd_re.wav) та «НЕ» (snd_ne.wav) не повинні генеруватися без українського якоря (Ї/І/Є),
+    # інакше мультимовний TTS читає «Ре» м'яко по-російськи як «Рє»!
+    achird_script = (REPO_ROOT / "scripts" / "generate_achird_v4_voice.py").read_text(encoding="utf-8")
+    if "UKRAINIAN_ANCHOR" not in achird_script or not all(ch in achird_script for ch in ("Ї", "і", "є")):
+        raise RuntimeError("❌ Регресія bug-20261119-235329: generate_achird_v4_voice.py втратив український фонетичний якір (Ї/і/є)!")
+    for syl_id in ("snd_re", "snd_ne", "snd_my", "snd_ky"):
+        sp = SHARED_RAW_DIR / f"{syl_id}.wav"
+        with wave.open(str(sp), "rb") as wf:
+            s_ms = wf.getnframes() * 1000 // wf.getframerate()
+        if not (220 <= s_ms <= 1600):
+            raise RuntimeError(f"❌ Регресія bug-20261119-235329: підозріла тривалість {syl_id}.wav ({s_ms}мс — можливо, не відрізано якір)!")
+
+    # Регресія bug-20261120-181423 + єдиний голос фонем v4.5:
+    # Усі 28 поодиноких літер у curriculum.json мають бути з єдиною частотою 24000Hz (голос Achird)
+    # та чистою тривалістю [260..1600]мс (жодних 51мс уривків, 180мс заглушок чи міксу 22050Hz/24000Hz!)
+    cur_data = json.loads((REPO_ROOT / "shared-assets" / "content" / "curriculum.json").read_text(encoding="utf-8"))
+    for ch, aid in cur_data["phonemes"].items():
+        ph_path = SHARED_RAW_DIR / f"{aid}.wav"
+        with wave.open(str(ph_path), "rb") as wf:
+            sr = wf.getframerate()
+            ph_ms = wf.getnframes() * 1000 // sr
+        if sr != 24000:
+            raise RuntimeError(
+                f"❌ Регресія єдиного голосу фонем: {ch} ({aid}.wav) має частоту {sr}Hz замість 24000Hz (змішані голоси)!"
+            )
+        if not (260 <= ph_ms <= 1600):
+            raise RuntimeError(
+                f"❌ Регресія якості фонеми: {ch} ({aid}.wav) має підозрілу тривалість {ph_ms}мс (очікується [260..1600]мс)!"
+            )
+
+
+def verify_svg_regressions() -> None:
+    import xml.etree.ElementTree as ET
+
+    # Регресія bug-20261120-181748 та bug-20261120-181758:
+    # 1. ic_train_wagon.svg, ic_railway_track.svg, ic_puppy_pickup.svg мають бути 100% валідними XML
+    #    та містити явний заголовок <?xml version="1.0" encoding="UTF-8"?>
+    critical_svgs = [
+        "ic_train_wagon.svg",
+        "ic_railway_track.svg",
+        "ic_puppy_pickup.svg",
+        "ic_car_wheel.svg",
+        "img_train.svg",
+        "img_whale.svg",
+    ]
+    for sname in critical_svgs:
+        p = SHARED_SVG_DIR / sname
+        if not p.exists():
+            raise RuntimeError(f"❌ Відсутній критичний SVG: {p}")
+        raw = p.read_bytes()
+        if not raw.startswith(b"<?xml"):
+            raise RuntimeError(f"❌ Регресія bug-20261120-181758: {sname} не має XML-декларації <?xml version=\"1.0\" encoding=\"UTF-8\"?>!")
+        try:
+            ET.fromstring(raw.decode("utf-8"))
+        except Exception as exc:
+            raise RuntimeError(f"❌ Регресія синтаксису SVG у {sname}: {exc}")
+
+    # 2. Перевірка, що в serve_ipad_pwa.py встановлено charset=utf-8 для .svg та немає блокуючого get_request()
+    #    (регресія bug-20261122-160916: порожні speculative TCP-сокети Safari блокували accept() на 25с)
+    serve_code = (REPO_ROOT / "tools" / "serve_ipad_pwa.py").read_text(encoding="utf-8")
+    if '".svg": "image/svg+xml; charset=utf-8"' not in serve_code:
+        raise RuntimeError("❌ Регресія MIME-типу: serve_ipad_pwa.py має містити .svg з charset=utf-8!")
+    if "def get_request(" in serve_code or "def process_request_thread(" not in serve_code:
+        raise RuntimeError(
+            "❌ Регресія bug-20261122-160916: serve_ipad_pwa.py має виконувати MSG_PEEK/TLS у process_request_thread(), а не в get_request()!"
+        )
+    if "request_queue_size = 64" not in serve_code:
+        raise RuntimeError("❌ Регресія bug-20261122-160916: serve_ipad_pwa.py втратив request_queue_size = 64!")
+
+    # 3. Перевірка, що QaBridge.ts автоматично повторює завантаження IMG при тимчасовому збої Wi-Fi
+    qa_bridge_code = (SRC_DIR / "qa" / "QaBridge.ts").read_text(encoding="utf-8")
+    if "imgRetry" not in qa_bridge_code:
+        raise RuntimeError("❌ Регресія bug-20261122-160916: QaBridge.ts втратив авто-повтор завантаження IMG!")
+
+    # 4. Перевірка, що TrainLandscapeCanvas.ts малює залізничні шпали та рейки
+    canvas_code = (SRC_DIR / "views" / "TrainLandscapeCanvas.ts").read_text(encoding="utf-8")
+    if "sleeperStep" not in canvas_code or "trackBedY" not in canvas_code:
+        raise RuntimeError("❌ Регресія bug-20261120-181748: TrainLandscapeCanvas.ts втратив малювання шпал/рейок колії!")
+
+    # 5. Регресія bug-20261122-161642: «Склади слово» на Android та iPad має читати ПО СКЛАДАХ (МА-ЛИ-НА), а не по буквах!
+    wb_ts = (SRC_DIR / "screens" / "WordBuilderScreen.ts").read_text(encoding="utf-8")
+    wb_java = (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "ui" / "WordBuilderActivity.java").read_text(encoding="utf-8")
+    if "computeWordReadingChunks(" not in wb_ts or "computeWordReadingChunks(" not in wb_java:
+        raise RuntimeError("❌ Регресія bug-20261122-161642: WordBuilder має використовувати computeWordReadingChunks() для читання по складах!")
+    cur_data = json.loads((REPO_ROOT / "shared-assets" / "content" / "curriculum.json").read_text(encoding="utf-8"))
+    syl_map = cur_data.get("syllables", {})
+    for req_syl in ("МА", "ЛИ", "НА", "ШИ", "РО", "КЕ", "КІ", "ПЕ"):
+        if req_syl not in syl_map:
+            raise RuntimeError(f"❌ Регресія bug-20261122-161642: у curriculum.json відсутній склад '{req_syl}'!")
+        if not (SHARED_RAW_DIR / f"{syl_map[req_syl]}.wav").exists():
+            raise RuntimeError(f"❌ Регресія bug-20261122-161642: відсутній WAV для складу '{req_syl}' ({syl_map[req_syl]}.wav)!")
 
 
 def verify_version_sync() -> None:

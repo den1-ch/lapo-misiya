@@ -47,3 +47,7 @@ Whenever shipping code, UI, audio, or artwork changes, increment the version num
 
 - **Mascot Identity:** Commercial IP-safe **Цуценя Тося** (`#FBBF24` golden-caramel coat, `#78350F` cocoa floppy ears, `#38BDF8` sky-blue bandana with `#FACC15` sunflower). Never introduce *Bluey* or *PAW Patrol* visual elements.
 - **Android Fonts:** Always use offline-safe `sans-serif-rounded` (`Typeface.create("sans-serif-rounded", Typeface.BOLD)` in Java / `android:fontFamily="sans-serif-rounded"` in XML) — never reference `@font/nunito_bold`.
+
+## 6. Mandatory Git Commit After Every Verified Update
+
+- After completing any code, UI, audio, artwork, or test change and confirming `python3 tools/qa_verify_all.py --require-tsc` exits with code `0`, **always create a clean, descriptive `git commit`** containing all verified changes (never commit secrets/API keys or temporary scratch files).

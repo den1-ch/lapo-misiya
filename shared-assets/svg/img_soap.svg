@@ -1,7 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M20,46 C20,38 28,34 50,34 C72,34 80,38 80,46 V64 C80,72 72,76 50,76 C28,76 20,72 20,64 Z" fill="#F472B6" stroke="#DB2777" stroke-width="3" />
-  <path d="M30,46 C30,42 70,42 70,46 V60 C70,64 30,64 30,60 Z" fill="#FBCFE8" />
-  <path d="M26,19 C29.87,19 33,22.13 33,26 C33,29.87 29.87,33 26,33 C22.13,33 19,29.87 19,26 C19,22.13 22.13,19 26,19 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2" />
-  <path d="M42,15 C44.76,15 47,17.24 47,20 C47,22.76 44.76,25 42,25 C39.24,25 37,22.76 37,20 C37,17.24 39.24,15 42,15 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2" />
-  <path d="M72,18 C76.42,18 80,21.58 80,26 C80,30.42 76.42,34 72,34 C67.58,34 64,30.42 64,26 C64,21.58 67.58,18 72,18 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2" />
+  <!-- Soft shadow -->
+  <path d="M16.00,82.00 A34.00,6.00 0 1,0 84.00,82.00 A34.00,6.00 0 1,0 16.00,82.00 Z" fill="#DB2777" fill-opacity="0.16" />
+  <!-- Floating iridescent soap bubbles -->
+  <path d="M15.00,28.00 A9.00,9.00 0 1,0 33.00,28.00 A9.00,9.00 0 1,0 15.00,28.00 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2" />
+  <path d="M18.40,25.00 A2.60,2.60 0 1,0 23.60,25.00 A2.60,2.60 0 1,0 18.40,25.00 Z" fill="#FFFFFF" />
+  <path d="M39.50,18.00 A6.50,6.50 0 1,0 52.50,18.00 A6.50,6.50 0 1,0 39.50,18.00 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.8" />
+  <path d="M42.20,16.00 A1.80,1.80 0 1,0 45.80,16.00 A1.80,1.80 0 1,0 42.20,16.00 Z" fill="#FFFFFF" />
+  <path d="M64.00,25.00 A11.00,11.00 0 1,0 86.00,25.00 A11.00,11.00 0 1,0 64.00,25.00 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2.2" />
+  <path d="M67.80,21.00 A3.20,3.20 0 1,0 74.20,21.00 A3.20,3.20 0 1,0 67.80,21.00 Z" fill="#FFFFFF" />
+  <path d="M79.00,42.00 A5.00,5.00 0 1,0 89.00,42.00 A5.00,5.00 0 1,0 79.00,42.00 Z" fill="#BAE6FD" stroke="#38BDF8" stroke-width="1.5" />
+  <!-- Plump rosy-pink rounded soap bar -->
+  <path d="M24,42 H76 C84,42 88,48 88,58 C88,70 82,78 72,78 H28 C18,78 12,70 12,58 C12,48 16,42 24,42 Z" fill="#F472B6" stroke="#DB2777" stroke-width="2.4" />
+  <!-- Beveled inset soap top -->
+  <path d="M28,48 H72 C77,48 80,52 80,58 C80,66 76,71 69,71 H31 C24,71 20,66 20,58 C20,52 23,48 28,48 Z" fill="#FBCFE8" />
+  <!-- Glossy shine & tiny sparkle -->
+  <path d="M28,53 H52" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+  <!-- Cute smiling soap face -->
+  <path d="M39.80,61.00 A2.20,2.20 0 1,0 44.20,61.00 A2.20,2.20 0 1,0 39.80,61.00 Z" fill="#9D174D" />
+  <path d="M55.80,61.00 A2.20,2.20 0 1,0 60.20,61.00 A2.20,2.20 0 1,0 55.80,61.00 Z" fill="#9D174D" />
+  <path d="M46,64 C48,67 52,67 54,64" fill="none" stroke="#9D174D" stroke-width="2" stroke-linecap="round" />
 </svg>

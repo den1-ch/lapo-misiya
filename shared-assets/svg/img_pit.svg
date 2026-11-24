@@ -1,20 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <!-- Sand Mound Outer Rim -->
-  <path d="M50,54 C72,54 88,64 88,74 C88,84 72,92 50,92 C28,92 12,84 12,74 C12,64 28,54 50,54 Z" fill="#D97706" />
-  <!-- Deep Inner Pit Hole -->
-  <path d="M50,60 C68,60 80,68 80,74 C80,80 68,86 50,86 C32,86 20,80 20,74 C20,68 32,60 50,60 Z" fill="#78350F" />
-  <path d="M50,64 C64,64 74,70 74,74 C74,78 64,82 50,82 C36,82 26,78 26,74 C26,70 36,64 50,64 Z" fill="#451A03" />
-  <!-- Little Paw Print in Sand -->
-  <path d="M38,72 C41,72 43,74 43,76 C43,78 41,80 38,80 C36,80 34,78 34,76 C34,74 36,72 38,72 Z" fill="#FEF3C7" fill-opacity="0.7" />
-  <path d="M35,69 C36,69 37,70 37,71 C37,72 36,73 35,73 C34,73 33,72 33,71 C33,70 34,69 35,69 Z" fill="#FEF3C7" fill-opacity="0.7" />
-  <path d="M38,68 C39,68 40,69 40,70 C40,71 39,72 38,72 C37,72 36,71 36,70 C36,69 37,68 38,68 Z" fill="#FEF3C7" fill-opacity="0.7" />
-  <path d="M41,69 C42,69 43,70 43,71 C43,72 42,73 41,73 C40,73 39,72 39,71 C39,70 40,69 41,69 Z" fill="#FEF3C7" fill-opacity="0.7" />
-  <!-- Bright Toy Shovel Planted in Sand -->
-  <path d="M62,18 L68,22 L54,58 L48,54 Z" fill="#F59E0B" />
-  <!-- Shovel Handle D-Grip -->
-  <path d="M64,14 C66,12 72,16 70,20 L68,22 L62,18 Z" fill="#EF4444" />
-  <!-- Shovel Metal Scoop Blade -->
-  <path d="M44,52 L56,60 L50,72 L38,64 Z" fill="#EF4444" />
-  <!-- Golden Sand Grains -->
-  <path d="M72,70 C74,70 75,71 75,72 C75,73 74,74 72,74 C71,74 70,73 70,72 C70,71 71,70 72,70 Z" fill="#FBBF24" />
+  <!-- Sunny grassy hill backdrop -->
+  <path d="M8,62 C24,52 76,52 92,62 C94,76 80,86 50,86 C20,86 6,76 8,62 Z" fill="#4ADE80" />
+  <!-- Raised earthy rim around the pit -->
+  <path d="M16.00,62.00 A34.00,15.00 0 1,0 84.00,62.00 A34.00,15.00 0 1,0 16.00,62.00 Z" fill="#B45309" stroke="#92400E" stroke-width="2" />
+  <!-- Deep dark pit interior with layered soil walls -->
+  <path d="M22.00,62.00 A28.00,11.50 0 1,0 78.00,62.00 A28.00,11.50 0 1,0 22.00,62.00 Z" fill="#78350F" />
+  <path d="M26.00,65.00 A24.00,8.50 0 1,0 74.00,65.00 A24.00,8.50 0 1,0 26.00,65.00 Z" fill="#451A03" />
+  <!-- Dirt mounds & pebbles beside the pit -->
+  <path d="M14,56 C18,46 30,46 34,56 Z" fill="#D97706" stroke="#92400E" stroke-width="1.5" />
+  <path d="M68,54 C72,44 84,45 87,55 Z" fill="#D97706" stroke="#92400E" stroke-width="1.5" />
+  <path d="M21.00,76.00 A3.00,3.00 0 1,0 27.00,76.00 A3.00,3.00 0 1,0 21.00,76.00 Z" fill="#94A3B8" />
+  <path d="M73.50,75.00 A2.50,2.50 0 1,0 78.50,75.00 A2.50,2.50 0 1,0 73.50,75.00 Z" fill="#94A3B8" />
+  <!-- Cute red-and-blue toy shovel stuck in dirt mound -->
+  <path d="M74,48 L84,22" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" />
+  <path d="M81,20 L89,23 C90,20 88,16 84,15 C81,14 79,17 81,20 Z" fill="none" stroke="#EF4444" stroke-width="3" />
+  <path d="M67,46 L79,50 L73,59 C70,60 66,57 67,53 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="1.8" />
 </svg>

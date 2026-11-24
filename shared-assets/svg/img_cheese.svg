@@ -1,18 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <!-- Cheese Top Wedge -->
-  <path d="M16,46 L76,22 L86,46 Z" fill="#F59E0B" />
-  <!-- Cheese Side Wall -->
-  <path d="M16,46 L86,46 L84,78 C84,80 14,80 14,78 Z" fill="#FBBF24" />
-  <!-- Cheese Back Face -->
-  <path d="M76,22 L86,46 L84,78 L74,54 Z" fill="#D97706" />
-  <!-- Round Cheese Holes with Depth Shadows -->
-  <path d="M32,58 C37,58 40,62 40,66 C40,70 37,74 32,74 C27,74 24,70 24,66 C24,62 27,58 32,58 Z" fill="#D97706" />
-  <path d="M32,60 C35,60 38,63 38,66 C38,68 36,70 34,70 C31,70 30,68 30,66 C30,63 31,60 32,60 Z" fill="#B45309" />
-  <path d="M56,52 C60,52 63,55 63,59 C63,63 60,66 56,66 C52,66 49,63 49,59 C49,55 52,52 56,52 Z" fill="#D97706" />
-  <path d="M70,64 C74,64 76,67 76,71 C76,75 74,77 70,77 C66,77 64,75 64,71 C64,67 66,64 70,64 Z" fill="#D97706" />
-  <path d="M46,68 C49,68 51,70 51,73 C51,76 49,78 46,78 C43,78 41,76 41,73 C41,70 43,68 46,68 Z" fill="#D97706" />
-  <!-- Glossy Highlights -->
-  <path d="M20,48 L74,26 L68,32 L22,50 Z" fill="#FEF08A" fill-opacity="0.6" />
-  <!-- Little Crumb -->
-  <path d="M22,82 C24,82 25,83 25,84 C25,85 24,86 22,86 C20,86 19,85 19,84 C19,83 20,82 22,82 Z" fill="#F59E0B" />
+  <!-- Soft drop shadow -->
+  <path d="M12.00,84.00 A38.00,6.50 0 1,0 88.00,84.00 A38.00,6.50 0 1,0 12.00,84.00 Z" fill="#B45309" fill-opacity="0.18" />
+  <!-- Top golden wedge face -->
+  <path d="M14,50 L62,22 C74,26 84,36 86,48 L14,50 Z" fill="#FEF08A" stroke="#D97706" stroke-width="2.2" stroke-linejoin="round" />
+  <!-- Front creamy cheese wedge face -->
+  <path d="M14,50 L86,48 V76 C86,79 83,81 79,81 H18 C15,81 14,79 14,76 Z" fill="#FACC15" stroke="#D97706" stroke-width="2.4" stroke-linejoin="round" />
+  <!-- Deep shaded Swiss cheese holes -->
+  <path d="M27.00,66.00 A7.00,7.00 0 1,0 41.00,66.00 A7.00,7.00 0 1,0 27.00,66.00 Z" fill="#D97706" />
+  <path d="M30.30,67.00 A5.20,5.20 0 1,0 40.70,67.00 A5.20,5.20 0 1,0 30.30,67.00 Z" fill="#EAB308" />
+  <path d="M54.00,60.00 A6.00,6.00 0 1,0 66.00,60.00 A6.00,6.00 0 1,0 54.00,60.00 Z" fill="#D97706" />
+  <path d="M56.80,61.00 A4.40,4.40 0 1,0 65.60,61.00 A4.40,4.40 0 1,0 56.80,61.00 Z" fill="#EAB308" />
+  <path d="M69.50,71.00 A4.50,4.50 0 1,0 78.50,71.00 A4.50,4.50 0 1,0 69.50,71.00 Z" fill="#D97706" />
+  <path d="M44.50,74.00 A3.50,3.50 0 1,0 51.50,74.00 A3.50,3.50 0 1,0 44.50,74.00 Z" fill="#D97706" />
+  <!-- Holes on top face -->
+  <path d="M48.50,36.00 A5.50,3.00 0 1,0 59.50,36.00 A5.50,3.00 0 1,0 48.50,36.00 Z" fill="#EAB308" />
+  <path d="M34.00,43.00 A4.00,2.20 0 1,0 42.00,43.00 A4.00,2.20 0 1,0 34.00,43.00 Z" fill="#EAB308" />
+  <!-- Glossy top edge highlight -->
+  <path d="M20,49 L80,47.5" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
 </svg>

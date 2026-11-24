@@ -1,7 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M10,82 L38,28 L64,82 Z" fill="#64748B" />
-  <path d="M34,82 L62,22 L90,82 Z" fill="#475569" />
-  <path d="M62,22 L51,45 L57,42 L62,48 L67,42 L73,45 Z" fill="#FFFFFF" />
-  <path d="M38,28 L30,44 L36,42 L38,46 L42,42 L46,44 Z" fill="#F8FAFC" />
-  <path d="M8,80 H92 V88 H8 Z" fill="#22C55E" />
+  <!-- Soft ground shadow & meadow base -->
+  <path d="M8.00,84.00 A42.00,8.00 0 1,0 92.00,84.00 A42.00,8.00 0 1,0 8.00,84.00 Z" fill="#16A34A" fill-opacity="0.22" />
+  <!-- Secondary right peak -->
+  <path d="M46,82 L71,36 L92,82 Z" fill="#64748B" />
+  <path d="M71,36 L92,82 L76,82 L68,46 Z" fill="#475569" />
+  <path d="M62,52 L71,36 L80,52 C76,49 74,54 71,50 C68,54 66,49 62,52 Z" fill="#F8FAFC" />
+  <!-- Main tall left-center peak -->
+  <path d="M10,82 L44,22 L78,82 Z" fill="#475569" />
+  <!-- Sunlit left facet -->
+  <path d="M10,82 L44,22 L47,82 Z" fill="#64748B" />
+  <!-- Deep shadow right facet -->
+  <path d="M44,22 L78,82 L47,82 Z" fill="#334155" />
+  <!-- Snow cap on main peak with playful scalloped edge -->
+  <path d="M31,45 L44,22 L57,45 C52,41 49,47 44,42 C39,47 36,41 31,45 Z" fill="#FFFFFF" />
+  <path d="M44,22 L57,45 C52,41 49,47 44,42 Z" fill="#E0F2FE" />
+  <!-- Warm sun peeking behind peaks -->
+  <path d="M69.00,22.00 A9.00,9.00 0 1,0 87.00,22.00 A9.00,9.00 0 1,0 69.00,22.00 Z" fill="#FACC15" />
+  <path d="M72.00,20.00 A4.00,4.00 0 1,0 80.00,20.00 A4.00,4.00 0 1,0 72.00,20.00 Z" fill="#FEF08A" />
+  <!-- Fluffy drifting cloud -->
+  <path d="M16,32 C16,28 20,26 23,27 C24,23 30,22 33,26 C37,26 39,29 38,32 C38,35 35,36 32,36 H20 C17,36 16,34 16,32 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.5" />
+  <!-- Rolling green meadow & tiny pine trees -->
+  <path d="M8,82 C24,74 44,76 62,79 C76,81 86,77 92,82 C88,88 12,88 8,82 Z" fill="#22C55E" />
+  <path d="M19,79 L25,65 L31,79 Z" fill="#15803D" />
+  <path d="M21,72 L25,62 L29,72 Z" fill="#16A34A" />
+  <path d="M74,80 L79,68 L84,80 Z" fill="#15803D" />
+  <path d="M76,74 L79,65 L82,74 Z" fill="#16A34A" />
 </svg>

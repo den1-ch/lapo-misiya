@@ -1,8 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <path d="M68,16 H74 A2,2 0 0 1 76,18 V36 A2,2 0 0 1 74,38 H68 A2,2 0 0 1 66,36 V18 A2,2 0 0 1 68,16 Z" fill="#B45309" />
-  <path d="M26,46 H74 A4,4 0 0 1 78,50 V86 A4,4 0 0 1 74,90 H26 A4,4 0 0 1 22,86 V50 A4,4 0 0 1 26,46 Z" fill="#FDE68A" />
-  <path d="M50,12 L12,48 H88 Z" fill="#EF4444" />
-  <path d="M46,62 H54 A3,3 0 0 1 57,65 V87 A3,3 0 0 1 54,90 H46 A3,3 0 0 1 43,87 V65 A3,3 0 0 1 46,62 Z" fill="#92400E" />
-  <path d="M30,54 H37 A2,2 0 0 1 39,56 V63 A2,2 0 0 1 37,65 H30 A2,2 0 0 1 28,63 V56 A2,2 0 0 1 30,54 Z" fill="#38BDF8" />
-  <path d="M63,54 H70 A2,2 0 0 1 72,56 V63 A2,2 0 0 1 70,65 H63 A2,2 0 0 1 61,63 V56 A2,2 0 0 1 63,54 Z" fill="#38BDF8" />
+  <!-- Meadow shadow -->
+  <path d="M8.00,86.00 A42.00,7.00 0 1,0 92.00,86.00 A42.00,7.00 0 1,0 8.00,86.00 Z" fill="#16A34A" fill-opacity="0.25" />
+  <!-- Brick chimney + cozy puff of smoke -->
+  <path d="M64,20 H76 V42 H64 Z" fill="#B45309" stroke="#78350F" stroke-width="1.8" />
+  <path d="M67.50,13.00 A4.50,4.50 0 1,0 76.50,13.00 A4.50,4.50 0 1,0 67.50,13.00 Z" fill="#E2E8F0" />
+  <path d="M74.50,9.00 A3.50,3.50 0 1,0 81.50,9.00 A3.50,3.50 0 1,0 74.50,9.00 Z" fill="#F1F5F9" />
+  <!-- Warm cream storybook cottage walls -->
+  <path d="M22,46 H78 V84 H22 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="2.4" stroke-linejoin="round" />
+  <!-- Vibrant red gabled roof -->
+  <path d="M12,49 L50,18 L88,49 L82,53 L50,27 L18,53 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="2.2" stroke-linejoin="round" />
+  <path d="M16,47 L50,20 L84,47 Z" fill="#F43F5E" />
+  <!-- Arched wooden front door + golden doorknob -->
+  <path d="M41,84 V60 A9,9 0 0,1 59,60 V84 Z" fill="#B45309" stroke="#78350F" stroke-width="2" />
+  <path d="M52.00,72.00 A2.00,2.00 0 1,0 56.00,72.00 A2.00,2.00 0 1,0 52.00,72.00 Z" fill="#FACC15" />
+  <!-- Glowing sky-blue windows with shutters/panes -->
+  <path d="M26,56 H37 V68 H26 Z" fill="#BAE6FD" stroke="#0284C7" stroke-width="2" />
+  <path d="M31.5,56 V68 M26,62 H37" fill="none" stroke="#FFFFFF" stroke-width="1.6" />
+  <path d="M63,56 H74 V68 H63 Z" fill="#BAE6FD" stroke="#0284C7" stroke-width="2" />
+  <path d="M68.5,56 V68 M63,62 H74" fill="none" stroke="#FFFFFF" stroke-width="1.6" />
+  <!-- Round attic window -->
+  <path d="M44.00,38.00 A6.00,6.00 0 1,0 56.00,38.00 A6.00,6.00 0 1,0 44.00,38.00 Z" fill="#BAE6FD" stroke="#FFFFFF" stroke-width="2" />
+  <!-- Little bushes by the door -->
+  <path d="M11.00,81.00 A7.00,7.00 0 1,0 25.00,81.00 A7.00,7.00 0 1,0 11.00,81.00 Z" fill="#22C55E" />
+  <path d="M75.00,81.00 A7.00,7.00 0 1,0 89.00,81.00 A7.00,7.00 0 1,0 75.00,81.00 Z" fill="#22C55E" />
 </svg>

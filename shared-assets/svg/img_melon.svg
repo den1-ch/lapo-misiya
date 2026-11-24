@@ -1,6 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M50,27 C68.78,27 84,38.19 84,52 C84,65.81 68.78,77 50,77 C31.22,77 16,65.81 16,52 C16,38.19 31.22,27 50,27 Z" fill="#FACC15" stroke="#CA8A04" stroke-width="3" />
-  <path d="M26,52 C34,36 66,36 74,52" stroke="#FEF08A" stroke-width="2.5" fill="none" />
-  <path d="M26,52 C34,68 66,68 74,52" stroke="#EAB308" stroke-width="2.5" fill="none" />
-  <path d="M84,50 C89,48 91,53 86,55" stroke="#65A30D" stroke-width="3.5" stroke-linecap="round" fill="none" />
+  <!-- Soft drop shadow -->
+  <path d="M14.00,84.00 A36.00,7.00 0 1,0 86.00,84.00 A36.00,7.00 0 1,0 14.00,84.00 Z" fill="#B45309" fill-opacity="0.18" />
+  <!-- Whole plump golden oval melon -->
+  <path d="M12.00,50.00 A34.00,25.00 0 1,0 80.00,50.00 A34.00,25.00 0 1,0 12.00,50.00 Z" fill="#FACC15" stroke="#D97706" stroke-width="2.4" />
+  <!-- Ribbed melon stripes & warm shading -->
+  <path d="M24,33 C36,29 56,29 68,33" fill="none" stroke="#EAB308" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M16,50 C32,46 60,46 76,50" fill="none" stroke="#EAB308" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M24,67 C36,64 56,64 68,67" fill="none" stroke="#CA8A04" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Glossy top highlight -->
+  <path d="M28,36 C36,31 50,31 58,34" fill="none" stroke="#FEF9C3" stroke-width="4" stroke-linecap="round" />
+  <!-- Cute curly green vine stem + leaf -->
+  <path d="M46,25 C46,18 52,15 56,18" fill="none" stroke="#16A34A" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M46,23 C38,16 30,19 32,26 C38,27 43,26 46,23 Z" fill="#22C55E" />
+  <!-- Juicy foreground sliced melon crescent -->
+  <path d="M42,64 C52,78 76,78 88,62 C78,86 50,86 42,64 Z" fill="#D97706" />
+  <path d="M44,62 C54,75 74,75 86,60 C77,81 52,81 44,62 Z" fill="#FEF08A" stroke="#F59E0B" stroke-width="1.5" />
+  <path d="M56.20,70.00 A1.80,1.80 0 1,0 59.80,70.00 A1.80,1.80 0 1,0 56.20,70.00 Z" fill="#D97706" />
+  <path d="M64.20,71.00 A1.80,1.80 0 1,0 67.80,71.00 A1.80,1.80 0 1,0 64.20,71.00 Z" fill="#D97706" />
+  <path d="M71.20,68.00 A1.80,1.80 0 1,0 74.80,68.00 A1.80,1.80 0 1,0 71.20,68.00 Z" fill="#D97706" />
 </svg>

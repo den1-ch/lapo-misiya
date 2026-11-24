@@ -1,8 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <path d="M22,64 L14,44 L28,48 L24,28 L40,38 L44,20 L56,36 L66,22 L70,40 L84,32 L78,52 L88,64 Z" fill="#57534E" />
-  <path d="M54,64 m-28,0 a28,18 0 1,0 56,0 a28,18 0 1,0 -56,0" fill="#D6D3D1" />
-  <path d="M48,28 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" fill="#EF4444" />
-  <path d="M48,16 H49 A1,1 0 0 1 50,17 V20 A1,1 0 0 1 49,21 H48 A1,1 0 0 1 47,20 V17 A1,1 0 0 1 48,16 Z" fill="#16A34A" />
-  <path d="M68,58 m-3.5,0 a3.5,3.5 0 1,0 7.0,0 a3.5,3.5 0 1,0 -7.0,0" fill="#1E293B" />
-  <path d="M82,62 m-4.5,0 a4.5,4.5 0 1,0 9.0,0 a4.5,4.5 0 1,0 -9.0,0" fill="#1E293B" />
+  <!-- Soft meadow shadow -->
+  <path d="M12.00,84.00 A38.00,6.50 0 1,0 88.00,84.00 A38.00,6.50 0 1,0 12.00,84.00 Z" fill="#78350F" fill-opacity="0.18" />
+  <!-- Spiky chestnut hedgehog quill coat -->
+  <path d="M12,68 L18,52 L13,44 L24,38 L22,26 L36,30 L42,18 L52,28 L64,20 L66,34 L78,34 L72,48 L76,68 Z" fill="#78350F" stroke="#451A03" stroke-width="2" stroke-linejoin="round" />
+  <!-- Cute red apple carried on his back -->
+  <path d="M35.00,24.00 A9.00,9.00 0 1,0 53.00,24.00 A9.00,9.00 0 1,0 35.00,24.00 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="1.6" />
+  <path d="M44,15 V11" fill="none" stroke="#78350F" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M45,14 C50,10 54,12 52,16 C49,17 46,16 45,14 Z" fill="#22C55E" />
+  <path d="M38.80,21.00 A2.20,2.20 0 1,0 43.20,21.00 A2.20,2.20 0 1,0 38.80,21.00 Z" fill="#FCA5A5" />
+  <!-- Warm cream face & belly -->
+  <path d="M24,68 C26,48 44,40 60,44 C72,47 84,56 88,63 C82,73 68,78 50,78 C34,78 24,74 24,68 Z" fill="#FED7AA" stroke="#B45309" stroke-width="2" stroke-linejoin="round" />
+  <!-- Round ear, glossy eye, rosy cheek, cute button nose & smile -->
+  <path d="M49.50,45.00 A5.50,5.50 0 1,0 60.50,45.00 A5.50,5.50 0 1,0 49.50,45.00 Z" fill="#FDBA74" stroke="#B45309" stroke-width="1.6" />
+  <path d="M64.00,56.00 A4.00,4.00 0 1,0 72.00,56.00 A4.00,4.00 0 1,0 64.00,56.00 Z" fill="#1E293B" />
+  <path d="M67.80,54.80 A1.40,1.40 0 1,0 70.60,54.80 A1.40,1.40 0 1,0 67.80,54.80 Z" fill="#FFFFFF" />
+  <path d="M59.50,64.00 A3.50,3.50 0 1,0 66.50,64.00 A3.50,3.50 0 1,0 59.50,64.00 Z" fill="#FB7185" fill-opacity="0.6" />
+  <path d="M82.80,62.00 A4.20,4.20 0 1,0 91.20,62.00 A4.20,4.20 0 1,0 82.80,62.00 Z" fill="#1E293B" />
+  <path d="M84.80,60.50 A1.20,1.20 0 1,0 87.20,60.50 A1.20,1.20 0 1,0 84.80,60.50 Z" fill="#FFFFFF" />
+  <path d="M72,66 C76,69 80,68 82,66" fill="none" stroke="#78350F" stroke-width="2" stroke-linecap="round" />
+  <!-- Cute little paws -->
+  <path d="M28.00,79.00 A6.00,4.00 0 1,0 40.00,79.00 A6.00,4.00 0 1,0 28.00,79.00 Z" fill="#B45309" />
+  <path d="M58.00,79.00 A6.00,4.00 0 1,0 70.00,79.00 A6.00,4.00 0 1,0 58.00,79.00 Z" fill="#B45309" />
 </svg>

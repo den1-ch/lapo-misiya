@@ -1,8 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M12,50 C24,28 40,24 50,24 C60,24 76,28 88,50 C76,72 60,76 50,76 C40,76 24,72 12,50 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="3.5" />
-  <path d="M50,33 C59.39,33 67,40.61 67,50 C67,59.39 59.39,67 50,67 C40.61,67 33,59.39 33,50 C33,40.61 40.61,33 50,33 Z" fill="#0284C7" />
-  <path d="M50,41 C54.97,41 59,45.03 59,50 C59,54.97 54.97,59 50,59 C45.03,59 41,54.97 41,50 C41,45.03 45.03,41 50,41 Z" fill="#0F172A" />
-  <path d="M44,39.5 C46.49,39.5 48.5,41.51 48.5,44 C48.5,46.49 46.49,48.5 44,48.5 C41.51,48.5 39.5,46.49 39.5,44 C39.5,41.51 41.51,39.5 44,39.5 Z" fill="#FFFFFF" />
-  <path d="M55,52.8 C56.22,52.8 57.2,53.78 57.2,55 C57.2,56.22 56.22,57.2 55,57.2 C53.78,57.2 52.8,56.22 52.8,55 C52.8,53.78 53.78,52.8 55,52.8 Z" fill="#FFFFFF" />
-  <path d="M26,30 L22,20 M50,22 L50,12 M74,30 L78,20" stroke="#0F172A" stroke-width="3" stroke-linecap="round" fill="none" />
+  <!-- Expressive warm arched eyebrow -->
+  <path d="M22,25 C38,14 62,14 78,25" fill="none" stroke="#78350F" stroke-width="4.5" stroke-linecap="round" />
+  <!-- Soft upper eyelid crease -->
+  <path d="M20,38 C36,27 64,27 80,38" fill="none" stroke="#FDBA74" stroke-width="2.4" stroke-linecap="round" />
+  <!-- Clean friendly almond sclera (no cluttered circle frame) -->
+  <path d="M10,54 C22,31 78,31 90,54 C78,77 22,77 10,54 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="3" stroke-linejoin="round" />
+  <!-- Soft lower eyelid shadow inside sclera -->
+  <path d="M14,55 C26,72 74,72 86,55 C74,75 26,75 14,55 Z" fill="#E0F2FE" />
+  <!-- Rich layered ocean-sky iris -->
+  <path d="M31.00,54.00 A19.00,19.00 0 1,0 69.00,54.00 A19.00,19.00 0 1,0 31.00,54.00 Z" fill="#0369A1" />
+  <path d="M34.00,54.00 A16.00,16.00 0 1,0 66.00,54.00 A16.00,16.00 0 1,0 34.00,54.00 Z" fill="#0EA5E9" />
+  <path d="M36,58 C40,68 60,68 64,58 C58,64 42,64 36,58 Z" fill="#7DD3FC" />
+  <!-- Deep glossy pupil -->
+  <path d="M40.50,54.00 A9.50,9.50 0 1,0 59.50,54.00 A9.50,9.50 0 1,0 40.50,54.00 Z" fill="#0F172A" />
+  <!-- Big bright Pixar-style catchlight + secondary sparkle -->
+  <path d="M38.70,47.50 A4.80,4.80 0 1,0 48.30,47.50 A4.80,4.80 0 1,0 38.70,47.50 Z" fill="#FFFFFF" />
+  <path d="M54.60,60.00 A2.40,2.40 0 1,0 59.40,60.00 A2.40,2.40 0 1,0 54.60,60.00 Z" fill="#E0F2FE" />
+  <!-- Thick graceful swept upper lashline + 3 curved outer lashes -->
+  <path d="M10,54 C22,31 78,31 90,54" fill="none" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M77,39 C82,34 86,31 90,30" fill="none" stroke="#0F172A" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M84,45 C89,41 93,39 96,39" fill="none" stroke="#0F172A" stroke-width="3" stroke-linecap="round" />
+  <path d="M23,39 C18,34 14,31 10,30" fill="none" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round" />
 </svg>

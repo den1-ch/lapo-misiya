@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="36" height="36">
   <path d="M34,44 V32 C34,22 66,22 66,32 V44 H58 V33 C58,28 42,28 42,33 V44 Z" fill="#64748B" />
   <path d="M34,42 H66 A10,10 0 0 1 76,52 V74 A10,10 0 0 1 66,84 H34 A10,10 0 0 1 24,74 V52 A10,10 0 0 1 34,42 Z" fill="#475569" />

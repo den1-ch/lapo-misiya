@@ -1,7 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M50,10 L55,22 M50,90 L55,78 M10,50 L22,50 M90,50 L78,50 M22,22 L31,31 M78,78 L69,69 M78,22 L69,31 M22,78 L31,69" stroke="#F59E0B" stroke-width="5" stroke-linecap="round" />
-  <path d="M50,27 C62.7,27 73,37.3 73,50 C73,62.7 62.7,73 50,73 C37.3,73 27,62.7 27,50 C27,37.3 37.3,27 50,27 Z" fill="#FACC15" stroke="#F59E0B" stroke-width="3" />
-  <path d="M43,43.2 C44.55,43.2 45.8,44.45 45.8,46 C45.8,47.55 44.55,48.8 43,48.8 C41.45,48.8 40.2,47.55 40.2,46 C40.2,44.45 41.45,43.2 43,43.2 Z" fill="#78350F" />
-  <path d="M57,43.2 C58.55,43.2 59.8,44.45 59.8,46 C59.8,47.55 58.55,48.8 57,48.8 C55.45,48.8 54.2,47.55 54.2,46 C54.2,44.45 55.45,43.2 57,43.2 Z" fill="#78350F" />
-  <path d="M43,55 C46,60 54,60 57,55" stroke="#B45309" stroke-width="2.6" stroke-linecap="round" fill="none" />
+  <!-- Bright summer sky circle -->
+  <path d="M8.00,50.00 A42.00,42.00 0 1,0 92.00,50.00 A42.00,42.00 0 1,0 8.00,50.00 Z" fill="#BAE6FD" stroke="#7DD3FC" stroke-width="2.5" />
+  <!-- Radiant golden sun -->
+  <path d="M50,14 V22 M50,62 V70 M22,42 H30 M70,42 H78 M30,22 L36,28 M64,28 L70,22 M30,62 L36,56 M64,56 L70,62" fill="none" stroke="#F59E0B" stroke-width="3.6" stroke-linecap="round" />
+  <path d="M34.00,42.00 A16.00,16.00 0 1,0 66.00,42.00 A16.00,16.00 0 1,0 34.00,42.00 Z" fill="#FACC15" stroke="#F59E0B" stroke-width="2" />
+  <path d="M39.50,37.00 A4.50,4.50 0 1,0 48.50,37.00 A4.50,4.50 0 1,0 39.50,37.00 Z" fill="#FEF9C3" fill-opacity="0.7" />
+  <!-- Smiling sun face -->
+  <path d="M43.00,41.00 A2.00,2.00 0 1,0 47.00,41.00 A2.00,2.00 0 1,0 43.00,41.00 Z" fill="#78350F" />
+  <path d="M53.00,41.00 A2.00,2.00 0 1,0 57.00,41.00 A2.00,2.00 0 1,0 53.00,41.00 Z" fill="#78350F" />
+  <path d="M38.40,45.00 A2.60,2.60 0 1,0 43.60,45.00 A2.60,2.60 0 1,0 38.40,45.00 Z" fill="#FB7185" fill-opacity="0.6" />
+  <path d="M56.40,45.00 A2.60,2.60 0 1,0 61.60,45.00 A2.60,2.60 0 1,0 56.40,45.00 Z" fill="#FB7185" fill-opacity="0.6" />
+  <path d="M46,46 C48,49 52,49 54,46" fill="none" stroke="#78350F" stroke-width="2" stroke-linecap="round" />
+  <!-- Lush green summer meadow -->
+  <path d="M12,68 C28,58 72,58 88,68 A40,40 0 0,1 12,68 Z" fill="#22C55E" />
+  <!-- Two colorful meadow daisies -->
+  <path d="M30,78 V68" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M24.50,66.00 A5.50,5.50 0 1,0 35.50,66.00 A5.50,5.50 0 1,0 24.50,66.00 Z" fill="#FFFFFF" />
+  <path d="M27.40,66.00 A2.60,2.60 0 1,0 32.60,66.00 A2.60,2.60 0 1,0 27.40,66.00 Z" fill="#FACC15" />
+  <path d="M70,79 V69" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M64.50,67.00 A5.50,5.50 0 1,0 75.50,67.00 A5.50,5.50 0 1,0 64.50,67.00 Z" fill="#FB7185" />
+  <path d="M67.40,67.00 A2.60,2.60 0 1,0 72.60,67.00 A2.60,2.60 0 1,0 67.40,67.00 Z" fill="#FEF08A" />
 </svg>

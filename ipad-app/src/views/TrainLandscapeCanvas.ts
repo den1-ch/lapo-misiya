@@ -199,10 +199,26 @@ export class TrainLandscapeCanvas {
       this.drawSunflower(ctx, sx, h * 0.56, 30, t + i);
     }
 
-    // Гравійна подушка під основну колію локомотива
+    // 5. Повна залізнична колія (гравійний насип, дерев'яні шпали та подвійні сталеві рейки)
     const trackBedY = h * 0.62;
-    ctx.fillStyle = 'rgba(120, 53, 15, 0.18)';
-    ctx.fillRect(0, trackBedY, w, 24);
+    ctx.fillStyle = 'rgba(120, 53, 15, 0.28)';
+    ctx.fillRect(0, trackBedY - 2, w, 24);
+
+    // Дерев'яні шпали вздовж усієї колії
+    const sleeperStep = 26;
+    const startX = -((this.scrollPx % sleeperStep) + sleeperStep) % sleeperStep;
+    ctx.fillStyle = '#92400E';
+    for (let x = startX; x < w + sleeperStep; x += sleeperStep) {
+      ctx.fillRect(x, trackBedY, 12, 20);
+    }
+
+    // Подвійні сталеві рейки з металевим відблиском
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, trackBedY + 3, w, 4);
+    ctx.fillRect(0, trackBedY + 13, w, 4);
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fillRect(0, trackBedY + 3, w, 1.5);
+    ctx.fillRect(0, trackBedY + 13, w, 1.5);
 
     // 6. Хмарки пари з димаря локомотива
     for (const p of this.steamPuffs) {

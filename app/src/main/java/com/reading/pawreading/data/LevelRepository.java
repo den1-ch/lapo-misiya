@@ -33,8 +33,23 @@ public class LevelRepository {
         }
     }
 
+    public static class ReadingChunk {
+        public final int startIdx;
+        public final int endIdx;
+        public final String text;
+        public final int audioResId;
+
+        public ReadingChunk(int startIdx, int endIdx, String text, int audioResId) {
+            this.startIdx = startIdx;
+            this.endIdx = endIdx;
+            this.text = text;
+            this.audioResId = audioResId;
+        }
+    }
+
     private static final int ROUND_COUNT = 5;
     private static final Map<String, Integer> PHONEME_MAP = new HashMap<>();
+    private static final Map<String, Integer> SYLLABLE_MAP = new HashMap<>();
     private static final Map<Integer, String> ROUND_TITLES = new LinkedHashMap<>();
     private static final Map<Integer, String> ROUND_PILLS = new LinkedHashMap<>();
     private static final Set<String> VOWELS = new HashSet<>(
@@ -73,6 +88,66 @@ public class LevelRepository {
         PHONEME_MAP.put("Ч", R.raw.snd_ch);
         PHONEME_MAP.put("Й", R.raw.snd_j);
         PHONEME_MAP.put("Ц", R.raw.snd_ts);
+
+        SYLLABLE_MAP.put("БА", R.raw.snd_ba);
+        SYLLABLE_MAP.put("БО", R.raw.snd_bo);
+        SYLLABLE_MAP.put("ВА", R.raw.snd_va);
+        SYLLABLE_MAP.put("ВО", R.raw.snd_vo);
+        SYLLABLE_MAP.put("ВУ", R.raw.snd_vu);
+        SYLLABLE_MAP.put("ГА", R.raw.snd_ha);
+        SYLLABLE_MAP.put("ГО", R.raw.snd_ho);
+        SYLLABLE_MAP.put("ДІ", R.raw.snd_di);
+        SYLLABLE_MAP.put("ДА", R.raw.snd_da);
+        SYLLABLE_MAP.put("ДИ", R.raw.snd_dy);
+        SYLLABLE_MAP.put("ДО", R.raw.snd_do);
+        SYLLABLE_MAP.put("ЖА", R.raw.snd_zha);
+        SYLLABLE_MAP.put("ЖУ", R.raw.snd_zhu);
+        SYLLABLE_MAP.put("ЗА", R.raw.snd_za);
+        SYLLABLE_MAP.put("ЗИ", R.raw.snd_zi);
+        SYLLABLE_MAP.put("КІ", R.raw.snd_ki);
+        SYLLABLE_MAP.put("КА", R.raw.snd_ka);
+        SYLLABLE_MAP.put("КЕ", R.raw.snd_ke);
+        SYLLABLE_MAP.put("КИ", R.raw.snd_ky);
+        SYLLABLE_MAP.put("КО", R.raw.snd_ko);
+        SYLLABLE_MAP.put("ЛІ", R.raw.snd_li);
+        SYLLABLE_MAP.put("ЛА", R.raw.snd_la);
+        SYLLABLE_MAP.put("ЛЕ", R.raw.snd_le);
+        SYLLABLE_MAP.put("ЛИ", R.raw.snd_ly);
+        SYLLABLE_MAP.put("ЛО", R.raw.snd_lo);
+        SYLLABLE_MAP.put("ЛЯ", R.raw.snd_lia);
+        SYLLABLE_MAP.put("МА", R.raw.snd_ma);
+        SYLLABLE_MAP.put("МЕ", R.raw.snd_me);
+        SYLLABLE_MAP.put("МИ", R.raw.snd_my);
+        SYLLABLE_MAP.put("МО", R.raw.snd_mo);
+        SYLLABLE_MAP.put("МУ", R.raw.snd_mu);
+        SYLLABLE_MAP.put("НІ", R.raw.snd_ni);
+        SYLLABLE_MAP.put("НА", R.raw.snd_na);
+        SYLLABLE_MAP.put("НЕ", R.raw.snd_ne);
+        SYLLABLE_MAP.put("НО", R.raw.snd_no);
+        SYLLABLE_MAP.put("НЯ", R.raw.snd_nia);
+        SYLLABLE_MAP.put("ПА", R.raw.snd_pa);
+        SYLLABLE_MAP.put("ПЕ", R.raw.snd_pe);
+        SYLLABLE_MAP.put("ПО", R.raw.snd_po);
+        SYLLABLE_MAP.put("РІ", R.raw.snd_ri);
+        SYLLABLE_MAP.put("РА", R.raw.snd_ra);
+        SYLLABLE_MAP.put("РЕ", R.raw.snd_re);
+        SYLLABLE_MAP.put("РИ", R.raw.snd_ry);
+        SYLLABLE_MAP.put("РО", R.raw.snd_ro);
+        SYLLABLE_MAP.put("РУ", R.raw.snd_ru);
+        SYLLABLE_MAP.put("СІ", R.raw.snd_si);
+        SYLLABLE_MAP.put("СА", R.raw.snd_sa);
+        SYLLABLE_MAP.put("СИ", R.raw.snd_sy);
+        SYLLABLE_MAP.put("СО", R.raw.snd_so);
+        SYLLABLE_MAP.put("СУ", R.raw.snd_su);
+        SYLLABLE_MAP.put("ТА", R.raw.snd_ta);
+        SYLLABLE_MAP.put("ТИ", R.raw.snd_ty);
+        SYLLABLE_MAP.put("ТО", R.raw.snd_to);
+        SYLLABLE_MAP.put("ХА", R.raw.snd_kha);
+        SYLLABLE_MAP.put("ЦЯ", R.raw.snd_tsia);
+        SYLLABLE_MAP.put("ЧА", R.raw.snd_cha);
+        SYLLABLE_MAP.put("ША", R.raw.snd_sha);
+        SYLLABLE_MAP.put("ШИ", R.raw.snd_shy);
+        SYLLABLE_MAP.put("ҐА", R.raw.snd_ga);
 
         ROUND_TITLES.put(1, "Раунд 1 • 3 літери (КІТ, ПЕС, НІС, СУП…)");
         ROUND_TITLES.put(2, "Раунд 2 • Прості 2 склади (МАМА, ЛАПА, РУКА…)");
@@ -113,6 +188,11 @@ public class LevelRepository {
     public static int getPhonemeSoundRes(String letter) {
         Integer res = PHONEME_MAP.get(letter);
         return res != null ? res : R.raw.snd_pop;
+    }
+
+    public static int getSyllableSoundRes(String syllable) {
+        Integer res = SYLLABLE_MAP.get(syllable);
+        return res != null ? res : 0;
     }
 
     public static boolean isVowel(String letter) {
@@ -406,5 +486,39 @@ public class LevelRepository {
             }
         }
         return spans;
+    }
+
+    /**
+     * Складове озвучення слова за методикою українського Букваря:
+     * МА-ЛИ-НА ➔ [МА, ЛИ, НА], КІТ ➔ [КІ, Т], БА-НАН ➔ [БА, НА, Н], О-СА ➔ [О, СА].
+     */
+    public static List<ReadingChunk> computeWordReadingChunks(String word) {
+        List<ReadingChunk> chunks = new ArrayList<>();
+        if (word == null || word.isEmpty()) return chunks;
+        List<int[]> spans = computeUkrainianSyllableSpans(word);
+        for (int[] span : spans) {
+            int s = span[0];
+            int e = span[1];
+            String syl = word.substring(s, e + 1);
+            int sylRes = getSyllableSoundRes(syl);
+            if (sylRes != 0) {
+                chunks.add(new ReadingChunk(s, e, syl, sylRes));
+            } else if (syl.length() == 1) {
+                chunks.add(new ReadingChunk(s, e, syl, getPhonemeSoundRes(syl)));
+            } else if (syl.length() >= 3 && getSyllableSoundRes(syl.substring(0, 2)) != 0) {
+                String openCv = syl.substring(0, 2);
+                chunks.add(new ReadingChunk(s, s + 1, openCv, getSyllableSoundRes(openCv)));
+                for (int k = s + 2; k <= e; k++) {
+                    String ch = String.valueOf(word.charAt(k));
+                    chunks.add(new ReadingChunk(k, k, ch, getPhonemeSoundRes(ch)));
+                }
+            } else {
+                for (int k = s; k <= e; k++) {
+                    String ch = String.valueOf(word.charAt(k));
+                    chunks.add(new ReadingChunk(k, k, ch, getPhonemeSoundRes(ch)));
+                }
+            }
+        }
+        return chunks;
     }
 }

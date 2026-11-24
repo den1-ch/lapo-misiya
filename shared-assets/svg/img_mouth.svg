@@ -1,6 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M50,10 C72.09,10 90,27.91 90,50 C90,72.09 72.09,90 50,90 C27.91,90 10,72.09 10,50 C10,27.91 27.91,10 50,10 Z" fill="#FFE4E6" />
-  <path d="M22,48 C30,42 42,42 50,47 C58,42 70,42 78,48 C74,68 62,76 50,76 C38,76 26,68 22,48 Z" fill="#E11D48" />
-  <path d="M28,50 H72 C70,56 60,58 50,58 C40,58 30,56 28,50 Z" fill="#FFFFFF" />
-  <path d="M36,68 C42,62 58,62 64,68 C58,74 42,74 36,68 Z" fill="#FB7185" />
+  <!-- Warm soft background circle so mouth feels friendly & storybook -->
+  <path d="M8.00,50.00 A42.00,42.00 0 1,0 92.00,50.00 A42.00,42.00 0 1,0 8.00,50.00 Z" fill="#FEF3C7" stroke="#FDE68A" stroke-width="2.5" />
+  <!-- Rosy cheeks on sides -->
+  <path d="M11.00,52.00 A7.00,5.00 0 1,0 25.00,52.00 A7.00,5.00 0 1,0 11.00,52.00 Z" fill="#FDA4AF" fill-opacity="0.65" />
+  <path d="M75.00,52.00 A7.00,5.00 0 1,0 89.00,52.00 A7.00,5.00 0 1,0 75.00,52.00 Z" fill="#FDA4AF" fill-opacity="0.65" />
+  <!-- Outer plush coral lips -->
+  <path d="M16,44 C26,34 40,34 50,40 C60,34 74,34 84,44 C82,66 68,78 50,78 C32,78 18,66 16,44 Z" fill="#FB7185" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round" />
+  <!-- Inner open happy mouth cavity -->
+  <path d="M23,46 C34,42 66,42 77,46 C74,62 64,71 50,71 C36,71 26,62 23,46 Z" fill="#9F1239" />
+  <!-- Bright clean top row of cartoon teeth -->
+  <path d="M26,46 C36,44 64,44 74,46 L72,53 C62,55 38,55 28,53 Z" fill="#FFFFFF" />
+  <!-- Cute playful pink tongue -->
+  <path d="M35,64 C40,57 60,57 65,64 C60,70 40,70 35,64 Z" fill="#FDA4AF" />
+  <path d="M50,60 V68" fill="none" stroke="#F43F5E" stroke-width="1.6" stroke-linecap="round" />
+  <!-- Glossy lip highlight -->
+  <path d="M34,73 C42,76 58,76 66,73" fill="none" stroke="#FFE4E6" stroke-width="2.8" stroke-linecap="round" />
+  <!-- Cheerful sparkle -->
+  <path d="M76,24 L78,19 L80,24 L85,26 L80,28 L78,33 L76,28 L71,26 Z" fill="#FACC15" />
 </svg>

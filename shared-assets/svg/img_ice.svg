@@ -1,6 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M22,34 L50,20 L78,34 L78,68 L50,82 L22,68 Z" fill="#7DD3FC" stroke="#0284C7" stroke-width="3" stroke-linejoin="round" />
-  <path d="M22,34 L50,48 L78,34 L50,20 Z" fill="#E0F2FE" />
-  <path d="M50,48 V82 L78,68 V34 Z" fill="#38BDF8" />
-  <path d="M32,42 L38,58" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+  <!-- Cold melt puddle underneath -->
+  <path d="M12.00,82.00 A38.00,9.00 0 1,0 88.00,82.00 A38.00,9.00 0 1,0 12.00,82.00 Z" fill="#7DD3FC" fill-opacity="0.45" />
+  <path d="M22.00,82.00 A28.00,5.50 0 1,0 78.00,82.00 A28.00,5.50 0 1,0 22.00,82.00 Z" fill="#BAE6FD" fill-opacity="0.65" />
+  <!-- Small ice cube in back-right -->
+  <path d="M58,44 L76,38 L86,48 L84,72 L66,78 L56,68 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="2" stroke-linejoin="round" />
+  <path d="M58,44 L76,38 L86,48 L68,54 Z" fill="#E0F2FE" />
+  <path d="M68,54 L86,48 L84,72 L66,78 Z" fill="#0EA5E9" />
+  <!-- Main crystal translucent ice cube -->
+  <path d="M18,34 C18,28 22,24 28,22 L56,16 C62,15 68,18 70,24 L74,62 C74,68 70,73 64,75 L34,82 C27,83 22,79 21,72 Z" fill="#7DD3FC" stroke="#0284C7" stroke-width="2.5" stroke-linejoin="round" />
+  <!-- Top bright frost face -->
+  <path d="M21,31 C22,27 25,24 29,23 L55,18 C60,17 64,19 66,23 L41,34 C35,36 27,35 21,31 Z" fill="#F0F9FF" />
+  <!-- Right cool shadow facet -->
+  <path d="M44,34 L68,24 L72,62 C72,67 68,71 63,73 L46,77 Z" fill="#38BDF8" />
+  <!-- Diagonal crystal specular reflections -->
+  <path d="M26,44 L38,38 L36,68 L26,72 Z" fill="#E0F2FE" fill-opacity="0.82" />
+  <path d="M50,42 L61,37 L63,52 L52,57 Z" fill="#BAE6FD" fill-opacity="0.7" />
+  <path d="M29,48 L33,46" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+  <!-- Cute frosty sparkles -->
+  <path d="M14,22 L16,16 L18,22 L24,24 L18,26 L16,32 L14,26 L8,24 Z" fill="#38BDF8" />
+  <path d="M82,24 L83.5,19 L85,24 L90,25.5 L85,27 L83.5,32 L82,27 L77,25.5 Z" fill="#7DD3FC" />
 </svg>

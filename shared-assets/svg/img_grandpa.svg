@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
   <!-- Silver-Gray Hair on Sides (Back) -->
   <path d="M26,38 C23,38 22,46 25,54 C27,56 31,54 31,48 C31,42 29,38 26,38 Z" fill="#CBD5E1" />
@@ -6,7 +7,7 @@
   <!-- Warm Rounded Face -->
   <path d="M50,26 C64,26 72,36 72,50 C72,64 62,72 50,72 C38,72 28,64 28,50 C28,36 36,26 50,26 Z" fill="#FED7AA" />
 
-  <!-- Charming Cozy Tweed Flat Cap / Картуз -->
+  <!-- Charming Cozy Tweed Flat Cap -->
   <!-- Cap Crown -->
   <path d="M50,14 C66,14 77,20 78,30 C78,33 72,35 50,35 C28,35 22,33 22,30 C23,20 34,14 50,14 Z" fill="#78350F" />
   <path d="M50,17 C64,17 73,22 74,29 C66,28 34,28 26,29 C27,22 36,17 50,17 Z" fill="#92400E" />

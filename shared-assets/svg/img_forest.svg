@@ -1,11 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <path d="M27,72 H31 A2,2 0 0 1 33,74 V88 A2,2 0 0 1 31,90 H27 A2,2 0 0 1 25,88 V74 A2,2 0 0 1 27,72 Z" fill="#78350F" />
-  <path d="M29,24 L10,54 H48 Z" fill="#15803D" />
-  <path d="M29,42 L8,74 H50 Z" fill="#15803D" />
-  <path d="M69,72 H73 A2,2 0 0 1 75,74 V88 A2,2 0 0 1 73,90 H69 A2,2 0 0 1 67,88 V74 A2,2 0 0 1 69,72 Z" fill="#78350F" />
-  <path d="M71,28 L52,56 H90 Z" fill="#16A34A" />
-  <path d="M71,44 L50,74 H92 Z" fill="#16A34A" />
-  <path d="M48,74 H52 A2,2 0 0 1 54,76 V90 A2,2 0 0 1 52,92 H48 A2,2 0 0 1 46,90 V76 A2,2 0 0 1 48,74 Z" fill="#78350F" />
-  <path d="M50,12 L26,48 H74 Z" fill="#22C55E" />
-  <path d="M50,34 L22,76 H78 Z" fill="#22C55E" />
+  <!-- Soft meadow ground shadow -->
+  <path d="M8.00,84.00 A42.00,8.00 0 1,0 92.00,84.00 A42.00,8.00 0 1,0 8.00,84.00 Z" fill="#16A34A" fill-opacity="0.28" />
+  <!-- Left tall pine tree -->
+  <path d="M25,70 H31 V83 H25 Z" fill="#78350F" />
+  <path d="M12,72 L28,44 L44,72 Z" fill="#15803D" />
+  <path d="M15,58 L28,34 L41,58 Z" fill="#16A34A" />
+  <path d="M19,44 L28,24 L37,44 Z" fill="#22C55E" />
+  <!-- Right fluffy deciduous oak tree -->
+  <path d="M69,62 H76 V83 H69 Z" fill="#92400E" />
+  <path d="M56.00,46.00 A16.00,16.00 0 1,0 88.00,46.00 A16.00,16.00 0 1,0 56.00,46.00 Z" fill="#16A34A" />
+  <path d="M51.00,52.00 A11.00,11.00 0 1,0 73.00,52.00 A11.00,11.00 0 1,0 51.00,52.00 Z" fill="#22C55E" />
+  <path d="M71.00,52.00 A11.00,11.00 0 1,0 93.00,52.00 A11.00,11.00 0 1,0 71.00,52.00 Z" fill="#15803D" />
+  <path d="M61.00,36.00 A11.00,11.00 0 1,0 83.00,36.00 A11.00,11.00 0 1,0 61.00,36.00 Z" fill="#4ADE80" />
+  <!-- Center foreground pine tree -->
+  <path d="M46,72 H54 V85 H46 Z" fill="#78350F" />
+  <path d="M32,74 L50,42 L68,74 Z" fill="#166534" />
+  <path d="M36,58 L50,30 L64,58 Z" fill="#15803D" />
+  <path d="M40,42 L50,18 L60,42 Z" fill="#22C55E" />
+  <!-- Cute tiny red mushroom on forest floor -->
+  <path d="M20,78 H25 V84 H20 Z" fill="#FEF3C7" />
+  <path d="M15,79 C16,72 29,72 30,79 Z" fill="#EF4444" />
+  <path d="M18.70,76.00 A1.30,1.30 0 1,0 21.30,76.00 A1.30,1.30 0 1,0 18.70,76.00 Z" fill="#FFFFFF" />
+  <path d="M23.90,76.50 A1.10,1.10 0 1,0 26.10,76.50 A1.10,1.10 0 1,0 23.90,76.50 Z" fill="#FFFFFF" />
 </svg>

@@ -69,6 +69,13 @@ export interface WordTask {
   revivalAnim?: string;
 }
 
+export interface ReadingChunk {
+  startIdx: number;
+  endIdx: number;
+  text: string;
+  audioId: string;
+}
+
 const ROUND_COUNT = 5;
 const VOWEL_SET = new Set<string>(['І', 'Ї', 'А', 'Е', 'И', 'О', 'У', 'Я']);
 const SONORANT_SET = new Set<string>(['Л', 'Р', 'Н', 'М', 'В', 'Й']);
@@ -102,6 +109,68 @@ const PHONEME_AUDIO_MAP: Record<string, string> = {
   Ч: 'snd_ch',
   Й: 'snd_j',
   Ц: 'snd_ts',
+};
+
+const SYLLABLE_AUDIO_MAP: Record<string, string> = {
+  БА: 'snd_ba',
+  БО: 'snd_bo',
+  ВА: 'snd_va',
+  ВО: 'snd_vo',
+  ВУ: 'snd_vu',
+  ГА: 'snd_ha',
+  ГО: 'snd_ho',
+  ДІ: 'snd_di',
+  ДА: 'snd_da',
+  ДИ: 'snd_dy',
+  ДО: 'snd_do',
+  ЖА: 'snd_zha',
+  ЖУ: 'snd_zhu',
+  ЗА: 'snd_za',
+  ЗИ: 'snd_zi',
+  КІ: 'snd_ki',
+  КА: 'snd_ka',
+  КЕ: 'snd_ke',
+  КИ: 'snd_ky',
+  КО: 'snd_ko',
+  ЛІ: 'snd_li',
+  ЛА: 'snd_la',
+  ЛЕ: 'snd_le',
+  ЛИ: 'snd_ly',
+  ЛО: 'snd_lo',
+  ЛЯ: 'snd_lia',
+  МА: 'snd_ma',
+  МЕ: 'snd_me',
+  МИ: 'snd_my',
+  МО: 'snd_mo',
+  МУ: 'snd_mu',
+  НІ: 'snd_ni',
+  НА: 'snd_na',
+  НЕ: 'snd_ne',
+  НО: 'snd_no',
+  НЯ: 'snd_nia',
+  ПА: 'snd_pa',
+  ПЕ: 'snd_pe',
+  ПО: 'snd_po',
+  РІ: 'snd_ri',
+  РА: 'snd_ra',
+  РЕ: 'snd_re',
+  РИ: 'snd_ry',
+  РО: 'snd_ro',
+  РУ: 'snd_ru',
+  СІ: 'snd_si',
+  СА: 'snd_sa',
+  СИ: 'snd_sy',
+  СО: 'snd_so',
+  СУ: 'snd_su',
+  ТА: 'snd_ta',
+  ТИ: 'snd_ty',
+  ТО: 'snd_to',
+  ХА: 'snd_kha',
+  ЦЯ: 'snd_tsia',
+  ЧА: 'snd_cha',
+  ША: 'snd_sha',
+  ШИ: 'snd_shy',
+  ҐА: 'snd_ga',
 };
 
 const ROUNDS_META: RoundMeta[] = [
@@ -157,6 +226,10 @@ export class LevelRepository {
 
   static getPhonemeAudioId(letter: string): string | null {
     return PHONEME_AUDIO_MAP[letter] || null;
+  }
+
+  static getSyllableAudioId(syllable: string): string | null {
+    return SYLLABLE_AUDIO_MAP[syllable] || null;
   }
 
   static getSyllableTasks(): SyllableTask[] {
@@ -590,5 +663,36 @@ export class LevelRepository {
       }
     }
     return spans;
+  }
+
+  /**
+   * Складове озвучення слова за методикою українського Букваря:
+   * МА-ЛИ-НА ➔ [МА, ЛИ, НА], КІТ ➔ [КІ, Т], БА-НАН ➔ [БА, НА, Н], О-СА ➔ [О, СА].
+   */
+  static computeWordReadingChunks(word: string): ReadingChunk[] {
+    const chunks: ReadingChunk[] = [];
+    if (!word) return chunks;
+    const chars = Array.from(word);
+    const spans = LevelRepository.computeUkrainianSyllableSpans(word);
+    for (const [s, e] of spans) {
+      const syl = chars.slice(s, e + 1).join('');
+      const sylAud = LevelRepository.getSyllableAudioId(syl);
+      if (sylAud) {
+        chunks.push({ startIdx: s, endIdx: e, text: syl, audioId: sylAud });
+      } else if (syl.length === 1) {
+        chunks.push({ startIdx: s, endIdx: e, text: syl, audioId: LevelRepository.getPhonemeSoundId(syl) });
+      } else if (syl.length >= 3 && LevelRepository.getSyllableAudioId(chars.slice(s, s + 2).join(''))) {
+        const openCv = chars.slice(s, s + 2).join('');
+        chunks.push({ startIdx: s, endIdx: s + 1, text: openCv, audioId: LevelRepository.getSyllableAudioId(openCv)! });
+        for (let k = s + 2; k <= e; k++) {
+          chunks.push({ startIdx: k, endIdx: k, text: chars[k], audioId: LevelRepository.getPhonemeSoundId(chars[k]) });
+        }
+      } else {
+        for (let k = s; k <= e; k++) {
+          chunks.push({ startIdx: k, endIdx: k, text: chars[k], audioId: LevelRepository.getPhonemeSoundId(chars[k]) });
+        }
+      }
+    }
+    return chunks;
   }
 }

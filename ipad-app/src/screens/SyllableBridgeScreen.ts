@@ -105,6 +105,11 @@ export class SyllableBridgeScreen implements AppScreen {
     unloadedCons.style.fontSize = '46px';
     unloadedCons.style.zIndex = '24';
     unloadedCons.style.display = 'none';
+    unloadedCons.addEventListener('click', () => {
+      const ph = LevelRepository.getPhonemeAudioId(this.currentTask().consonant);
+      if (ph) this.ctx.soundManager.playVoice(ph);
+      JuicySpring.bounceJoyfully(unloadedCons);
+    });
     playLayer.appendChild(unloadedCons);
     this.unloadedConsonantEl = unloadedCons;
 
@@ -555,9 +560,8 @@ export class SyllableBridgeScreen implements AppScreen {
     const task = this.currentTask();
     this.ctx.soundManager.playSequence(
       [
-        SoundManager.pauseStep(320),
-        SoundManager.step(task.soundVowelId, 140),
-        SoundManager.step(task.soundResultId, 240),
+        SoundManager.pauseStep(260),
+        SoundManager.step(task.soundResultId, 220),
         SoundManager.step(task.exampleWordAudioId, 180),
         SoundManager.step('snd_success', 120),
         SoundManager.step(this.ctx.soundManager.pickRandomPraiseId(), 0),

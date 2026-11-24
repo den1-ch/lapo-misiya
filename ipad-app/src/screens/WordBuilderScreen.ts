@@ -294,9 +294,23 @@ export class WordBuilderScreen implements AppScreen {
         slotBtn.textContent = '_';
         slotBtn.addEventListener('click', () => {
           if (this.filledFlags[idx]) {
-            const ph = LevelRepository.getPhonemeAudioId(expectedChar);
-            if (ph) this.ctx.soundManager.playVoice(ph);
-            JuicySpring.bounceJoyfully(slotBtn);
+            const chunks = LevelRepository.computeWordReadingChunks(task.targetWord);
+            const hitChunk = chunks.find((c) => idx >= c.startIdx && idx <= c.endIdx);
+            const chunkFilled =
+              hitChunk !== undefined &&
+              Array.from({ length: hitChunk.endIdx - hitChunk.startIdx + 1 }, (_, off) => hitChunk.startIdx + off).every(
+                (k) => this.filledFlags[k]
+              );
+            if (hitChunk && chunkFilled) {
+              this.ctx.soundManager.playVoice(hitChunk.audioId);
+              for (let k = hitChunk.startIdx; k <= hitChunk.endIdx; k++) {
+                if (this.slotEls[k]) JuicySpring.bounceJoyfully(this.slotEls[k]);
+              }
+            } else {
+              const ph = LevelRepository.getPhonemeAudioId(expectedChar);
+              if (ph) this.ctx.soundManager.playVoice(ph);
+              JuicySpring.bounceJoyfully(slotBtn);
+            }
           }
         });
         this.slotsRowEl!.appendChild(slotBtn);
@@ -611,22 +625,22 @@ export class WordBuilderScreen implements AppScreen {
 
   private playWordSynthesis(launchBubblePartyAfter: boolean): void {
     const task = this.currentTask();
-    const chars = Array.from(task.targetWord);
+    const chunks = LevelRepository.computeWordReadingChunks(task.targetWord);
     const steps: VoiceSequenceStep[] = [
-      // Чиста пауза перед першою літерою, щоб попередній звук кліку/плитки повністю стих і 1-ша літера звучала кришталево чисто!
-      SoundManager.pauseStep(480),
+      // Чиста пауза перед першим складом, щоб попередній звук кліку/плитки повністю стих!
+      SoundManager.pauseStep(440),
     ];
 
-    // Почергово підсвічуємо та проголошуємо кожну фонему зліва направо!
-    chars.forEach((ch, idx) => {
-      const ph = LevelRepository.getPhonemeAudioId(ch);
+    // Читання ПО СКЛАДАХ за методикою українського Букваря (МА ➔ ЛИ ➔ НА ➔ МАЛИНА, регресія bug-20261122-161642)!
+    chunks.forEach((chunk, cIdx) => {
+      const pauseAfter = cIdx === chunks.length - 1 ? 260 : 190;
       steps.push(
-        SoundManager.stepWithAction(ph, 175, () => {
+        SoundManager.stepWithAction(chunk.audioId, pauseAfter, () => {
           this.slotEls.forEach((el, k) => {
-            el.classList.toggle('reading-highlight', k === idx);
-            if (k === idx) {
-              // Літера «Ї» підстрибує особливо виразно (1.28x), підкреслюючи два звуки [йі]!
-              if (ch === 'Ї') {
+            const inChunk = k >= chunk.startIdx && k <= chunk.endIdx;
+            el.classList.toggle('reading-highlight', inChunk);
+            if (inChunk) {
+              if (chunk.text === 'Ї') {
                 el.style.transform = 'scale(1.28)';
                 setTimeout(() => {
                   el.style.transform = 'scale(1)';
@@ -636,7 +650,7 @@ export class WordBuilderScreen implements AppScreen {
               }
             }
           });
-          this.arcsCanvas?.updateSlotStates(this.filledFlags, idx, false);
+          this.arcsCanvas?.updateSlotStates(this.filledFlags, chunk.startIdx, false);
         })
       );
     });

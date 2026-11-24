@@ -649,27 +649,34 @@ public class WordBuilderActivity extends BaseChildActivity {
         List<SoundManager.AudioStep> seq = new ArrayList<>();
         seq.add(SoundManager.pauseStep(260L, null));
 
-        for (int i = 0; i < slotViews.size(); i++) {
-            final int idx = i;
-            final String ch = String.valueOf(word.charAt(i));
-            long pauseAfterLetter = (i == slotViews.size() - 1) ? 420L : 260L;
+        List<LevelRepository.ReadingChunk> chunks = LevelRepository.computeWordReadingChunks(word);
+        for (int cIdx = 0; cIdx < chunks.size(); cIdx++) {
+            final LevelRepository.ReadingChunk chunk = chunks.get(cIdx);
+            long pauseAfterChunk = (cIdx == chunks.size() - 1) ? 360L : 220L;
 
             seq.add(SoundManager.stepWithAction(
-                    LevelRepository.getPhonemeSoundRes(ch),
-                    pauseAfterLetter,
+                    chunk.audioResId,
+                    pauseAfterChunk,
                     () -> {
                         if (syllableArcsView != null) {
-                            syllableArcsView.highlightLetterIndex(idx);
+                            syllableArcsView.highlightLetterIndex(chunk.startIdx);
                         }
-                        TextView slot = slotViews.get(idx);
-                        slot.setBackgroundResource(R.drawable.bg_slot_highlight);
-                        float popScale = "Ї".equals(ch) ? 1.28f : 1.18f;
-                        slot.animate()
-                                .scaleX(popScale)
-                                .scaleY(popScale)
-                                .setDuration(160)
-                                .withEndAction(() -> slot.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
-                                .start();
+                        for (int k = 0; k < slotViews.size(); k++) {
+                            TextView slot = slotViews.get(k);
+                            boolean inChunk = (k >= chunk.startIdx && k <= chunk.endIdx);
+                            if (inChunk) {
+                                slot.setBackgroundResource(R.drawable.bg_slot_highlight);
+                                float popScale = "Ї".equals(chunk.text) ? 1.28f : 1.18f;
+                                slot.animate()
+                                        .scaleX(popScale)
+                                        .scaleY(popScale)
+                                        .setDuration(160)
+                                        .withEndAction(() -> slot.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
+                                        .start();
+                            } else {
+                                slot.setBackgroundResource(getBukvarTileDrawable(slot.getText().toString()));
+                            }
+                        }
                     }
             ));
         }

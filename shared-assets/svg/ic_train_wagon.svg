@@ -1,44 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
-  <defs>
-    <!-- Градієнт кузова вагончика -->
-    <linearGradient id="wagonGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FB923C" />
-      <stop offset="50%" stop-color="#F97316" />
-      <stop offset="100%" stop-color="#EA580C" />
-    </linearGradient>
-    <!-- Градієнт даху/бортика -->
-    <linearGradient id="roofGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FDE047" />
-      <stop offset="100%" stop-color="#EAB308" />
-    </linearGradient>
-    <!-- Тінь коліс -->
-    <linearGradient id="wheelGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#475569" />
-      <stop offset="100%" stop-color="#1E293B" />
-    </linearGradient>
-  </defs>
+  <!-- Train Wagon Couplers -->
+  <path d="M2,96 H18 V108 H2 Z" fill="#64748B" stroke="#334155" stroke-width="2" />
+  <path d="M222,96 H238 V108 H222 Z" fill="#64748B" stroke="#334155" stroke-width="2" />
 
-  <!-- Зчіпні металеві гаки з обох боків -->
-  <rect x="2" y="96" width="16" height="12" rx="4" fill="#64748B" stroke="#334155" stroke-width="2" />
-  <rect x="222" y="96" width="16" height="12" rx="4" fill="#64748B" stroke="#334155" stroke-width="2" />
+  <!-- Wagon Body (Orange with Crisp White Border) -->
+  <path d="M28,24 H212 A18,18 0 0 1 230,42 V98 A18,18 0 0 1 212,116 H28 A18,18 0 0 1 10,98 V42 A18,18 0 0 1 28,24 Z" fill="#F97316" stroke="#FFFFFF" stroke-width="4" />
 
-  <!-- Основний корпус вагона з білим контуром -->
-  <rect x="14" y="24" width="212" height="92" rx="20" fill="url(#wagonGrad)" stroke="#FFFFFF" stroke-width="4" />
+  <!-- Top Yellow Decorative Rail -->
+  <path d="M22,22 H218 A7,7 0 0 1 225,29 V30 A7,7 0 0 1 218,37 H22 A7,7 0 0 1 15,30 V29 A7,7 0 0 1 22,22 Z" fill="#FDE047" />
 
-  <!-- Декоративна верхня планка бортика -->
-  <rect x="18" y="22" width="204" height="14" rx="7" fill="url(#roofGrad)" />
+  <!-- Lower Chassis Frame -->
+  <path d="M20,112 H220 V122 H20 Z" fill="#334155" />
 
-  <!-- Нижня рама шасі -->
-  <rect x="22" y="112" width="196" height="10" rx="4" fill="#334155" />
+  <!-- Left Wheel (Outer Dark Rim, Slate Hub, White Pin) -->
+  <path d="M56,104 A22,22 0 1,1 55.9,104 Z" fill="#1E293B" stroke="#94A3B8" stroke-width="3" />
+  <path d="M56,116 A10,10 0 1,1 55.9,116 Z" fill="#CBD5E1" stroke="#475569" stroke-width="2" />
+  <path d="M56,122 A4,4 0 1,1 55.9,122 Z" fill="#E2E8F0" />
 
-  <!-- Колеса зі спицями -->
-  <!-- Колесо 1 (ліве) -->
-  <circle cx="56" cy="126" r="22" fill="url(#wheelGrad)" stroke="#94A3B8" stroke-width="3" />
-  <circle cx="56" cy="126" r="10" fill="#CBD5E1" stroke="#475569" stroke-width="2" />
-  <circle cx="56" cy="126" r="4" fill="#E2E8F0" />
-
-  <!-- Колесо 2 (праве) -->
-  <circle cx="184" cy="126" r="22" fill="url(#wheelGrad)" stroke="#94A3B8" stroke-width="3" />
-  <circle cx="184" cy="126" r="10" fill="#CBD5E1" stroke="#475569" stroke-width="2" />
-  <circle cx="184" cy="126" r="4" fill="#E2E8F0" />
+  <!-- Right Wheel (Outer Dark Rim, Slate Hub, White Pin) -->
+  <path d="M184,104 A22,22 0 1,1 183.9,104 Z" fill="#1E293B" stroke="#94A3B8" stroke-width="3" />
+  <path d="M184,116 A10,10 0 1,1 183.9,116 Z" fill="#CBD5E1" stroke="#475569" stroke-width="2" />
+  <path d="M184,122 A4,4 0 1,1 183.9,122 Z" fill="#E2E8F0" />
 </svg>

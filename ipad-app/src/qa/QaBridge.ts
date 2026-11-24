@@ -145,6 +145,17 @@ export class QaBridge {
         const target = ev.target as HTMLElement | null;
         if (target && target.tagName === 'IMG') {
           const img = target as HTMLImageElement;
+          const retries = Number((img.dataset && img.dataset.imgRetry) || '0');
+          if (retries < 2 && img.src && !img.src.startsWith('data:')) {
+            if (img.dataset) {
+              img.dataset.imgRetry = String(retries + 1);
+            }
+            const base = img.src.split('?')[0];
+            setTimeout(() => {
+              img.src = `${base}?r=${retries + 1}&t=${Date.now()}`;
+            }, 250 * (retries + 1));
+            return;
+          }
           const msg = `Broken image: ${img.src}`;
           this.recordBreadcrumb('asset-404', msg);
           this.sendTelemetryLog('error', msg);

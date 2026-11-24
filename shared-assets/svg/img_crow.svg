@@ -1,8 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <path d="M48,58 m-26,0 a26,20 0 1,0 52,0 a26,20 0 1,0 -52,0" fill="#334155" />
-  <path d="M18,62 L32,50 L32,68 Z" fill="#1E293B" />
-  <path d="M62,36 m-15,0 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0" fill="#1E293B" />
-  <path d="M74,32 L92,38 L74,44 Z" fill="#F59E0B" />
-  <path d="M64,33 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" fill="#FFFFFF" />
-  <path d="M65,33 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" fill="#0F172A" />
+  <!-- Cozy branch perch -->
+  <path d="M16,84 C36,80 64,80 86,85" fill="none" stroke="#92400E" stroke-width="5.5" stroke-linecap="round" />
+  <path d="M72,82 C76,77 80,75 84,74" fill="none" stroke="#92400E" stroke-width="3" stroke-linecap="round" />
+  <path d="M82,74 C86,69 92,70 91,75 C87,77 84,76 82,74 Z" fill="#22C55E" />
+  <!-- Cute orange bird feet -->
+  <path d="M43,72 V81 M43,81 L38,83 M43,81 L47,83" fill="none" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M57,72 V81 M57,81 L53,83 M57,81 L62,83" fill="none" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round" />
+  <!-- Tail feathers -->
+  <path d="M26,58 L10,66 L15,73 L32,68 Z" fill="#1E293B" />
+  <!-- Plump glossy crow body -->
+  <path d="M26,56 C26,38 38,24 54,24 C69,24 76,36 74,52 C72,68 62,76 48,76 C34,76 26,68 26,56 Z" fill="#1E293B" stroke="#0F172A" stroke-width="2" />
+  <!-- Cute head feather tuft -->
+  <path d="M48,25 C46,18 50,15 53,19 C55,15 60,17 57,24 Z" fill="#1E293B" />
+  <!-- Glossy indigo-slate belly & folded wing -->
+  <path d="M32,50 C34,42 46,40 54,48 C58,54 54,66 42,67 C34,67 30,58 32,50 Z" fill="#334155" stroke="#475569" stroke-width="1.5" />
+  <path d="M37,49 C41,47 47,49 49,53" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" />
+  <!-- Cheerful golden-amber beak -->
+  <path d="M68,37 L88,43 L68,50 C66,46 66,41 68,37 Z" fill="#F59E0B" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M69,43.5 L83,43.5" fill="none" stroke="#B45309" stroke-width="1.6" stroke-linecap="round" />
+  <!-- Big friendly expressive eye + rosy cheek -->
+  <path d="M51.50,37.00 A7.50,7.50 0 1,0 66.50,37.00 A7.50,7.50 0 1,0 51.50,37.00 Z" fill="#FFFFFF" />
+  <path d="M56.80,37.00 A4.20,4.20 0 1,0 65.20,37.00 A4.20,4.20 0 1,0 56.80,37.00 Z" fill="#0F172A" />
+  <path d="M60.90,35.20 A1.60,1.60 0 1,0 64.10,35.20 A1.60,1.60 0 1,0 60.90,35.20 Z" fill="#FFFFFF" />
+  <path d="M58.80,46.00 A3.20,3.20 0 1,0 65.20,46.00 A3.20,3.20 0 1,0 58.80,46.00 Z" fill="#FB7185" fill-opacity="0.65" />
 </svg>

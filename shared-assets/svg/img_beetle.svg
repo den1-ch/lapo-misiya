@@ -1,17 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <path d="M36,24 L26,10 L30,8 L39,22 Z" fill="#1E293B" />
-  <path d="M64,24 L74,10 L70,8 L61,22 Z" fill="#1E293B" />
-  <path d="M14,44 L30,48 L30,53 L14,49 Z" fill="#1E293B" />
-  <path d="M12,60 L30,60 L30,65 L12,65 Z" fill="#1E293B" />
-  <path d="M14,76 L30,72 L30,77 L14,81 Z" fill="#1E293B" />
-  <path d="M86,44 L70,48 L70,53 L86,49 Z" fill="#1E293B" />
-  <path d="M88,60 L70,60 L70,65 L88,65 Z" fill="#1E293B" />
-  <path d="M86,76 L70,72 L70,77 L86,81 Z" fill="#1E293B" />
-  <path d="M50,28 m-13,0 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0" fill="#1E293B" />
-  <path d="M50,60 m-26,0 a26,30 0 1,0 52,0 a26,30 0 1,0 -52,0" fill="#F59E0B" />
-  <path d="M49.5,30 H50.5 A1,1 0 0 1 51.5,31 V89 A1,1 0 0 1 50.5,90 H49.5 A1,1 0 0 1 48.5,89 V31 A1,1 0 0 1 49.5,30 Z" fill="#78350F" />
-  <path d="M38,50 m-4.5,0 a4.5,4.5 0 1,0 9.0,0 a4.5,4.5 0 1,0 -9.0,0" fill="#1E293B" />
-  <path d="M62,50 m-4.5,0 a4.5,4.5 0 1,0 9.0,0 a4.5,4.5 0 1,0 -9.0,0" fill="#1E293B" />
-  <path d="M36,68 m-4.5,0 a4.5,4.5 0 1,0 9.0,0 a4.5,4.5 0 1,0 -9.0,0" fill="#1E293B" />
-  <path d="M64,68 m-4.5,0 a4.5,4.5 0 1,0 9.0,0 a4.5,4.5 0 1,0 -9.0,0" fill="#1E293B" />
+  <!-- Soft drop shadow -->
+  <path d="M18.00,86.00 A32.00,6.00 0 1,0 82.00,86.00 A32.00,6.00 0 1,0 18.00,86.00 Z" fill="#1E293B" fill-opacity="0.16" />
+  <!-- 6 cheerful beetle legs -->
+  <path d="M26,48 L14,42 M24,60 L12,62 M28,72 L18,80" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M74,48 L86,42 M76,60 L88,62 M72,72 L82,80" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round" />
+  <!-- Antennae -->
+  <path d="M42,24 C36,14 28,14 26,18" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M58,24 C64,14 72,14 74,18" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M23.50,18.00 A2.50,2.50 0 1,0 28.50,18.00 A2.50,2.50 0 1,0 23.50,18.00 Z" fill="#EF4444" />
+  <path d="M71.50,18.00 A2.50,2.50 0 1,0 76.50,18.00 A2.50,2.50 0 1,0 71.50,18.00 Z" fill="#EF4444" />
+  <!-- Cute dark head -->
+  <path d="M34.00,32.00 A16.00,13.00 0 1,0 66.00,32.00 A16.00,13.00 0 1,0 34.00,32.00 Z" fill="#1E293B" />
+  <!-- Glossy bright ladybug/scarab red shell -->
+  <path d="M23.00,59.00 A27.00,24.00 0 1,0 77.00,59.00 A27.00,24.00 0 1,0 23.00,59.00 Z" fill="#EF4444" stroke="#991B1B" stroke-width="2.4" />
+  <path d="M50,36 V83" fill="none" stroke="#1E293B" stroke-width="2.8" />
+  <!-- Cute black dots + glossy shell highlight -->
+  <path d="M31.50,52.00 A4.50,4.50 0 1,0 40.50,52.00 A4.50,4.50 0 1,0 31.50,52.00 Z" fill="#1E293B" />
+  <path d="M59.50,52.00 A4.50,4.50 0 1,0 68.50,52.00 A4.50,4.50 0 1,0 59.50,52.00 Z" fill="#1E293B" />
+  <path d="M34.00,69.00 A4.00,4.00 0 1,0 42.00,69.00 A4.00,4.00 0 1,0 34.00,69.00 Z" fill="#1E293B" />
+  <path d="M58.00,69.00 A4.00,4.00 0 1,0 66.00,69.00 A4.00,4.00 0 1,0 58.00,69.00 Z" fill="#1E293B" />
+  <path d="M31,46 C34,40 40,38 45,38" fill="none" stroke="#FCA5A5" stroke-width="3" stroke-linecap="round" />
+  <!-- Big happy eyes on head -->
+  <path d="M39.80,30.00 A4.20,4.20 0 1,0 48.20,30.00 A4.20,4.20 0 1,0 39.80,30.00 Z" fill="#FFFFFF" />
+  <path d="M51.80,30.00 A4.20,4.20 0 1,0 60.20,30.00 A4.20,4.20 0 1,0 51.80,30.00 Z" fill="#FFFFFF" />
+  <path d="M42.30,30.00 A2.20,2.20 0 1,0 46.70,30.00 A2.20,2.20 0 1,0 42.30,30.00 Z" fill="#0F172A" />
+  <path d="M53.30,30.00 A2.20,2.20 0 1,0 57.70,30.00 A2.20,2.20 0 1,0 53.30,30.00 Z" fill="#0F172A" />
 </svg>

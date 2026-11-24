@@ -4,8 +4,14 @@
     android:height="120dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <path android:fillColor="#FFE4E6" android:pathData="M50,10 C72.09,10 90,27.91 90,50 C90,72.09 72.09,90 50,90 C27.91,90 10,72.09 10,50 C10,27.91 27.91,10 50,10 Z" />
-    <path android:fillColor="#E11D48" android:pathData="M22,48 C30,42 42,42 50,47 C58,42 70,42 78,48 C74,68 62,76 50,76 C38,76 26,68 22,48 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M28,50 H72 C70,56 60,58 50,58 C40,58 30,56 28,50 Z" />
-    <path android:fillColor="#FB7185" android:pathData="M36,68 C42,62 58,62 64,68 C58,74 42,74 36,68 Z" />
+    <path android:fillColor="#FEF3C7" android:strokeColor="#FDE68A" android:strokeWidth="2.5" android:pathData="M8.00,50.00 A42.00,42.00 0 1,0 92.00,50.00 A42.00,42.00 0 1,0 8.00,50.00 Z" />
+    <path android:fillColor="#A6FDA4AF" android:pathData="M11.00,52.00 A7.00,5.00 0 1,0 25.00,52.00 A7.00,5.00 0 1,0 11.00,52.00 Z" />
+    <path android:fillColor="#A6FDA4AF" android:pathData="M75.00,52.00 A7.00,5.00 0 1,0 89.00,52.00 A7.00,5.00 0 1,0 75.00,52.00 Z" />
+    <path android:fillColor="#FB7185" android:strokeColor="#E11D48" android:strokeWidth="2.5" android:strokeLineJoin="round" android:pathData="M16,44 C26,34 40,34 50,40 C60,34 74,34 84,44 C82,66 68,78 50,78 C32,78 18,66 16,44 Z" />
+    <path android:fillColor="#9F1239" android:pathData="M23,46 C34,42 66,42 77,46 C74,62 64,71 50,71 C36,71 26,62 23,46 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M26,46 C36,44 64,44 74,46 L72,53 C62,55 38,55 28,53 Z" />
+    <path android:fillColor="#FDA4AF" android:pathData="M35,64 C40,57 60,57 65,64 C60,70 40,70 35,64 Z" />
+    <path android:strokeColor="#F43F5E" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M50,60 V68" />
+    <path android:strokeColor="#FFE4E6" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M34,73 C42,76 58,76 66,73" />
+    <path android:fillColor="#FACC15" android:pathData="M76,24 L78,19 L80,24 L85,26 L80,28 L78,33 L76,28 L71,26 Z" />
 </vector>

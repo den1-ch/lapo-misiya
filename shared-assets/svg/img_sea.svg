@@ -1,8 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-<path d="M50,8 C73.2,8 92,26.8 92,50 C92,73.2 73.2,92 50,92 C26.8,92 8,73.2 8,50 C8,26.8 26.8,8 50,8 Z" fill="#BAE6FD" />
-  <path d="M68,19 C72.97,19 77,23.03 77,28 C77,32.97 72.97,37 68,37 C63.03,37 59,32.97 59,28 C59,23.03 63.03,19 68,19 Z" fill="#FACC15" />
-  <path d="M12,56 C22,48 32,64 42,56 C52,48 62,64 72,56 C80,50 86,54 88,58 L84,84 H16 Z" fill="#0284C7" />
-  <path d="M16,68 C26,60 36,76 46,68 C56,60 66,76 76,68 C82,64 85,68 86,72 L78,88 H22 Z" fill="#0369A1" />
-  <path d="M34,50 L48,32 L54,50 Z" fill="#EF4444" />
-  <path d="M30,50 H58 L54,56 H34 Z" fill="#FDE68A" />
+  <!-- Bright coastal sky circle -->
+  <path d="M8.00,50.00 A42.00,42.00 0 1,0 92.00,50.00 A42.00,42.00 0 1,0 8.00,50.00 Z" fill="#BAE6FD" stroke="#7DD3FC" stroke-width="2.5" />
+  <!-- Warm sun on horizon -->
+  <path d="M62.00,28.00 A10.00,10.00 0 1,0 82.00,28.00 A10.00,10.00 0 1,0 62.00,28.00 Z" fill="#FACC15" />
+  <path d="M66.00,26.00 A4.00,4.00 0 1,0 74.00,26.00 A4.00,4.00 0 1,0 66.00,26.00 Z" fill="#FEF9C3" />
+  <!-- Cute little sailboat riding the waves -->
+  <path d="M42,24 V52" fill="none" stroke="#78350F" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M43,25 L62,47 H43 Z" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <path d="M41,29 L29,47 H41 Z" fill="#FB7185" />
+  <path d="M25,49 H63 L56,59 H32 Z" fill="#F59E0B" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round" />
+  <!-- Layered turquoise & deep blue ocean waves -->
+  <path d="M10,58 C20,52 30,62 40,56 C50,50 60,62 70,56 C80,50 86,56 90,58 A41,41 0 0,1 10,58 Z" fill="#38BDF8" />
+  <path d="M12,68 C22,62 34,72 46,66 C58,60 70,72 88,66 A41,41 0 0,1 12,68 Z" fill="#0284C7" />
+  <!-- Sparkling white wave foam crests -->
+  <path d="M20,62 C26,59 32,63 38,61" fill="none" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M56,64 C62,61 68,65 74,62" fill="none" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M34,76 C44,73 54,77 64,74" fill="none" stroke="#7DD3FC" stroke-width="2.5" stroke-linecap="round" />
 </svg>

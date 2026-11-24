@@ -1,27 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <!-- Striped Bendy Drinking Straw -->
-  <path d="M58,36 L66,18 L76,14" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-  <path d="M60,32 L62,28" stroke="#EF4444" stroke-width="6" stroke-linecap="butt" fill="none" />
-  <path d="M64,24 L66,20" stroke="#EF4444" stroke-width="6" stroke-linecap="butt" fill="none" />
-  <path d="M70,16 L74,15" stroke="#EF4444" stroke-width="6" stroke-linecap="butt" fill="none" />
-  <!-- Splash Droplets -->
-  <path d="M78,24 C79,22 82,23 82,25 C81,27 78,26 78,24 Z" fill="#F97316" />
-  <path d="M70,8 C71,6 74,7 74,9 C73,11 70,10 70,8 Z" fill="#F59E0B" />
-  <!-- Carton Gabled Top -->
-  <path d="M30,38 L50,28 L70,38 L50,42 Z" fill="#D97706" />
-  <path d="M30,38 L50,42 L50,34 L30,30 Z" fill="#F59E0B" />
-  <!-- Juice Box Body -->
-  <path d="M30,38 L70,38 L68,86 C68,88 32,88 32,86 Z" fill="#F59E0B" />
-  <!-- Side Shadow for 3D Feel -->
-  <path d="M62,38 L70,38 L68,86 L60,86 Z" fill="#D97706" fill-opacity="0.35" />
-  <!-- Fresh Orange Slice Emblem on Box -->
-  <path d="M50,62 C58,62 64,68 64,74 C64,75 36,75 36,74 C36,68 42,62 50,62 Z" fill="#EA580C" />
-  <path d="M50,64 C56,64 61,69 61,73 C61,74 39,74 39,73 C39,69 44,64 50,64 Z" fill="#FDBA74" />
-  <path d="M50,65 C55,65 59,69 59,73 L41,73 C41,69 45,65 50,65 Z" fill="#F97316" />
-  <!-- Little Green Leaf -->
-  <path d="M50,56 C56,52 60,56 58,60 C52,60 50,56 50,56 Z" fill="#22C55E" />
-  <!-- Sweet Strawberry Badge -->
-  <path d="M42,50 C40,46 46,46 46,50 C46,54 42,56 42,56 C42,56 38,54 38,50 C38,46 42,46 42,50 Z" fill="#EF4444" />
-  <!-- Glossy Highlight Streak -->
-  <path d="M34,42 L38,42 L40,84 L36,84 Z" fill="#FFFFFF" fill-opacity="0.35" />
+  <!-- Soft drop shadow -->
+  <path d="M20.00,88.00 A30.00,5.50 0 1,0 80.00,88.00 A30.00,5.50 0 1,0 20.00,88.00 Z" fill="#EA580C" fill-opacity="0.18" />
+  <!-- Striped bendy drinking straw -->
+  <path d="M56,36 L66,14 L80,17" fill="none" stroke="#EF4444" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M59,29 L62,23 M67,14.5 L73,15.8" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+  <!-- Fresh orange wheel garnish on glass rim -->
+  <path d="M13.00,36.00 A13.00,13.00 0 1,0 39.00,36.00 A13.00,13.00 0 1,0 13.00,36.00 Z" fill="#F97316" stroke="#EA580C" stroke-width="2" />
+  <path d="M16.50,36.00 A9.50,9.50 0 1,0 35.50,36.00 A9.50,9.50 0 1,0 16.50,36.00 Z" fill="#FDE047" />
+  <path d="M26,27 V45 M17,36 H35 M20,30 L32,42 M32,30 L20,42" fill="none" stroke="#FFFFFF" stroke-width="1.4" />
+  <!-- Tall crystal glass tumbler -->
+  <path d="M27,32 H73 L67,84 C67,86 65,87 62,87 H38 C35,87 33,86 33,84 Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.4" stroke-linejoin="round" />
+  <!-- Vibrant sunny orange juice inside -->
+  <path d="M30,42 H70 L65,82 H35 Z" fill="#FB923C" />
+  <path d="M30.00,42.00 A20.00,4.00 0 1,0 70.00,42.00 A20.00,4.00 0 1,0 30.00,42.00 Z" fill="#FDBA74" />
+  <!-- Sparkling bubbles & glass highlight -->
+  <path d="M41.50,62.00 A2.50,2.50 0 1,0 46.50,62.00 A2.50,2.50 0 1,0 41.50,62.00 Z" fill="#FEF08A" />
+  <path d="M53.00,70.00 A3.00,3.00 0 1,0 59.00,70.00 A3.00,3.00 0 1,0 53.00,70.00 Z" fill="#FEF08A" />
+  <path d="M50.00,54.00 A2.00,2.00 0 1,0 54.00,54.00 A2.00,2.00 0 1,0 50.00,54.00 Z" fill="#FEF08A" />
+  <path d="M34,46 L38,78" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-opacity="0.8" />
 </svg>
