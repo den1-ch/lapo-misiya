@@ -271,9 +271,24 @@ export class WordBuilderScreen implements AppScreen {
     this.dragState = null;
 
     if (this.charImgEl && this.charBadgeEl) {
-      this.charImgEl.src = task.imageSvg;
-      this.charImgEl.classList.add('silhouette-mystery');
-      this.charImgEl.style.transform = 'none';
+      const imgEl = this.charImgEl;
+      imgEl.classList.add('silhouette-mystery');
+      imgEl.style.transform = 'none';
+      // Очищаємо попередню картинку перед зміною src, щоб силует попереднього слова (напр. КОЗА перед ТАТО) ніколи не лишався на екрані (bug-20261124-183629)
+      const prevSrc = imgEl.dataset ? imgEl.dataset.loadedSrc : '';
+      if (prevSrc !== task.imageSvg) {
+        imgEl.style.visibility = 'hidden';
+        imgEl.onload = () => {
+          imgEl.style.visibility = 'visible';
+        };
+        if (imgEl.dataset) imgEl.dataset.loadedSrc = task.imageSvg;
+        imgEl.src = task.imageSvg;
+        if (imgEl.complete && imgEl.naturalWidth > 0) {
+          imgEl.style.visibility = 'visible';
+        }
+      } else {
+        imgEl.style.visibility = 'visible';
+      }
       this.charBadgeEl.textContent = '? '.repeat(chars.length).trim();
       this.charBadgeEl.classList.remove('revealed');
     }

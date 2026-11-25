@@ -233,10 +233,14 @@ def verify_svg_regressions() -> None:
         if not (SHARED_RAW_DIR / f"{syl_map[req_syl]}.wav").exists():
             raise RuntimeError(f"❌ Регресія bug-20261122-161642: відсутній WAV для складу '{req_syl}' ({syl_map[req_syl]}.wav)!")
 
-    # 6. Регресія bug-20261124-183629 (ТАТО: img_dad.svg має містити xlink:href для Safari, а .silhouette-mystery — не перетворювати портрет на суцільну сіру кулю)
-    dad_svg = (SHARED_SVG_DIR / "img_dad.svg").read_text(encoding="utf-8")
-    if "xlink:href=" not in dad_svg:
-        raise RuntimeError("❌ Регресія bug-20261124-183629: img_dad.svg втратив xlink:href для сумісності з iPadOS Safari!")
+    # 6. Регресія bug-20261124-183629 (ТАТО: нативний img_dad.png на iPad + захист від старого силуету попереднього слова + без brightness(0))
+    if not (REPO_ROOT / "app" / "src" / "main" / "res" / "drawable" / "img_dad.png").exists():
+        raise RuntimeError("❌ Регресія bug-20261124-183629: відсутній нативний img_dad.png для Android/iPad!")
+    ts_repo = (SRC_DIR / "data" / "LevelRepository.ts").read_text(encoding="utf-8")
+    if "RASTER_PNG_IMAGES" not in ts_repo or "'img_dad'" not in ts_repo:
+        raise RuntimeError("❌ Регресія bug-20261124-183629: LevelRepository.ts має віддавати нативний img_dad.png для Safari iPadOS!")
+    if "imgEl.style.visibility = 'hidden'" not in wb_ts:
+        raise RuntimeError("❌ Регресія bug-20261124-183629: WordBuilderScreen.ts має очищати попередній силует при зміні слова!")
     css_code = (SRC_DIR / "styles" / "ipad-1112x834.css").read_text(encoding="utf-8")
     if "brightness(0)" in css_code:
         raise RuntimeError("❌ Регресія bug-20261124-183629: .silhouette-mystery з brightness(0) зафарбовує круглі портрети (img_dad) у суцільну сіру кулю!")

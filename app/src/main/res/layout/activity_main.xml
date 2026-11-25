@@ -92,7 +92,7 @@
                             android:paddingTop="2dp"
                             android:paddingEnd="8dp"
                             android:paddingBottom="2dp"
-                            android:text="v4.7 • Буквар"
+                            android:text="v4.8 • Буквар"
                             android:textColor="@color/paw_emerald_dark"
                             android:textSize="11sp"
                             android:textStyle="bold" />

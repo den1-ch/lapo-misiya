@@ -188,7 +188,12 @@ const THEMES_META: ThemeInfo[] = [
   { id: 'nature_food', icon: '🌈', title: 'Природа і смаколики' },
 ];
 
+const RASTER_PNG_IMAGES = new Set<string>(['img_dad']);
+
 function svgPath(name: string): string {
+  if (RASTER_PNG_IMAGES.has(name)) {
+    return `assets/svg/${name}.png`;
+  }
   return `assets/svg/${name}.svg`;
 }
 
