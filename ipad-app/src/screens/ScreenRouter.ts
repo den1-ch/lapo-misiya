@@ -70,6 +70,7 @@ export class ScreenRouter {
 
     this.context.soundManager.cancelPendingSequences();
     this.context.soundManager.stopLoop();
+    this.context.bubbleParty.stopParty(false);
 
     if (this.currentScreen) {
       this.currentScreen.destroy();

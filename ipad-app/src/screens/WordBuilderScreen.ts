@@ -68,6 +68,9 @@ export class WordBuilderScreen implements AppScreen {
 
   private unsubscribeLoop: (() => void) | null = null;
   private resizeHandler: (() => void) | null = null;
+  private initRafId: number | null = null;
+  private arcsRafId: number | null = null;
+  private isDestroyed: boolean = false;
 
   constructor(ctx: AppContext) {
     this.ctx = ctx;
@@ -213,8 +216,12 @@ export class WordBuilderScreen implements AppScreen {
       this.playWordPrompt();
     });
     charCard.addEventListener('click', () => {
-      this.ctx.soundManager.playVoice(this.currentTask().wordAudioId);
       JuicySpring.bounceJoyfully(charCard);
+      if (this.isPromptPlaying) {
+        this.playWordPrompt();
+      } else {
+        this.ctx.soundManager.playVoice(this.currentTask().wordAudioId);
+      }
     });
     replayBtn.addEventListener('click', () => {
       // Повторюємо складання цього ж самого слова спочатку!
@@ -230,7 +237,9 @@ export class WordBuilderScreen implements AppScreen {
     this.resizeHandler = () => this.arcsCanvas?.render();
     window.addEventListener('resize', this.resizeHandler);
 
-    requestAnimationFrame(() => {
+    this.initRafId = requestAnimationFrame(() => {
+      this.initRafId = null;
+      if (this.isDestroyed) return;
       this.startWordRound();
     });
   }
@@ -281,6 +290,10 @@ export class WordBuilderScreen implements AppScreen {
         imgEl.onload = () => {
           imgEl.style.visibility = 'visible';
         };
+        imgEl.onerror = () => {
+          if (imgEl.dataset) imgEl.dataset.loadedSrc = '';
+          imgEl.style.visibility = 'visible';
+        };
         if (imgEl.dataset) imgEl.dataset.loadedSrc = task.imageSvg;
         imgEl.src = task.imageSvg;
         if (imgEl.complete && imgEl.naturalWidth > 0) {
@@ -308,6 +321,7 @@ export class WordBuilderScreen implements AppScreen {
         slotBtn.style.height = `${slotSize + 4}px`;
         slotBtn.textContent = '_';
         slotBtn.addEventListener('click', () => {
+          if (this.isPromptPlaying) return;
           if (this.filledFlags[idx]) {
             const chunks = LevelRepository.computeWordReadingChunks(task.targetWord);
             const hitChunk = chunks.find((c) => idx >= c.startIdx && idx <= c.endIdx);
@@ -361,7 +375,12 @@ export class WordBuilderScreen implements AppScreen {
       }
     }
 
-    requestAnimationFrame(() => {
+    if (this.arcsRafId !== null) {
+      cancelAnimationFrame(this.arcsRafId);
+    }
+    this.arcsRafId = requestAnimationFrame(() => {
+      this.arcsRafId = null;
+      if (this.isDestroyed) return;
       this.arcsCanvas?.configureWord(task.targetWord, this.slotEls);
     });
 
@@ -383,6 +402,7 @@ export class WordBuilderScreen implements AppScreen {
           SoundManager.step(task.wordAudioId, 150),
         ],
         () => {
+          if (this.isDestroyed) return;
           this.isPromptPlaying = false;
           this.setTilesInteractive(true);
         }
@@ -395,6 +415,7 @@ export class WordBuilderScreen implements AppScreen {
           SoundManager.step(task.wordAudioId, 150),
         ],
         () => {
+          if (this.isDestroyed) return;
           this.isPromptPlaying = false;
           this.setTilesInteractive(true);
         }
@@ -618,6 +639,7 @@ export class WordBuilderScreen implements AppScreen {
   private onAllLettersPlaced(): void {
     const task = this.currentTask();
     this.roundCompleted = true;
+    this.isPromptPlaying = false;
     this.mascot?.celebrate(3400);
 
     if (this.trayRowEl && this.actionRowEl) {
@@ -714,6 +736,15 @@ export class WordBuilderScreen implements AppScreen {
   }
 
   destroy(): void {
+    this.isDestroyed = true;
+    if (this.initRafId !== null) {
+      cancelAnimationFrame(this.initRafId);
+      this.initRafId = null;
+    }
+    if (this.arcsRafId !== null) {
+      cancelAnimationFrame(this.arcsRafId);
+      this.arcsRafId = null;
+    }
     if (this.unsubscribeLoop) {
       this.unsubscribeLoop();
       this.unsubscribeLoop = null;

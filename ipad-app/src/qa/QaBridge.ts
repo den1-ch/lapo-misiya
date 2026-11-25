@@ -327,9 +327,12 @@ export class QaBridge {
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Короткий прямий текст елемента (наприклад літера на плитці, зірочки, кнопка)
+      // Короткий прямий текст елемента (тільки якщо елемент не є контейнером із <img>, як-от .character-showcase-card)
+      const hasNestedImage =
+        el.classList.contains('character-showcase-card') ||
+        (typeof el.querySelector === 'function' && Boolean(el.querySelector('img')));
       const directText = (el.textContent || '').trim();
-      if (directText && directText.length <= 28 && el.children.length <= 2) {
+      if (!hasNestedImage && directText && directText.length <= 28 && el.children.length <= 2) {
         const fontSize = style ? Math.min(44, Math.max(13, parseFloat(style.fontSize || '20') || 20)) : 20;
         ctx.fillStyle = style && style.color ? style.color : '#0C4A6E';
         ctx.font = `800 ${Math.round(fontSize * 0.88)}px ui-rounded, -apple-system, sans-serif`;
@@ -675,6 +678,7 @@ export class QaBridge {
           2: pm.isRoundEnabled(2),
           3: pm.isRoundEnabled(3),
           4: pm.isRoundEnabled(4),
+          5: pm.isRoundEnabled(5),
         },
         mastered: pm.getMasteredItems(),
         practice: pm.getPracticeItems(),

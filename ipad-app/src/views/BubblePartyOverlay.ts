@@ -90,12 +90,12 @@ export class BubblePartyOverlay {
       ctx.fillStyle = 'rgba(12, 74, 110, 0.26)';
       ctx.fillRect(0, 0, width, height);
 
-      // Святковий заголовок нижче HUD-панелі раундів (щоб ніколи не перекривати кнопки Раунд 1..5 — bug-20261124-183953)
+      // Святковий заголовок унизу екрана — ніколи не перекриває верхній HUD раундів (y=0..84) і картку персонажа (y=88..283)
       ctx.save();
       const pillW = Math.min(width - 48, 600);
       const pillH = 48;
       const pillX = (width - pillW) * 0.5;
-      const pillY = 88;
+      const pillY = Math.max(96, height - 82);
       ctx.fillStyle = 'rgba(2, 132, 199, 0.84)';
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {

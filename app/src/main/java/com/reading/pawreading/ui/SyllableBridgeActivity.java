@@ -417,7 +417,10 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
     private void scheduleHintNudge() {
         handler.removeCallbacks(nudgeHintRunnable);
-        handler.postDelayed(nudgeHintRunnable, 5000L);
+        // Не підказуємо на 0 помилках — дитина сама перетягує пікап у власному темпі
+        if (!isMerged && hadWrongIslandTry) {
+            handler.postDelayed(nudgeHintRunnable, 5000L);
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")

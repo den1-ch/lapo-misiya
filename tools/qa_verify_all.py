@@ -245,14 +245,11 @@ def verify_svg_regressions() -> None:
     if "brightness(0)" in css_code:
         raise RuntimeError("❌ Регресія bug-20261124-183629: .silhouette-mystery з brightness(0) зафарбовує круглі портрети (img_dad) у суцільну сіру кулю!")
 
-    # 7. Регресія bug-20261124-183953 (МУХА: img_fly.svg має бути чистим pure-<path> XML, а банер BubblePartyOverlay — нижче верхнього HUD)
+    # 7. Регресія bug-20261124-183953 (МУХА: img_fly.svg має бути чистим pure-<path> XML; позиція банера BubblePartyOverlay перевіряється поведінково у Gate 5)
     fly_svg = (SHARED_SVG_DIR / "img_fly.svg").read_text(encoding="utf-8")
     ET.fromstring(fly_svg)
     if "#DC2626" not in fly_svg:
         raise RuntimeError("❌ Регресія bug-20261124-183953: img_fly.svg має мати характерні очі мухи (#DC2626)!")
-    bubble_code = (SRC_DIR / "views" / "BubblePartyOverlay.ts").read_text(encoding="utf-8")
-    if "pillY = 88" not in bubble_code:
-        raise RuntimeError("❌ Регресія bug-20261124-183953: BubblePartyOverlay.ts перекриває верхню панель раундів!")
 
 
 def verify_version_sync() -> None:
@@ -267,6 +264,7 @@ def verify_version_sync() -> None:
         ("ipad-app/index.html", IPAD_DIR / "index.html"),
         ("ipad-app/src/main.ts", SRC_DIR / "main.ts"),
         ("ipad-app/src/screens/ValleyHomeScreen.ts", SRC_DIR / "screens" / "ValleyHomeScreen.ts"),
+        ("ipad-app/src/screens/ParentDashboardModal.ts", SRC_DIR / "screens" / "ParentDashboardModal.ts"),
     ]
     mismatches = []
     for label, path in checks:
@@ -276,7 +274,7 @@ def verify_version_sync() -> None:
         raise RuntimeError(
             "❌ Розсинхрон версій між платформами (AGENTS.md Rule 3):\n  " + "\n  ".join(mismatches)
         )
-    print(f"   ✅ Єдина версія `{expected_tag}` синхронізована в усіх 5 місцях Android + iPad!")
+    print(f"   ✅ Єдина версія `{expected_tag}` синхронізована в усіх 6 місцях Android + iPad!")
 
 
 def gate_3_build_and_precache() -> None:
@@ -314,13 +312,22 @@ def gate_4_and_5_webkit_e2e_simulation() -> None:
     bundle_code = (DIST_DIR / "assets" / "app.bundle.js").read_text(encoding="utf-8")
 
     harness_js = r"""
-let rafQueue = [];
-let timerQueue = [];
+let nextRafId = 1;
+const rafMap = new Map();
+let nextTimerId = 1;
+const timerMap = new Map();
 let uncaughtErrors = [];
 let qaSentPayloads = [];
+let canvasTextCalls = [];
+let virtualNowMs = 100;
 
 globalThis.window = globalThis;
-globalThis.console = { log(){}, info(){}, warn(){}, error(){} };
+globalThis.console = {
+  log(){},
+  info(){},
+  warn(){},
+  error(...args) { uncaughtErrors.push(args.map(String).join(" ")); },
+};
 globalThis.innerWidth = 1112;
 globalThis.innerHeight = 834;
 globalThis.devicePixelRatio = 2;
@@ -342,16 +349,81 @@ globalThis.navigator = {
   },
 };
 
-let nowVal = 100;
-globalThis.performance = { now: () => (nowVal += 8.3333) };
-globalThis.requestAnimationFrame = (cb) => { rafQueue.push(cb); return rafQueue.length; };
-globalThis.cancelAnimationFrame = () => {};
-globalThis.setTimeout = (cb, ms) => { timerQueue.push(cb); return timerQueue.length; };
-globalThis.clearTimeout = () => {};
+globalThis.performance = { now: () => virtualNowMs };
+globalThis.requestAnimationFrame = (cb) => {
+  const id = nextRafId++;
+  rafMap.set(id, cb);
+  return id;
+};
+globalThis.cancelAnimationFrame = (id) => {
+  rafMap.delete(id);
+};
+globalThis.setTimeout = (cb, ms) => {
+  const id = nextTimerId++;
+  const delay = Math.max(0, Number(ms) || 0);
+  timerMap.set(id, { id, cb, dueAt: virtualNowMs + delay });
+  return id;
+};
+globalThis.clearTimeout = (id) => {
+  timerMap.delete(id);
+};
+
+// Mock WebAudio AudioContext (підтримує suspended -> async resume() для Safari iPadOS)
+const audioMetrics = { starts: 0, stops: 0, resumes: 0 };
+let mockAudioCtxInstance = null;
+class MockAudioContext {
+  constructor() {
+    this.state = "running";
+    this.destination = {};
+    this._blockAutoResume = false;
+    mockAudioCtxInstance = this;
+  }
+  resume() {
+    audioMetrics.resumes++;
+    if (this._blockAutoResume) {
+      return new Promise(() => {});
+    }
+    return Promise.resolve().then(() => {
+      this.state = "running";
+    });
+  }
+  createBuffer(_ch, len, sr) {
+    return { duration: len / (sr || 24000) };
+  }
+  createGain() {
+    return { gain: { value: 1 }, connect() {} };
+  }
+  createBufferSource() {
+    const src = {
+      buffer: null,
+      loop: false,
+      playbackRate: { value: 1 },
+      onended: null,
+      connect() {},
+      start() { audioMetrics.starts++; },
+      stop() { audioMetrics.stops++; },
+    };
+    return src;
+  }
+  decodeAudioData(_ab) {
+    return Promise.resolve({ duration: 0.25 });
+  }
+}
+globalThis.AudioContext = MockAudioContext;
 
 const winListeners = {};
-globalThis.addEventListener = (ev, fn) => { (winListeners[ev] = winListeners[ev] || []).push(fn); };
-globalThis.removeEventListener = () => {};
+globalThis.addEventListener = (ev, fn) => {
+  (winListeners[ev] = winListeners[ev] || []).push(fn);
+};
+globalThis.removeEventListener = (ev, fn) => {
+  const arr = winListeners[ev];
+  if (!arr) return;
+  const idx = arr.indexOf(fn);
+  if (idx >= 0) arr.splice(idx, 1);
+};
+globalThis.dispatchWindowEvent = (ev, payload) => {
+  for (const fn of (winListeners[ev] || []).slice()) fn(payload || {});
+};
 
 globalThis.getComputedStyle = () => ({
   display: "block",
@@ -364,8 +436,13 @@ globalThis.getComputedStyle = () => ({
 });
 
 globalThis.fetch = async (url, opts) => {
-  if (String(url).includes("__qa/report") && opts && opts.body) {
+  const u = String(url);
+  if (u.includes("__qa/report") && opts && opts.body) {
     qaSentPayloads.push(JSON.parse(opts.body));
+    return { ok: true, json: async () => ({ ok: true }), arrayBuffer: async () => new ArrayBuffer(16) };
+  }
+  if (u.includes("audio-manifest.json")) {
+    return { ok: true, json: async () => ({ clips: {} }), arrayBuffer: async () => new ArrayBuffer(16) };
   }
   return { ok: true, json: async () => ({}), arrayBuffer: async () => new ArrayBuffer(16) };
 };
@@ -387,6 +464,11 @@ function makeCtx2d() {
       if (prop === "measureText") {
         return (txt) => ({ width: String(txt).length * 9 });
       }
+      if (prop === "fillText") {
+        return (txt, x, y) => {
+          canvasTextCalls.push({ text: String(txt), x: Number(x), y: Number(y) });
+        };
+      }
       return (...args) => {};
     },
     set(target, prop, val) { target[prop] = val; return true; }
@@ -395,14 +477,73 @@ function makeCtx2d() {
 
 let allCreatedElements = [];
 
+function matchesSingleSelector(el, rawSel) {
+  const sel = rawSel.trim();
+  if (!sel) return false;
+  // Проста підтримка комбінацій: tag, #id, .class, [attr], [attr="val"]
+  const parts = sel.split(/\s+/);
+  const leaf = parts[parts.length - 1];
+  let rem = leaf;
+  let reqTag = null;
+  let reqId = null;
+  const reqClasses = [];
+  const reqAttrs = [];
+
+  rem = rem.replace(/\[([^\]=]+)(?:=["']?([^\]"']+)["']?)?\]/g, (_m, k, v) => {
+    reqAttrs.push([k, v]);
+    return "";
+  });
+  rem = rem.replace(/#([a-zA-Z0-9_-]+)/g, (_m, idVal) => {
+    reqId = idVal;
+    return "";
+  });
+  rem = rem.replace(/\.([a-zA-Z0-9_-]+)/g, (_m, clsVal) => {
+    reqClasses.push(clsVal);
+    return "";
+  });
+  if (rem && rem !== "*") reqTag = rem.toUpperCase();
+
+  if (reqTag && el.tagName !== reqTag) return false;
+  if (reqId && el.id !== reqId) return false;
+  for (const c of reqClasses) {
+    if (!el.classList.contains(c)) return false;
+  }
+  for (const [k, v] of reqAttrs) {
+    const actual = el.getAttribute(k);
+    if (actual === null) return false;
+    if (v !== undefined && actual !== v) return false;
+  }
+  return true;
+}
+
+function queryAllDescendants(root, selector) {
+  const groups = String(selector).split(",").map((s) => s.trim()).filter(Boolean);
+  const out = [];
+  const stack = [...root.children];
+  while (stack.length) {
+    const cur = stack.shift();
+    if (groups.some((g) => matchesSingleSelector(cur, g))) {
+      out.push(cur);
+    }
+    if (cur.children && cur.children.length) {
+      stack.unshift(...cur.children);
+    }
+  }
+  return out;
+}
+
 function makeEl(tag) {
   const children = [];
   const listeners = {};
   const classSet = new Set();
+  const attrs = {};
   const el = {
     tagName: String(tag).toUpperCase(),
     id: "",
     value: "",
+    src: "",
+    complete: true,
+    naturalWidth: 120,
     disabled: false,
     style: {},
     dataset: {},
@@ -438,12 +579,17 @@ function makeEl(tag) {
     set innerHTML(v) {
       this._html = String(v || "");
       children.length = 0;
-      // Парсимо базові id="..." із шаблону, щоб querySelector('#id') знаходив реальні дочірні вузли!
-      const idRe = /<([a-z0-9]+)\s+[^>]*?id=["']([^"']+)["']/gi;
+      // Парсимо теги з id, class та data-* атрибутами, щоб строгий querySelector / querySelectorAll знаходив реальні вузли
+      const tagRe = /<([a-z][a-z0-9-]*)(\s+[^>]*?)?\/?>/gi;
       let m;
-      while ((m = idRe.exec(this._html)) !== null) {
+      while ((m = tagRe.exec(this._html)) !== null) {
         const child = makeEl(m[1]);
-        child.id = m[2];
+        const attrBlob = m[2] || "";
+        const attrRe = /([a-zA-Z0-9_:-]+)=["']([^"']*)["']/g;
+        let am;
+        while ((am = attrRe.exec(attrBlob)) !== null) {
+          child.setAttribute(am[1], am[2]);
+        }
         child.parentElement = el;
         children.push(child);
       }
@@ -457,37 +603,65 @@ function makeEl(tag) {
         if (idx >= 0) el.parentElement.children.splice(idx, 1);
         el.parentElement = null;
       }
+      el.isConnected = false;
     },
-    setAttribute(k, v) { if (k === "id") el.id = v; },
+    setAttribute(k, v) {
+      const sv = String(v);
+      attrs[k] = sv;
+      if (k === "id") el.id = sv;
+      if (k === "class") el.className = sv;
+      if (k.startsWith("data-")) {
+        const camel = k.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        el.dataset[camel] = sv;
+      }
+    },
+    getAttribute(k) {
+      if (k === "id" && el.id) return el.id;
+      if (k === "class" && el._className) return el._className;
+      return k in attrs ? attrs[k] : null;
+    },
+    closest(sel) {
+      let cur = el;
+      while (cur) {
+        if (matchesSingleSelector(cur, sel)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    },
     setPointerCapture() {},
     blur() {},
     addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
-    removeEventListener() {},
-    click() { el.dispatch("click", { stopPropagation(){}, preventDefault(){} }); },
-    dispatch(ev, payload) {
-      const base = Object.assign({ stopPropagation(){}, preventDefault(){}, clientX: 420, clientY: 310, pointerId: 1 }, payload || {});
-      for (const fn of (listeners[ev] || [])) fn(base);
+    removeEventListener(ev, fn) {
+      const arr = listeners[ev];
+      if (!arr) return;
+      const idx = arr.indexOf(fn);
+      if (idx >= 0) arr.splice(idx, 1);
     },
-    getBoundingClientRect: () => ({ left: 120, top: 120, right: 320, bottom: 280, width: 200, height: 160 }),
+    click() { el.dispatch("click", { stopPropagation(){}, preventDefault(){}, target: el, currentTarget: el }); },
+    dispatch(ev, payload) {
+      const base = Object.assign({ stopPropagation(){}, preventDefault(){}, clientX: 420, clientY: 310, pointerId: 1, button: 0, target: el, currentTarget: el }, payload || {});
+      for (const fn of (listeners[ev] || []).slice()) fn(base);
+    },
+    getBoundingClientRect() {
+      if (el.classList.contains("overlay-canvas")) {
+        const w = globalThis.innerWidth || 1112;
+        const h = globalThis.innerHeight || 834;
+        return { left: 0, top: 0, right: w, bottom: h, width: w, height: h };
+      }
+      return { left: 120, top: 120, right: 320, bottom: 280, width: 200, height: 160 };
+    },
+    getBBox: () => ({ x: 0, y: 0, width: 140, height: 32 }),
     getTotalLength: () => 1000,
     getPointAtLength: (d) => ({ x: 100 + d * 0.8, y: 400 + Math.sin(d * 0.01) * 40 }),
     getContext: () => makeCtx2d(),
     toDataURL: () => "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
     querySelector(sel) {
-      if (sel.startsWith("#")) {
-        const targetId = sel.slice(1);
-        const stack = [...children];
-        while (stack.length) {
-          const cur = stack.shift();
-          if (cur.id === targetId) return cur;
-          if (cur.children) stack.push(...cur.children);
-        }
-      }
-      const fallback = makeEl(sel.includes("input") ? "input" : "button");
-      children.push(fallback);
-      return fallback;
+      const list = queryAllDescendants(el, sel);
+      return list.length > 0 ? list[0] : null;
     },
-    querySelectorAll() { return []; },
+    querySelectorAll(sel) {
+      return queryAllDescendants(el, sel);
+    },
   };
   allCreatedElements.push(el);
   return el;
@@ -503,29 +677,55 @@ globalThis.document = {
   readyState: "complete",
   body: bodyEl,
   addEventListener(ev, fn) { (docListeners[ev] = docListeners[ev] || []).push(fn); },
+  removeEventListener(ev, fn) {
+    const arr = docListeners[ev];
+    if (!arr) return;
+    const idx = arr.indexOf(fn);
+    if (idx >= 0) arr.splice(idx, 1);
+  },
   createElement: (tag) => makeEl(tag),
   createElementNS: (_ns, tag) => makeEl(tag),
   getElementById: (id) => (id === "ipad-stage" ? stage : bodyEl.querySelector("#" + id)),
-  querySelectorAll: (sel) => (sel === "canvas" ? allCreatedElements.filter((e) => e.tagName === "CANVAS") : []),
+  querySelector: (sel) => bodyEl.querySelector(sel),
+  querySelectorAll: (sel) => (sel === "canvas" ? allCreatedElements.filter((e) => e.tagName === "CANVAS") : bodyEl.querySelectorAll(sel)),
   elementFromPoint: () => stage,
 };
 """
 
     e2e_assertions = r"""
 (async () => {
-async function flushFrames(n, runTimers = true) {
-  for (let i = 0; i < n; i++) {
-    await Promise.resolve();
-    await Promise.resolve();
-    const batch = rafQueue.slice();
-    rafQueue = [];
-    for (const cb of batch) cb(performance.now());
-    if (runTimers && timerQueue.length > 0) {
-      const tBatch = timerQueue.slice();
-      timerQueue = [];
-      for (const tcb of tBatch) tcb();
+async function flushMicrotasks(n = 4) {
+  for (let i = 0; i < n; i++) await Promise.resolve();
+}
+
+async function advanceClock(ms) {
+  const target = virtualNowMs + ms;
+  let guard = 0;
+  while (guard++ < 200) {
+    await flushMicrotasks(12);
+    let earliest = null;
+    for (const item of timerMap.values()) {
+      if (item.dueAt <= target && (!earliest || item.dueAt < earliest.dueAt)) {
+        earliest = item;
+      }
     }
-    await Promise.resolve();
+    if (!earliest) break;
+    virtualNowMs = Math.max(virtualNowMs, earliest.dueAt);
+    timerMap.delete(earliest.id);
+    earliest.cb();
+  }
+  virtualNowMs = Math.max(virtualNowMs, target);
+  await flushMicrotasks(12);
+}
+
+async function flushFrames(n, stepMs = 16.6667) {
+  for (let i = 0; i < n; i++) {
+    await flushMicrotasks(3);
+    virtualNowMs += stepMs;
+    const batch = Array.from(rafMap.entries());
+    rafMap.clear();
+    for (const [, cb] of batch) cb(virtualNowMs);
+    await advanceClock(0);
   }
 }
 
@@ -556,6 +756,11 @@ for (const [word, expected] of spanPairs) {
   }
 }
 
+// Перевірка строгого querySelector: відсутній селектор ПОВИНЕН повертати null
+if (stage.querySelector("#definitely-missing-node-xyz") !== null) {
+  throw new Error("Strict DOM invariant broken: missing selector must return null!");
+}
+
 const pm = ProgressManager.getInstance();
 pm.resetAllProgress();
 const maxR = LevelRepository.getRoundCount();
@@ -570,8 +775,8 @@ if (pm.setRoundEnabled(maxR, false) !== false) {
 }
 pm.resetAllProgress();
 
-// === Gate 5: Full Interactive E2E Across All 6 Screens + Modals + QaBridge ===
-await flushFrames(6);
+// === Gate 5: Strict Behavioral E2E Across All 6 Screens + Modals + WebAudio + QaBridge ===
+await flushFrames(4);
 
 const sm = SoundManager.getInstance();
 const conf = new ConfettiOverlay(); conf.mount(document.body);
@@ -594,26 +799,97 @@ router.register(ScreenId.TRAIN, (c) => new SyllableTrainScreen(c));
 router.register(ScreenId.WORDS, (c) => new WordBuilderScreen(c));
 router.register(ScreenId.STICKERS, (c) => new StickerBookScreen(c));
 
-// 1. Valley interactions
+// Test A: Safari suspended AudioContext first-touch unlock race (SoundManager.ts)
+{
+  const ctx = sm.ensureContext();
+  if (!ctx) throw new Error("Mock AudioContext must be active in Gate 5!");
+  ctx.state = "suspended";
+  ctx._blockAutoResume = true; // Імітуємо Safari iPadOS до першого жесту користувача
+  let unlockSeqDone = false;
+  sm.playSequence([SoundManager.step("snd_ma", 20)], () => { unlockSeqDone = true; });
+  await advanceClock(600);
+  if (unlockSeqDone) throw new Error("Suspended AudioContext should wait for first user touch!");
+  ctx._blockAutoResume = false;
+  globalThis.dispatchWindowEvent("pointerdown", {});
+  await advanceClock(1200);
+  if (!unlockSeqDone) {
+    throw new Error("Regression: SoundManager failed to flush pendingUnlockAction after async ctx.resume()!");
+  }
+}
+
+// Test B: ValleyHomeScreen station tap deduplication (pointerup + click must fire ONCE)
 router.navigate(ScreenId.VALLEY);
 await flushFrames(5);
 stage.querySelector("#btn-hero-tosia").click();
 stage.querySelector("#btn-time-of-day").click();
-await flushFrames(4);
+await flushFrames(3);
+{
+  const stationNode = stage.querySelector(".station-node");
+  if (!stationNode) throw new Error("ValleyHomeScreen missing .station-node elements!");
+  let burstCalls = 0;
+  const origBurst = conf.burstAt.bind(conf);
+  conf.burstAt = (...a) => { burstCalls++; return origBurst(...a); };
+  stationNode.dispatch("pointerup", { button: 0 });
+  stationNode.click();
+  conf.burstAt = origBurst;
+  if (burstCalls > 1) {
+    throw new Error("Regression: ValleyHomeScreen station double-fired confetti (" + burstCalls + "x) on pointerup+click!");
+  }
+  await advanceClock(200);
+}
 
-// 2. Syllable Bridge (1-island + 2-island mode + completion)
+// Test C: Initial rAF cancelled cleanly on immediate navigation/destroy
+router.navigate(ScreenId.WORDS);
+router.navigate(ScreenId.VALLEY);
+await flushFrames(6);
+if (router.getCurrentScreenId() !== ScreenId.VALLEY) {
+  throw new Error("Immediate navigation failed to stay on VALLEY");
+}
+
+// 2. Syllable Bridge (2-island + duplicate listener check + stale #win-word-img + replay)
 const bridge = new SyllableBridgeScreen(appCtx);
 stage.innerHTML = "";
 bridge.mount(stage);
-await flushFrames(6);
+await flushFrames(3);
+await advanceClock(1200);
 stage.querySelector("#pill-mode-2").click();
-await flushFrames(6);
+await flushFrames(3);
+await advanceClock(1200);
 bridge.activeBranch = bridge.targetBranch === 0 ? 1 : 0;
-bridge.handleBridgeArrival(); // Wrong island branch -> hint + glide back!
-await flushFrames(6);
+bridge.handleBridgeArrival();
+await flushFrames(4);
 bridge.activeBranch = bridge.targetBranch;
-bridge.handleBridgeArrival(); // Correct island branch -> unload consonant next to vowel + win showcase!
-await flushFrames(6);
+// Скидаємо img.complete=false щоб перевірити приховування старого #win-word-img + onerror recovery
+const winImgBefore = bridge.winCardEl.querySelector("#win-word-img");
+winImgBefore.complete = false;
+winImgBefore.naturalWidth = 0;
+bridge.handleBridgeArrival();
+await flushFrames(4);
+if (winImgBefore.style.visibility !== "hidden") {
+  throw new Error("Regression: Bridge #win-word-img must hide previous artwork while loading new image!");
+}
+if (typeof winImgBefore.onerror !== "function") {
+  throw new Error("Regression: Bridge #win-word-img must define onerror recovery!");
+}
+winImgBefore.onerror();
+if (winImgBefore.style.visibility !== "visible") {
+  throw new Error("Regression: Bridge #win-word-img onerror must restore visibility!");
+}
+winImgBefore.complete = true;
+winImgBefore.naturalWidth = 120;
+
+// Перевірка відсутності дубльованого click-слухача на unloadedConsonantEl
+{
+  let voiceCalls = 0;
+  const origVoice = sm.playVoice.bind(sm);
+  sm.playVoice = (...a) => { voiceCalls++; return origVoice(...a); };
+  bridge.unloadedConsonantEl.click();
+  sm.playVoice = origVoice;
+  if (voiceCalls !== 1) {
+    throw new Error("Regression: Bridge unloadedConsonantEl fired playVoice " + voiceCalls + "x instead of 1x!");
+  }
+}
+
 if (pm.getStars() < 1) throw new Error("Bridge win did not award star");
 if (!bridge.cargoTileEl || bridge.cargoTileEl.style.display !== "none") {
   throw new Error("Regression: Consonant must be unloaded from pickup truck bed upon arrival!");
@@ -632,7 +908,6 @@ if (!(consLeft + 92 < vowelLeft && vowelLeft - (consLeft + 92) <= 12)) {
 if (!(truckTop >= tileTop + 92 || truckTop + 140 <= tileTop)) {
   throw new Error("Regression: Parked pickup truck must NOT cover [М][А] tiles on island!");
 }
-// Regression bug-231805: 🔄 Ще раз must restart the same Bridge exercise, not just replay audio!
 const bridgeIdxBefore = bridge.currentIndex;
 bridge.winCardEl.querySelector("#btn-win-replay").click();
 if (bridge.roundCompleted !== false || bridge.currentIndex !== bridgeIdxBefore) {
@@ -640,11 +915,21 @@ if (bridge.roundCompleted !== false || bridge.currentIndex !== bridgeIdxBefore) 
 }
 bridge.destroy();
 
-// 3. Balloon Pop (verify NO premature hint on 0 mistakes -> 2 wrong taps -> smart hint -> correct pop!)
+// 3. Balloon Pop: Test D (intro-interrupt soft-lock) + 0-mistake guard + 2 wrong taps -> hint -> pop
 const balloons = new BalloonPopScreen(appCtx);
 stage.innerHTML = "";
 balloons.mount(stage);
-await flushFrames(30);
+await flushFrames(2); // startRound() запущено, вступна озвучка триває (roundLocked=true, flightStarted=false)
+if (!balloons.roundLocked || balloons.flightStarted) {
+  throw new Error("BalloonPop should lock balloons while intro prompt plays");
+}
+// Перериваємо вступ натисканням «Послухай» — НЕ має зависнути назавжди!
+stage.querySelector("#btn-listen").click();
+await advanceClock(2000);
+await flushFrames(4);
+if (balloons.roundLocked || !balloons.flightStarted) {
+  throw new Error("Regression: BalloonPop soft-locked when Listen was tapped during intro prompt!");
+}
 if (balloons.smartHintActive) throw new Error("Regression: BalloonPop auto-activated hint with 0 mistakes!");
 const wrongBalloonIdx = balloons.slots.findIndex((s) => !s.choice.isCorrect);
 balloons.onBalloonTapped(wrongBalloonIdx);
@@ -652,23 +937,29 @@ balloons.onBalloonTapped(wrongBalloonIdx);
 if (!balloons.smartHintActive) throw new Error("Balloon smart hint did not activate after 2 wrong taps");
 const rightBalloonIdx = balloons.slots.findIndex((s) => s.choice.isCorrect);
 balloons.onBalloonTapped(rightBalloonIdx);
-await flushFrames(8);
+await advanceClock(1800);
+await flushFrames(4);
 balloons.destroy();
 
-// 4. Syllable Train (verify full-width track + tight loco-wagon coupling + NO premature hint -> coupling!)
+// 4. Syllable Train (tight coupling + onerror recovery + NO premature hint -> coupling + replay)
 const train = new SyllableTrainScreen(appCtx);
 stage.innerHTML = "";
 train.mount(stage);
-await flushFrames(20);
+await flushFrames(4);
+await advanceClock(2000);
 if (train.hintShown) throw new Error("Regression: SyllableTrain auto-activated hint with 0 mistakes!");
 if (!train.locoBtnEl || train.locoBtnEl.style.marginRight !== "-34px") {
   throw new Error("Regression: Locomotive and wagon must stay tightly coupled!");
+}
+if (typeof train.charImgEl.onerror !== "function") {
+  throw new Error("Regression: SyllableTrain charImgEl must define onerror recovery!");
 }
 const wrongWagon = train.wagons.find((w) => !w.option.isCorrect);
 train.handleWrongWagon(wrongWagon);
 const rightWagon = train.wagons.find((w) => w.option.isCorrect);
 train.completeCoupling(rightWagon);
-await flushFrames(8);
+await advanceClock(2500);
+await flushFrames(4);
 if (pm.getUnlockedWordsCount() < 1) throw new Error("Train coupling did not unlock word sticker");
 const trainIdxBefore = train.currentIndex;
 train.actionRowEl.querySelector("#btn-train-replay").click();
@@ -677,7 +968,7 @@ if (train.roundSolved !== false || train.currentIndex !== trainIdxBefore) {
 }
 train.destroy();
 
-// 5. Word Builder across all 4 rounds (verify NO premature hint + clean 480ms pause before 1st letter!)
+// 5. Word Builder across all 5 rounds + Test E (intro-interrupt soft-lock via charCard & filled slot!)
 let capturedWordSeq = null;
 const origPlaySeq = sm.playSequence.bind(sm);
 sm.playSequence = (steps, cb) => {
@@ -689,28 +980,53 @@ for (let r = 1; r <= LevelRepository.getRoundCount(); r++) {
   wb.loadRoundPool(r);
   stage.innerHTML = "";
   wb.mount(stage);
-  await flushFrames(20);
+  await flushFrames(2);
+  if (r === 1) {
+    // Натискаємо на картку персонажа ПІД ЧАС вступного промпту — плитки мають розблокуватися після завершення!
+    if (!wb.isPromptPlaying) throw new Error("WordBuilder should set isPromptPlaying during intro");
+    wb.charCardEl.click();
+    await advanceClock(2500);
+    if (wb.isPromptPlaying) {
+      throw new Error("Regression: WordBuilder soft-locked when charCard clicked during intro prompt!");
+    }
+    if (wb.tiles[0].el.style.pointerEvents !== "auto") {
+      throw new Error("Regression: WordBuilder tiles remained disabled after charCard intro interrupt!");
+    }
+  } else {
+    await advanceClock(2500);
+  }
+  await flushFrames(4);
   if (wb.hintShown) throw new Error("Regression: WordBuilder auto-selected letter with 0 mistakes!");
   const targetChars = Array.from(wb.currentTask().targetWord);
-  targetChars.forEach((ch, slotIdx) => {
+  for (let slotIdx = 0; slotIdx < targetChars.length; slotIdx++) {
+    const ch = targetChars[slotIdx];
     const matchingTile = wb.tiles.find((t) => !t.used && t.letter === ch);
     if (!matchingTile) throw new Error("Missing tile for letter " + ch);
     wb.placeTileIntoSlot(matchingTile, slotIdx);
-  });
+    // У раунді 2 перевіряємо клік по заповненому слоту під час повторного «Послухай»
+    if (r === 2 && slotIdx === 0) {
+      stage.querySelector("#btn-listen").click();
+      wb.slotEls[0].click();
+      if (!wb.isPromptPlaying) throw new Error("Slot click during prompt should not break prompt state");
+      await advanceClock(2500);
+      if (wb.isPromptPlaying) {
+        throw new Error("Regression: WordBuilder remained locked in isPromptPlaying after slot tap during listen!");
+      }
+    }
+  }
+  await advanceClock(2500);
   if (!capturedWordSeq || capturedWordSeq[0].clipId !== null || capturedWordSeq[0].pauseAfterMs < 400) {
     throw new Error("Regression: WordBuilder must insert clean silence pause before 1st letter synthesis!");
   }
-  // Regression bug-232453: SyllableArcsCanvas must have explicit px width, never '%'
   if (!wb.arcsCanvas || !wb.arcsCanvas.canvas.style.width.endsWith("px")) {
     throw new Error("Regression: SyllableArcsCanvas must set explicit px width to avoid right-shifted arc!");
   }
-  // Regression bug-231948: 🔄 Ще раз must restart the same Word exercise!
   const wbIdxBefore = wb.taskIndex;
   wb.actionRowEl.querySelector("#btn-word-replay").click();
   if (wb.roundCompleted !== false || wb.taskIndex !== wbIdxBefore) {
     throw new Error("Regression: WordBuilder #btn-word-replay must reset exercise on same word!");
   }
-  await flushFrames(4);
+  await advanceClock(1200);
   wb.destroy();
 }
 sm.playSequence = origPlaySeq;
@@ -724,13 +1040,60 @@ if (!dblPrevented) {
   throw new Error("Regression: document dblclick must call preventDefault() to block Safari double-tap zoom!");
 }
 
-// 6. Sticker Book + Parent Dashboard + Bubble Party + Multi-Viewport + Drag Gestures + Offline Reload + QaBridge!
-router.navigate(ScreenId.STICKERS);
-await flushFrames(5);
-appCtx.openParentGate();
-parentModal.renderDashboardInside(parentModal.backdropEl);
-bp.startParty();
-await flushFrames(6);
+// Test F: BubblePartyOverlay banner position (must NOT overlap top HUD 0..84 or character card 88..283) + mid-party navigate cleanup!
+{
+  canvasTextCalls = [];
+  let zombieCallbackFired = false;
+  bp.startParty(() => { zombieCallbackFired = true; });
+  await flushFrames(3);
+  const bannerCall = canvasTextCalls.find((c) => c.text.includes("Свято бульбашок"));
+  if (!bannerCall) throw new Error("BubblePartyOverlay did not render celebration banner!");
+  if (bannerCall.y <= 290) {
+    throw new Error("Regression: BubblePartyOverlay banner y=" + bannerCall.y + " overlaps top HUD or character card (y<=283)!");
+  }
+  router.navigate(ScreenId.STICKERS);
+  await advanceClock(7000);
+  await flushFrames(6);
+  if (zombieCallbackFired) {
+    throw new Error("Regression: ScreenRouter.navigate() did not cancel active BubblePartyOverlay callback!");
+  }
+  if (bp.canvas.style.display !== "none") {
+    throw new Error("Regression: BubblePartyOverlay canvas stayed visible after navigation!");
+  }
+}
+
+// Test G: Sticker Book theme tabs + ParentDashboardModal real Math Gate (fail + pass + version badge + close)
+{
+  const themeTabs = stage.querySelectorAll("#sticker-theme-tabs button");
+  if (themeTabs.length < 3) throw new Error("StickerBookScreen did not render theme filter tabs!");
+  themeTabs[1].click();
+  await flushFrames(2);
+
+  // Math Gate: неправильна відповідь закриває шлюз
+  appCtx.openParentGate();
+  const gateCard = parentModal.backdropEl.querySelector(".modal-card");
+  const mExpr = gateCard.innerHTML.match(/(\d+)\s*\+\s*(\d+)\s*=\s*\?/);
+  if (!mExpr) throw new Error("Math Gate did not render addition equation!");
+  const expectedSum = Number(mExpr[1]) + Number(mExpr[2]);
+  const choiceBtns = parentModal.backdropEl.querySelector("#math-choices").children;
+  const wrongBtn = choiceBtns.find((b) => Number(b.textContent) !== expectedSum);
+  wrongBtn.click();
+  if (parentModal.backdropEl !== null) {
+    throw new Error("Math Gate must close on wrong answer!");
+  }
+
+  // Math Gate: правильна відповідь відкриває дашборд із актуальною версією
+  appCtx.openParentGate();
+  const gateCard2 = parentModal.backdropEl.querySelector(".modal-card");
+  const mExpr2 = gateCard2.innerHTML.match(/(\d+)\s*\+\s*(\d+)\s*=\s*\?/);
+  const expectedSum2 = Number(mExpr2[1]) + Number(mExpr2[2]);
+  const rightBtn = parentModal.backdropEl.querySelector("#math-choices").children.find((b) => Number(b.textContent) === expectedSum2);
+  rightBtn.click();
+  const swStatus = parentModal.backdropEl.querySelector("#sw-status-line");
+  if (!swStatus) throw new Error("ParentDashboardModal failed to open after correct Math Gate answer!");
+  parentModal.backdropEl.querySelector("#btn-dash-close").click();
+  if (parentModal.backdropEl !== null) throw new Error("ParentDashboardModal did not close on #btn-dash-close!");
+}
 
 // Multi-viewport layout test (1112x764 Safari with tabs bar + 834x1112 Portrait + 1112x834 Standalone PWA)
 for (const [vw, vh] of [[1112, 764], [834, 1112], [1112, 834]]) {
@@ -738,19 +1101,21 @@ for (const [vw, vh] of [[1112, 764], [834, 1112], [1112, 834]]) {
   globalThis.innerHeight = vh;
   stage.width = vw; stage.height = vh;
   stage.clientWidth = vw; stage.clientHeight = vh;
-  for (const fn of (winListeners["resize"] || [])) fn({});
+  globalThis.dispatchWindowEvent("resize", {});
   router.navigate(ScreenId.WORDS);
-  await flushFrames(4);
+  await flushFrames(3);
+  await advanceClock(600);
   router.navigate(ScreenId.STICKERS);
-  await flushFrames(4);
+  await flushFrames(3);
 }
 
-// Drag gesture lifecycle test (pointerdown -> pointermove -> pointercancel) on WordBuilder tile & Train wagon
+// Drag gesture lifecycle test (pointerdown -> pointermove -> pointercancel) on WordBuilder tile
 {
   const wbDrag = new WordBuilderScreen(appCtx);
   stage.innerHTML = "";
   wbDrag.mount(stage);
-  await flushFrames(4);
+  await flushFrames(2);
+  await advanceClock(2500);
   if (wbDrag.tiles && wbDrag.tiles.length > 0) {
     const tEl = wbDrag.tiles[0].el;
     tEl.dispatch("pointerdown", { clientX: 300, clientY: 620, pointerId: 7 });
@@ -769,6 +1134,7 @@ if (parsedReload.totalStars !== pm.getStars() || parsedReload.unlockedWords.leng
   throw new Error("Persisted localStorage JSON does not match active ProgressManager state!");
 }
 
+// Test H: QaBridge report includes Round 5 in progressSnapshot.roundsEnabled
 const qa = QaBridge.getInstance();
 qa.setQaModeEnabled(true);
 qa.openBugReporter();
@@ -776,15 +1142,23 @@ qa.overlayEl.querySelector("#qa-btn-pick-spot").click();
 qa.overlayEl.dispatch("pointerdown", { clientX: 512, clientY: 390 });
 qa.overlayEl.querySelector("#qa-btn-send").click();
 await flushFrames(4);
+if (qaSentPayloads.length !== 1 || qaSentPayloads[0].progressSnapshot.roundsEnabled[5] !== true) {
+  throw new Error("Regression: QaBridge progressSnapshot.roundsEnabled must include Round 5!");
+}
+
+if (uncaughtErrors.length > 0) {
+  throw new Error("Unexpected console.error during Gate 5 E2E: " + uncaughtErrors.join(" | "));
+}
 
 print("QA_E2E_RESULT_JSON:" + JSON.stringify({
   stars: pm.getStars(),
   unlockedStickers: pm.getUnlockedWordsCount(),
   springDiff: Number(springDiff.toFixed(8)),
   qaReportsSent: qaSentPayloads.length,
+  audioStarts: audioMetrics.starts,
 }));
 })().catch((err) => {
-  print("ASYNC_E2E_ERROR:" + (err && err.stack ? err.stack : err));
+  print("ASYNC_E2E_ERROR:" + (err && err.message ? err.message + " | " : "") + (err && err.stack ? err.stack : err));
   throw err;
 });
 })();
@@ -803,9 +1177,11 @@ print("QA_E2E_RESULT_JSON:" + JSON.stringify({
     assert metrics["unlockedStickers"] >= 4, f"Очікувалось >=4 відкритих наклейок, отримано {metrics['unlockedStickers']}"
     assert metrics["qaReportsSent"] == 1, "QaBridge не відправив тестовий баг-репорт"
 
+    assert metrics["audioStarts"] >= 10, f"Mock AudioContext мав реально програти аудіо, отримано {metrics['audioStarts']}"
+
     print(
-        f"   ✅ E2E-симуляція всіх 6 екранів, 4 раундів слів, мостів, кульок, потяга та 🐞 QaBridge УСПІШНА "
-        f"(зірочок: {metrics['stars']}, наклейок: {metrics['unlockedStickers']}, 120Hz похибка: {metrics['springDiff']})!"
+        f"   ✅ E2E-симуляція всіх 6 екранів, 5 раундів слів, мостів, кульок, потяга, WebAudio та 🐞 QaBridge УСПІШНА "
+        f"(зірочок: {metrics['stars']}, наклейок: {metrics['unlockedStickers']}, аудіо-запусків: {metrics['audioStarts']}, 120Hz похибка: {metrics['springDiff']})!"
     )
 
 

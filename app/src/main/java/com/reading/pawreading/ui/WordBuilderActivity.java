@@ -61,6 +61,8 @@ public class WordBuilderActivity extends BaseChildActivity {
     private LinearLayout slotsContainer;
     private SyllableArcsView syllableArcsView;
     private LinearLayout lettersPoolContainer;
+    private View wordActionRow;
+    private TextView btnReplayWord;
     private TextView btnNextWord;
     private TextView tvStars;
     private LottieAnimationView lottieWordGlow;
@@ -115,6 +117,8 @@ public class WordBuilderActivity extends BaseChildActivity {
         slotsContainer = findViewById(R.id.slotsContainer);
         syllableArcsView = findViewById(R.id.syllableArcsView);
         lettersPoolContainer = findViewById(R.id.lettersPoolContainer);
+        wordActionRow = findViewById(R.id.wordActionRow);
+        btnReplayWord = findViewById(R.id.btnReplayWord);
         btnNextWord = findViewById(R.id.btnNextWord);
         tvStars = findViewById(R.id.tvStars);
         lottieWordGlow = findViewById(R.id.lottieWordGlow);
@@ -163,6 +167,15 @@ public class WordBuilderActivity extends BaseChildActivity {
         JuicyTouchHelper.attach(characterStage);
         characterStage.setOnClickListener(this::playCurrentWordPrompt);
 
+        if (btnReplayWord != null) {
+            JuicyTouchHelper.attach(btnReplayWord);
+            btnReplayWord.setOnClickListener(v -> {
+                soundManager.cancelSequence();
+                soundManager.playEffect(R.raw.snd_pop);
+                loadCurrentWord();
+            });
+        }
+
         JuicyTouchHelper.attach(btnNextWord);
         btnNextWord.setOnClickListener(v -> {
             soundManager.cancelSequence();
@@ -175,7 +188,18 @@ public class WordBuilderActivity extends BaseChildActivity {
         if (roundWords.isEmpty()) return;
         mascotListen(1500L);
         WordTask task = roundWords.get(currentWordIndex);
-        soundManager.playSound(task.getWordAudioResId());
+        if (isPromptPlaying) {
+            // Зберігаємо колбек розблокування плиток, якщо дитина натиснула «Послухай» під час вступної фрази
+            soundManager.playSequence(
+                    Arrays.asList(SoundManager.step(task.getWordAudioResId(), 150L)),
+                    () -> {
+                        isPromptPlaying = false;
+                        setTilesInteractive(true);
+                    }
+            );
+        } else {
+            soundManager.playSound(task.getWordAudioResId());
+        }
     }
 
     private void selectRound(int round) {
@@ -255,6 +279,9 @@ public class WordBuilderActivity extends BaseChildActivity {
         tvCharacterBadge.setBackgroundResource(R.drawable.bg_floating_pill);
         tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_slate));
 
+        if (wordActionRow != null) {
+            wordActionRow.setVisibility(View.GONE);
+        }
         btnNextWord.setVisibility(View.GONE);
         lettersPoolContainer.setVisibility(View.VISIBLE);
 
@@ -310,7 +337,8 @@ public class WordBuilderActivity extends BaseChildActivity {
 
     private void resetIdleHintTimer() {
         handler.removeCallbacks(idleHintRunnable);
-        if (!isWordCompleted) {
+        // Не показуємо нав'язливу підказку при 0 помилках (паритет з iPad bug-20261120-224310)
+        if (!isWordCompleted && wrongAttemptsForCurrentSlot > 0) {
             handler.postDelayed(idleHintRunnable, 5500L);
         }
     }
@@ -716,6 +744,9 @@ public class WordBuilderActivity extends BaseChildActivity {
             milestoneReached[0] = progressManager.isBubblePartyMilestone(updatedStars);
 
             lettersPoolContainer.setVisibility(View.GONE);
+            if (wordActionRow != null) {
+                wordActionRow.setVisibility(View.VISIBLE);
+            }
             btnNextWord.setVisibility(View.VISIBLE);
             btnNextWord.setScaleX(0.6f);
             btnNextWord.setScaleY(0.6f);

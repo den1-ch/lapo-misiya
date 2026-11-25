@@ -65,6 +65,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
     private TextView tvLocomotiveSyllable;
     private TextView tvWagonSlot;
     private LinearLayout wagonsPoolContainer;
+    private View trainActionRow;
+    private TextView btnReplayTrain;
     private TextView btnNextTrain;
     private TextView tvStars;
     private ConfettiView confettiView;
@@ -130,6 +132,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
         tvLocomotiveSyllable = findViewById(R.id.tvLocomotiveSyllable);
         tvWagonSlot = findViewById(R.id.tvWagonSlot);
         wagonsPoolContainer = findViewById(R.id.wagonsPoolContainer);
+        trainActionRow = findViewById(R.id.trainActionRow);
+        btnReplayTrain = findViewById(R.id.btnReplayTrain);
         btnNextTrain = findViewById(R.id.btnNextTrain);
         tvStars = findViewById(R.id.tvStars);
         confettiView = findViewById(R.id.confettiView);
@@ -179,6 +183,15 @@ public class SyllableTrainActivity extends BaseChildActivity {
             showWagonSmartHint();
         });
 
+        if (btnReplayTrain != null) {
+            JuicyTouchHelper.attach(btnReplayTrain);
+            btnReplayTrain.setOnClickListener(v -> {
+                soundManager.cancelSequence();
+                soundManager.playEffect(R.raw.snd_pop);
+                loadTrainTask();
+            });
+        }
+
         btnNextTrain.setOnClickListener(v -> {
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
@@ -225,6 +238,9 @@ public class SyllableTrainActivity extends BaseChildActivity {
         tvWagonSlot.setTextColor(ContextCompat.getColor(this, R.color.slot_border));
         tvWagonSlot.setBackgroundResource(R.drawable.bg_slot_empty);
 
+        if (trainActionRow != null) {
+            trainActionRow.setVisibility(View.GONE);
+        }
         btnNextTrain.setVisibility(View.GONE);
         wagonsPoolContainer.setVisibility(View.VISIBLE);
 
@@ -246,7 +262,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
     private void resetHintTimer() {
         handler.removeCallbacks(idleHintRunnable);
-        if (!isCoupled) {
+        // Не показуємо підказку при 0 помилках — дитина сама обирає вагончик
+        if (!isCoupled && wrongWagonTries > 0) {
             handler.postDelayed(idleHintRunnable, 5500L);
         }
     }
@@ -501,6 +518,9 @@ public class SyllableTrainActivity extends BaseChildActivity {
                     milestoneReached[0] = progressManager.isBubblePartyMilestone(updatedStars);
 
                     wagonsPoolContainer.setVisibility(View.GONE);
+                    if (trainActionRow != null) {
+                        trainActionRow.setVisibility(View.VISIBLE);
+                    }
                     btnNextTrain.setVisibility(View.VISIBLE);
                     btnNextTrain.setScaleX(0.6f);
                     btnNextTrain.setScaleY(0.6f);

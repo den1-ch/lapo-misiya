@@ -124,14 +124,18 @@ export class SoundManager {
   private installFirstTouchAudioUnlock(): void {
     if (typeof window === 'undefined') return;
 
+    const flushPendingUnlock = (): void => {
+      if (this.pendingUnlockAction && this.audioCtx && this.audioCtx.state === 'running') {
+        const fn = this.pendingUnlockAction;
+        this.pendingUnlockAction = null;
+        fn();
+      }
+    };
+
     const unlockHandler = (): void => {
       this.configureSafariPlaybackSession();
       const ctx = this.ensureContext();
       if (!ctx) return;
-
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
 
       if (!this.unlocked) {
         try {
@@ -146,10 +150,15 @@ export class SoundManager {
         }
       }
 
-      if (this.pendingUnlockAction && ctx.state === 'running') {
-        const fn = this.pendingUnlockAction;
-        this.pendingUnlockAction = null;
-        fn();
+      if (ctx.state === 'suspended') {
+        ctx
+          .resume()
+          .then(() => {
+            flushPendingUnlock();
+          })
+          .catch(() => {});
+      } else {
+        flushPendingUnlock();
       }
     };
 
@@ -346,19 +355,26 @@ export class SoundManager {
     const token = this.sequenceToken;
 
     if (ctx && ctx.state === 'suspended') {
+      const queuePending = (): void => {
+        if (token !== this.sequenceToken) return;
+        this.pendingUnlockAction = () => {
+          if (token === this.sequenceToken) {
+            this.runSequenceStep(steps, 0, token, onComplete || null);
+          }
+        };
+      };
+      // Одразу ставимо в чергу на випадок, якщо Safari iPadOS затримає resume() до першого дотику
+      queuePending();
       ctx
         .resume()
         .then(() => {
-          if (token === this.sequenceToken) {
+          if (token === this.sequenceToken && ctx.state === 'running') {
+            this.pendingUnlockAction = null;
             this.runSequenceStep(steps, 0, token, onComplete || null);
           }
         })
         .catch(() => {
-          this.pendingUnlockAction = () => {
-            if (token === this.sequenceToken) {
-              this.runSequenceStep(steps, 0, token, onComplete || null);
-            }
-          };
+          queuePending();
         });
       return;
     }

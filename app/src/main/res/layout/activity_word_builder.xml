@@ -204,19 +204,39 @@
                 android:orientation="horizontal"
                 android:splitMotionEvents="false" />
 
-            <TextView
-                android:id="@+id/btnNextWord"
-                android:layout_width="220dp"
-                android:layout_height="64dp"
+            <LinearLayout
+                android:id="@+id/wordActionRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_btn_primary"
-                android:elevation="4dp"
-                android:gravity="center"
-                android:text="@string/btn_next"
-                android:textColor="@color/white"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/btnReplayWord"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/bg_floating_pill"
+                    android:elevation="4dp"
+                    android:gravity="center"
+                    android:text="🔄"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/btnNextWord"
+                    android:layout_width="184dp"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_btn_primary"
+                    android:elevation="4dp"
+                    android:gravity="center"
+                    android:text="@string/btn_next"
+                    android:textColor="@color/white"
+                    android:textSize="24sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
 
         </FrameLayout>
 

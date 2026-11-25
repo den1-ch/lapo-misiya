@@ -122,7 +122,7 @@
                     android:id="@+id/cbRound1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Раунд 1: Прості слова з 3 літер (КІТ, МАК, ДІМ)"
+                    android:text="Раунд 1 • 3 літери (КІТ, ПЕС, НІС, СУП…)"
                     android:textColor="@color/text_slate"
                     android:textSize="15sp" />
 
@@ -130,7 +130,7 @@
                     android:id="@+id/cbRound2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Раунд 2: Відкриті склади (МАМА, ТАТО, КАША)"
+                    android:text="Раунд 2 • Прості 2 склади (МАМА, ЛАПА, РУКА…)"
                     android:textColor="@color/text_slate"
                     android:textSize="15sp" />
 
@@ -138,7 +138,7 @@
                     android:id="@+id/cbRound3"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Раунд 3: Різні склади (РИБА, СОВА, ЖАБА)"
+                    android:text="Раунд 3 • Відкриті склади (ЗИМА, МОРЕ, МИЛО…)"
                     android:textColor="@color/text_slate"
                     android:textSize="15sp" />
 
@@ -146,7 +146,7 @@
                     android:id="@+id/cbRound4"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Раунд 4: 5 літер та Ї, Ґ, Я (БАНАН, КОТИК, ЇЖАК)"
+                    android:text="Раунд 4 • 5 літер та Ї, Ґ, Я (БАНАН, КОТИК, ЇЖАК…)"
                     android:textColor="@color/text_slate"
                     android:textSize="15sp" />
 
@@ -154,7 +154,7 @@
                     android:id="@+id/cbRound5"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Раунд 5: 3 відкриті склади (МАШИНА, МАЛИНА, МОЛОКО)"
+                    android:text="Раунд 5 • 3 відкриті склади (МАШИНА, МАЛИНА, МОЛОКО…)"
                     android:textColor="@color/text_slate"
                     android:textSize="15sp" />
 

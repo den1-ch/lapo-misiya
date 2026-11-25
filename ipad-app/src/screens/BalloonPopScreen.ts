@@ -54,6 +54,8 @@ export class BalloonPopScreen implements AppScreen {
 
   private unsubscribeLoop: (() => void) | null = null;
   private nextRoundTimerId: number | null = null;
+  private initRafId: number | null = null;
+  private isDestroyed: boolean = false;
 
   constructor(ctx: AppContext) {
     this.ctx = ctx;
@@ -151,7 +153,9 @@ export class BalloonPopScreen implements AppScreen {
       return true;
     });
 
-    requestAnimationFrame(() => {
+    this.initRafId = requestAnimationFrame(() => {
+      this.initRafId = null;
+      if (this.isDestroyed) return;
       this.startRound();
     });
   }
@@ -238,7 +242,7 @@ export class BalloonPopScreen implements AppScreen {
   }
 
   private launchBalloonsFlight(): void {
-    if (!this.playLayerEl) return;
+    if (this.isDestroyed || !this.playLayerEl || this.flightStarted) return;
     const stageH = this.playLayerEl.clientHeight || window.innerHeight;
 
     for (let i = 0; i < 3; i++) {
@@ -253,9 +257,18 @@ export class BalloonPopScreen implements AppScreen {
   }
 
   private playTargetPrompt(): void {
+    if (this.isDestroyed) return;
     const task = this.currentTask();
     this.mascot?.listen(1800);
-    this.ctx.soundManager.playVoice(task.targetAudioId);
+    if (!this.flightStarted && this.roundLocked) {
+      // Якщо дитина натиснула «Послухай» або Тосю під час вступної фрази — зберігаємо колбек запуску кульок!
+      this.ctx.soundManager.playSequence(
+        [SoundManager.step(task.targetAudioId, 150)],
+        () => this.launchBalloonsFlight()
+      );
+    } else {
+      this.ctx.soundManager.playVoice(task.targetAudioId);
+    }
   }
 
   private onBalloonTapped(slotIndex: number): void {
@@ -342,6 +355,7 @@ export class BalloonPopScreen implements AppScreen {
   }
 
   private advanceRound(): void {
+    if (this.isDestroyed || !this.playLayerEl) return;
     this.currentIndex = (this.currentIndex + 1) % this.tasks.length;
     this.startRound();
   }
@@ -401,6 +415,11 @@ export class BalloonPopScreen implements AppScreen {
   }
 
   destroy(): void {
+    this.isDestroyed = true;
+    if (this.initRafId !== null) {
+      cancelAnimationFrame(this.initRafId);
+      this.initRafId = null;
+    }
     if (this.nextRoundTimerId !== null) {
       window.clearTimeout(this.nextRoundTimerId);
       this.nextRoundTimerId = null;

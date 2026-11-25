@@ -338,7 +338,7 @@ export class ValleyHomeScreen implements AppScreen {
         <div>
           <div style="display:flex;align-items:center;gap:8px;">
             <h1 id="valley-title" class="valley-header-title">Лапо-Місія</h1>
-            <span id="app-version-badge" class="hud-pill" style="font-size:13px;font-weight:900;padding:4px 12px;background:#DCFCE7;color:#166534;border:2px solid #22C55E;box-shadow:0 2px 6px rgba(22,101,52,0.2);">v4.8 • Буквар</span>
+            <span id="app-version-badge" class="hud-pill" style="font-size:13px;font-weight:900;padding:4px 12px;background:#DCFCE7;color:#166534;border:2px solid #22C55E;box-shadow:0 2px 6px rgba(22,101,52,0.2);">v4.9 • Буквар</span>
           </div>
           <div id="valley-sub" style="font-size:17px;font-weight:700;color:#0369A1;">Пригоди з Цуценям Тосею</div>
         </div>
@@ -418,29 +418,21 @@ export class ValleyHomeScreen implements AppScreen {
       const key = el.getAttribute('data-station') || el.id.replace('station-', '');
       if (!key || !STATIONS[key]) return;
 
+      let lastTriggerMs = 0;
       const triggerStation = (e?: Event) => {
         if (e) {
           e.preventDefault();
           e.stopPropagation();
         }
+        const now = Date.now();
+        if (now - lastTriggerMs < 350) return;
+        lastTriggerMs = now;
+
         const st = STATIONS[key];
         if (!st) return;
 
         this.highlightStation(key);
         this.activeStationKey = key;
-        try {
-          if (typeof this.ctx.soundManager.playPop === 'function') {
-            try {
-          if (typeof this.ctx.soundManager.playPop === 'function') {
-            this.ctx.soundManager.playPop();
-          } else {
-            this.ctx.soundManager.playEffect('snd_pop');
-          }
-        } catch (_) {}
-          } else {
-            this.ctx.soundManager.playEffect('snd_pop');
-          }
-        } catch (_) {}
 
         // Соковитий салют часток у центрі станції
         try {

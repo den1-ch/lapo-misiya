@@ -88,6 +88,7 @@ public class BalloonPopActivity extends BaseChildActivity {
     private ValueAnimator flightAnimator;
     private long lastTickMs = 0L;
     private boolean roundSolved = false;
+    private boolean flightStarted = false;
     private int wrongTapsInRound = 0;
 
     private final Runnable idleHintRunnable = new Runnable() {
@@ -169,13 +170,24 @@ public class BalloonPopActivity extends BaseChildActivity {
     private void playTargetPrompt() {
         mascotListen(1600L);
         BalloonTask task = tasks.get(currentIndex);
-        soundManager.playSound(task.getTargetAudioResId());
+        if (!flightStarted && !roundSolved) {
+            // Захист від софт-локу: якщо дитина натиснула «Послухай» або Тосю до зльоту кульок, зберігаємо запуск!
+            soundManager.playSequence(
+                    Arrays.asList(SoundManager.step(task.getTargetAudioResId(), 150L)),
+                    this::launchBalloonsFlight
+            );
+        } else {
+            soundManager.playSound(task.getTargetAudioResId());
+        }
         scheduleIdleHint();
     }
 
     private void scheduleIdleHint() {
         handler.removeCallbacks(idleHintRunnable);
-        handler.postDelayed(idleHintRunnable, 5200L);
+        // Не показуємо підказку на 0 помилках — даємо дитині подумати самостійно
+        if (!roundSolved && wrongTapsInRound > 0) {
+            handler.postDelayed(idleHintRunnable, 5200L);
+        }
     }
 
     private void startBalloonRound(boolean isInitialLaunch) {
@@ -185,6 +197,7 @@ public class BalloonPopActivity extends BaseChildActivity {
         balloonsStage.removeAllViews();
         activeBalloons.clear();
         roundSolved = false;
+        flightStarted = false;
         wrongTapsInRound = 0;
 
         BalloonTask task = tasks.get(currentIndex);
@@ -243,7 +256,8 @@ public class BalloonPopActivity extends BaseChildActivity {
     }
 
     private void launchBalloonsFlight() {
-        if (isFinishing() || isDestroyed() || roundSolved) return;
+        if (isFinishing() || isDestroyed() || roundSolved || flightStarted) return;
+        flightStarted = true;
 
         int stageH = Math.max(balloonsStage.getHeight(), dpToPx(500));
         int balloonH = dpToPx(148);

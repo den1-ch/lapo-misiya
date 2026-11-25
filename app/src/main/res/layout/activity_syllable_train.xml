@@ -134,21 +134,22 @@
                         android:paddingTop="14dp"
                         android:paddingBottom="14dp">
 
-                        <!-- Локомотив (Перший склад): великий виразний паровоз 180×110dp із великою іконкою 72×72dp -->
+                        <!-- Локомотив (Перший склад): адаптивна ширина без переповнення на 360dp екранах -->
                         <LinearLayout
                             android:id="@+id/locomotiveCard"
-                            android:layout_width="180dp"
-                            android:layout_height="110dp"
+                            android:layout_width="0dp"
+                            android:layout_height="108dp"
+                            android:layout_weight="1.18"
                             android:background="@drawable/bg_locomotive_card"
                             android:elevation="6dp"
                             android:gravity="center"
                             android:orientation="horizontal"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="14dp">
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp">
 
                             <ImageView
-                                android:layout_width="72dp"
-                                android:layout_height="72dp"
+                                android:layout_width="58dp"
+                                android:layout_height="58dp"
                                 android:importantForAccessibility="no"
                                 app:srcCompat="@drawable/img_train" />
 
@@ -156,29 +157,30 @@
                                 android:id="@+id/tvLocomotiveSyllable"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="6dp"
                                 android:text="РИ"
                                 android:textColor="@color/white"
-                                android:textSize="38sp"
+                                android:textSize="34sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
                         <!-- Зчіпка між вагонами -->
                         <View
-                            android:layout_width="20dp"
+                            android:layout_width="14dp"
                             android:layout_height="10dp"
                             android:background="@color/paw_amber_dark" />
 
-                        <!-- Слот для другого вагончика-складу (148×110dp) -->
+                        <!-- Слот для другого вагончика-складу -->
                         <TextView
                             android:id="@+id/tvWagonSlot"
-                            android:layout_width="148dp"
-                            android:layout_height="110dp"
+                            android:layout_width="0dp"
+                            android:layout_height="108dp"
+                            android:layout_weight="1"
                             android:background="@drawable/bg_slot_empty"
                             android:gravity="center"
                             android:text="?"
                             android:textColor="@color/slot_border"
-                            android:textSize="38sp"
+                            android:textSize="34sp"
                             android:textStyle="bold" />
 
                     </LinearLayout>
@@ -208,19 +210,39 @@
                 android:orientation="horizontal"
                 android:splitMotionEvents="false" />
 
-            <TextView
-                android:id="@+id/btnNextTrain"
-                android:layout_width="220dp"
-                android:layout_height="64dp"
+            <LinearLayout
+                android:id="@+id/trainActionRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_btn_primary"
-                android:elevation="4dp"
-                android:gravity="center"
-                android:text="@string/btn_next"
-                android:textColor="@color/white"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/btnReplayTrain"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/bg_floating_pill"
+                    android:elevation="4dp"
+                    android:gravity="center"
+                    android:text="🔄"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/btnNextTrain"
+                    android:layout_width="184dp"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_btn_primary"
+                    android:elevation="4dp"
+                    android:gravity="center"
+                    android:text="@string/btn_next"
+                    android:textColor="@color/white"
+                    android:textSize="24sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
         </FrameLayout>
 
     </LinearLayout>

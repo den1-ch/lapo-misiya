@@ -52,6 +52,8 @@ export class SyllableBridgeScreen implements AppScreen {
 
   private unsubscribeLoop: (() => void) | null = null;
   private resizeHandler: (() => void) | null = null;
+  private initRafId: number | null = null;
+  private isDestroyed: boolean = false;
 
   constructor(ctx: AppContext) {
     this.ctx = ctx;
@@ -219,12 +221,6 @@ export class SyllableBridgeScreen implements AppScreen {
     JuicySpring.attach(vTop, false);
     JuicySpring.attach(vBottom, false);
 
-    unloadedCons.addEventListener('click', () => {
-      const ph = LevelRepository.getPhonemeAudioId(this.currentTask().consonant);
-      if (ph) this.ctx.soundManager.playVoice(ph);
-      JuicySpring.bounceJoyfully(unloadedCons);
-    });
-
     homeBtn.addEventListener('click', () => this.ctx.navigate(ScreenId.VALLEY));
     pill1.addEventListener('click', () => {
       if (!this.twoIslandsMode) return;
@@ -280,7 +276,9 @@ export class SyllableBridgeScreen implements AppScreen {
       return true;
     });
 
-    requestAnimationFrame(() => {
+    this.initRafId = requestAnimationFrame(() => {
+      this.initRafId = null;
+      if (this.isDestroyed) return;
       this.startRound();
     });
   }
@@ -546,7 +544,24 @@ export class SyllableBridgeScreen implements AppScreen {
 
       sylEl.textContent = `${task.resultSyllable}`;
       formEl.textContent = `«${task.consonant}» + «${task.vowel}» = ${task.resultSyllable}`;
-      imgEl.src = task.exampleImageSvg;
+      const prevWinSrc = imgEl.dataset ? imgEl.dataset.loadedSrc : '';
+      if (prevWinSrc !== task.exampleImageSvg) {
+        imgEl.style.visibility = 'hidden';
+        imgEl.onload = () => {
+          imgEl.style.visibility = 'visible';
+        };
+        imgEl.onerror = () => {
+          if (imgEl.dataset) imgEl.dataset.loadedSrc = '';
+          imgEl.style.visibility = 'visible';
+        };
+        if (imgEl.dataset) imgEl.dataset.loadedSrc = task.exampleImageSvg;
+        imgEl.src = task.exampleImageSvg;
+        if (imgEl.complete && imgEl.naturalWidth > 0) {
+          imgEl.style.visibility = 'visible';
+        }
+      } else {
+        imgEl.style.visibility = 'visible';
+      }
       wordEl.textContent = `${task.exampleWord}`;
 
       this.winCardEl.style.display = 'flex';
@@ -667,6 +682,11 @@ export class SyllableBridgeScreen implements AppScreen {
   }
 
   destroy(): void {
+    this.isDestroyed = true;
+    if (this.initRafId !== null) {
+      cancelAnimationFrame(this.initRafId);
+      this.initRafId = null;
+    }
     this.ctx.soundManager.stopLoop();
     if (this.unsubscribeLoop) {
       this.unsubscribeLoop();

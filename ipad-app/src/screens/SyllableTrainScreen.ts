@@ -62,6 +62,8 @@ export class SyllableTrainScreen implements AppScreen {
   } | null = null;
 
   private unsubscribeLoop: (() => void) | null = null;
+  private initRafId: number | null = null;
+  private isDestroyed: boolean = false;
 
   constructor(ctx: AppContext) {
     this.ctx = ctx;
@@ -290,7 +292,9 @@ export class SyllableTrainScreen implements AppScreen {
       return true;
     });
 
-    requestAnimationFrame(() => {
+    this.initRafId = requestAnimationFrame(() => {
+      this.initRafId = null;
+      if (this.isDestroyed) return;
       this.startRound();
     });
   }
@@ -330,6 +334,10 @@ export class SyllableTrainScreen implements AppScreen {
       if (prevSrc !== task.imageSvg) {
         imgEl.style.visibility = 'hidden';
         imgEl.onload = () => {
+          imgEl.style.visibility = 'visible';
+        };
+        imgEl.onerror = () => {
+          if (imgEl.dataset) imgEl.dataset.loadedSrc = '';
           imgEl.style.visibility = 'visible';
         };
         if (imgEl.dataset) imgEl.dataset.loadedSrc = task.imageSvg;
@@ -627,6 +635,11 @@ export class SyllableTrainScreen implements AppScreen {
   }
 
   destroy(): void {
+    this.isDestroyed = true;
+    if (this.initRafId !== null) {
+      cancelAnimationFrame(this.initRafId);
+      this.initRafId = null;
+    }
     if (this.unsubscribeLoop) {
       this.unsubscribeLoop();
       this.unsubscribeLoop = null;

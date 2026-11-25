@@ -194,19 +194,23 @@ button {
 .mode-pills-bar {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: rgba(255, 255, 255, 0.72);
-  padding: 6px;
+  padding: 5px;
   border-radius: 30px;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  max-width: 100%;
+  flex-wrap: nowrap;
 }
 
 .mode-pill {
-  height: 46px;
-  padding: 0 18px;
-  border-radius: 23px;
-  font-size: 19px;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 22px;
+  font-size: 16.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--text-navy);
   background: rgba(255, 255, 255, 0.85);
   display: inline-flex;

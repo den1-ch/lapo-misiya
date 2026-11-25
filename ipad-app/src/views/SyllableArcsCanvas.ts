@@ -33,8 +33,9 @@ export class SyllableArcsCanvas {
     const firstRect = this.slotElements[0].getBoundingClientRect();
     const lastRect = this.slotElements[n - 1].getBoundingClientRect();
     const measured = Math.round(lastRect.right - firstRect.left);
-    const slotW = n >= 5 ? 92 : 98;
-    const expected = n * slotW + (n - 1) * 14;
+    const slotW = n >= 6 ? 80 : n === 5 ? 90 : 98;
+    const gapW = n >= 6 ? 10 : 14;
+    const expected = n * slotW + (n - 1) * gapW;
     // Використовуємо точну ширину рядка слотів (щоб Retina canvas.width=w*2 ніколи не розширював shrink-to-fit wordBoard!)
     const exactW = measured >= expected * 0.7 && measured <= expected * 1.4 ? measured : expected;
     this.canvas.style.width = `${exactW}px`;
