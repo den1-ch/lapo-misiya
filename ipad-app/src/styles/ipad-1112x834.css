@@ -687,9 +687,10 @@ button {
 }
 
 .silhouette-mystery {
-  filter: brightness(0) saturate(100%) invert(68%) sepia(13%) saturate(464%) hue-rotate(176deg) brightness(91%) contrast(86%);
-  opacity: 0.72;
-  transition: filter 0.28s ease, opacity 0.28s ease;
+  /* М'який матовий чорно-білий силует (зберігає впізнаваність круглих портретів img_dad/img_mom замість суцільної сірої кулі — bug-20261124-183629) */
+  filter: grayscale(100%) contrast(82%) brightness(114%);
+  opacity: 0.36;
+  transition: filter 0.32s ease, opacity 0.32s ease;
 }
 
 .character-badge-pill {

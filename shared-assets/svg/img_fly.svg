@@ -1,26 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <!-- Playful flight loop dashes -->
-  <path d="M12,68 C18,62 22,68 28,62" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 5" />
-  <!-- Iridescent translucent sky-blue cartoon wings -->
-  <path d="M46,44 C30,18 14,22 18,40 C21,50 36,52 46,48 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2.2" />
-  <path d="M54,44 C70,18 86,22 82,40 C79,50 64,52 54,48 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2.2" />
-  <path d="M24,33 C28,31 33,34 37,39" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
-  <path d="M76,33 C72,31 67,34 63,39" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
-  <!-- Cute little insect legs -->
-  <path d="M40,68 L32,78 M50,72 V82 M60,68 L68,78" fill="none" stroke="#334155" stroke-width="2.6" stroke-linecap="round" />
-  <!-- Chubby indigo-charcoal body with stripes -->
-  <path d="M32.00,58.00 A18.00,17.00 0 1,0 68.00,58.00 A18.00,17.00 0 1,0 32.00,58.00 Z" fill="#334155" stroke="#0F172A" stroke-width="2.2" />
-  <path d="M35,58 H65 M37,65 H63" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" />
-  <!-- Big goofy friendly cartoon eyes & happy smile -->
-  <path d="M32.50,46.00 A9.50,9.50 0 1,0 51.50,46.00 A9.50,9.50 0 1,0 32.50,46.00 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" />
-  <path d="M48.50,46.00 A9.50,9.50 0 1,0 67.50,46.00 A9.50,9.50 0 1,0 48.50,46.00 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" />
-  <path d="M39.50,46.00 A4.50,4.50 0 1,0 48.50,46.00 A4.50,4.50 0 1,0 39.50,46.00 Z" fill="#0F172A" />
-  <path d="M51.50,46.00 A4.50,4.50 0 1,0 60.50,46.00 A4.50,4.50 0 1,0 51.50,46.00 Z" fill="#0F172A" />
-  <path d="M43.90,44.50 A1.60,1.60 0 1,0 47.10,44.50 A1.60,1.60 0 1,0 43.90,44.50 Z" fill="#FFFFFF" />
-  <path d="M55.90,44.50 A1.60,1.60 0 1,0 59.10,44.50 A1.60,1.60 0 1,0 55.90,44.50 Z" fill="#FFFFFF" />
-  <path d="M45,58 C48,62 52,62 55,58" fill="none" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" />
-  <!-- Cute curled antennae -->
-  <path d="M44,37 C40,29 34,27 32,30" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" />
-  <path d="M56,37 C60,29 66,27 68,30" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Playful buzzing flight loop trail behind fly -->
+  <path d="M10,74 C16,82 26,80 28,72 C29,67 24,65 21,69" fill="none" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="4 4" />
+  <!-- 6 delicate jointed fly legs -->
+  <path d="M40,62 L28,72 L22,70" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M48,66 L42,80 L36,83" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M58,64 L62,78 L68,81" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M64,58 L74,68 L80,67" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Back translucent veined fly wing (swept upward-left) -->
+  <path d="M50,42 C42,20 26,12 18,22 C13,30 24,44 46,47 Z" fill="#BAE6FD" fill-opacity="0.72" stroke="#0284C7" stroke-width="2" stroke-linejoin="round" />
+  <path d="M45,42 C36,32 28,26 21,24 M42,44 C33,38 26,35 21,34" fill="none" stroke="#7DD3FC" stroke-width="1.5" stroke-linecap="round" />
+  <!-- Striped oval housefly abdomen (rear segment) -->
+  <path d="M26,56 C24,46 34,40 46,44 C52,47 54,56 48,64 C42,70 28,67 26,56 Z" fill="#1E293B" stroke="#0F172A" stroke-width="2" />
+  <path d="M31,47 C34,53 34,60 31,64 M38,44 C41,51 41,59 38,66" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" />
+  <!-- Fuzzy central thorax -->
+  <path d="M45,51 A11,10 0 1,0 67,51 A11,10 0 1,0 45,51 Z" fill="#334155" stroke="#0F172A" stroke-width="2" />
+  <!-- Front translucent veined fly wing (swept back-up) -->
+  <path d="M53,44 C56,22 44,10 34,15 C26,20 32,38 50,46 Z" fill="#E0F2FE" fill-opacity="0.88" stroke="#38BDF8" stroke-width="2.2" stroke-linejoin="round" />
+  <path d="M50,42 C46,31 41,22 36,18 M48,43 C42,35 37,30 33,28" fill="none" stroke="#7DD3FC" stroke-width="1.6" stroke-linecap="round" />
+  <!-- Distinct fly head (front right) with tiny proboscis & short antennae -->
+  <path d="M62,48 A11,11 0 1,0 84,48 A11,11 0 1,0 62,48 Z" fill="#1E293B" stroke="#0F172A" stroke-width="2" />
+  <path d="M77,38 C79,33 83,31 86,32" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" />
+  <path d="M73,37 C74,32 77,29 80,29" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" />
+  <!-- Classic large reddish-amber compound housefly eyes + bright white catchlights -->
+  <path d="M68,45 A6.5,7.5 0 1,0 81,45 A6.5,7.5 0 1,0 68,45 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.6" />
+  <path d="M72.5,42.5 A2.4,2.4 0 1,0 77.3,42.5 A2.4,2.4 0 1,0 72.5,42.5 Z" fill="#FFFFFF" />
+  <path d="M75.5,48.5 A1.2,1.2 0 1,0 77.9,48.5 A1.2,1.2 0 1,0 75.5,48.5 Z" fill="#FCA5A5" />
+  <!-- Tiny cute friendly smile -->
+  <path d="M75,55 C78,57 81,56 83,54" fill="none" stroke="#F8FAFC" stroke-width="1.8" stroke-linecap="round" />
 </svg>

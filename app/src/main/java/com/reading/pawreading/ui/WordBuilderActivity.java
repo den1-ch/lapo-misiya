@@ -241,10 +241,10 @@ public class WordBuilderActivity extends BaseChildActivity {
         lottieWordGlow.setVisibility(View.GONE);
         ivCharacter.animate().cancel();
         ivCharacter.setImageResource(task.getImageResId());
-        ivCharacter.setColorFilter(
-                ContextCompat.getColor(this, R.color.silhouette_shadow),
-                PorterDuff.Mode.SRC_IN
-        );
+        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+        cm.setSaturation(0f);
+        ivCharacter.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+        ivCharacter.setAlpha(0.36f);
         ivCharacter.setScaleX(0.95f);
         ivCharacter.setScaleY(0.95f);
         ivCharacter.setTranslationX(0f);
@@ -693,6 +693,7 @@ public class WordBuilderActivity extends BaseChildActivity {
 
             mascotCelebrate();
             ivCharacter.clearColorFilter();
+            ivCharacter.setAlpha(1f);
             playUniqueLivingSceneAnimation(word);
 
             lottieWordGlow.setVisibility(View.VISIBLE);

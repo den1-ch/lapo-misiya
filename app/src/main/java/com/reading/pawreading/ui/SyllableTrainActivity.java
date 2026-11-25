@@ -206,10 +206,10 @@ public class SyllableTrainActivity extends BaseChildActivity {
         ivSteamPuff2.setAlpha(0f);
         ivSteamPuff2.setTranslationY(0f);
         ivCharacter.setImageResource(task.getImageResId());
-        ivCharacter.setColorFilter(
-                ContextCompat.getColor(this, R.color.silhouette_shadow),
-                PorterDuff.Mode.SRC_IN
-        );
+        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+        cm.setSaturation(0f);
+        ivCharacter.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+        ivCharacter.setAlpha(0.36f);
         ivCharacter.setScaleX(0.95f);
         ivCharacter.setScaleY(0.95f);
 
@@ -481,6 +481,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
                     chug.start();
 
                     ivCharacter.clearColorFilter();
+                    ivCharacter.setAlpha(1f);
                     ivCharacter.animate()
                             .scaleX(1.18f).scaleY(1.18f)
                             .setDuration(320)

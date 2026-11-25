@@ -90,14 +90,25 @@ export class BubblePartyOverlay {
       ctx.fillStyle = 'rgba(12, 74, 110, 0.26)';
       ctx.fillRect(0, 0, width, height);
 
-      // Святковий заголовок угорі екрана
+      // Святковий заголовок нижче HUD-панелі раундів (щоб ніколи не перекривати кнопки Раунд 1..5 — bug-20261124-183953)
       ctx.save();
-      ctx.font = '800 34px ui-rounded, "SF Pro Rounded", -apple-system, sans-serif';
+      const pillW = Math.min(width - 48, 600);
+      const pillH = 48;
+      const pillX = (width - pillW) * 0.5;
+      const pillY = 88;
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.84)';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(pillX, pillY, pillW, pillH, 24);
+      } else {
+        ctx.rect(pillX, pillY, pillW, pillH);
+      }
+      ctx.fill();
+      ctx.font = '800 28px ui-rounded, "SF Pro Rounded", -apple-system, sans-serif';
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = '#FFFFFF';
-      ctx.shadowColor = 'rgba(12, 74, 110, 0.55)';
-      ctx.shadowBlur = 12;
-      ctx.fillText('Свято бульбашок! 🫧 Лопай пальчиком!', width * 0.5, 68);
+      ctx.fillText('Свято бульбашок! 🫧 Лопай пальчиком!', width * 0.5, pillY + pillH * 0.52);
       ctx.restore();
 
       for (const b of this.bubbles) {

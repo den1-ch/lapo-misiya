@@ -10,8 +10,8 @@ android {
         applicationId "com.reading.pawreading"
         minSdk 24
         targetSdk 34
-        versionCode 21
-        versionName "4.6"
+        versionCode 22
+        versionName "4.7"
 
         vectorDrawables.useSupportLibrary = true
     }

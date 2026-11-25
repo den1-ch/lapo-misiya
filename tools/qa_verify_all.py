@@ -233,6 +233,23 @@ def verify_svg_regressions() -> None:
         if not (SHARED_RAW_DIR / f"{syl_map[req_syl]}.wav").exists():
             raise RuntimeError(f"❌ Регресія bug-20261122-161642: відсутній WAV для складу '{req_syl}' ({syl_map[req_syl]}.wav)!")
 
+    # 6. Регресія bug-20261124-183629 (ТАТО: img_dad.svg має містити xlink:href для Safari, а .silhouette-mystery — не перетворювати портрет на суцільну сіру кулю)
+    dad_svg = (SHARED_SVG_DIR / "img_dad.svg").read_text(encoding="utf-8")
+    if "xlink:href=" not in dad_svg:
+        raise RuntimeError("❌ Регресія bug-20261124-183629: img_dad.svg втратив xlink:href для сумісності з iPadOS Safari!")
+    css_code = (SRC_DIR / "styles" / "ipad-1112x834.css").read_text(encoding="utf-8")
+    if "brightness(0)" in css_code:
+        raise RuntimeError("❌ Регресія bug-20261124-183629: .silhouette-mystery з brightness(0) зафарбовує круглі портрети (img_dad) у суцільну сіру кулю!")
+
+    # 7. Регресія bug-20261124-183953 (МУХА: img_fly.svg має бути чистим pure-<path> XML, а банер BubblePartyOverlay — нижче верхнього HUD)
+    fly_svg = (SHARED_SVG_DIR / "img_fly.svg").read_text(encoding="utf-8")
+    ET.fromstring(fly_svg)
+    if "#DC2626" not in fly_svg:
+        raise RuntimeError("❌ Регресія bug-20261124-183953: img_fly.svg має мати характерні очі мухи (#DC2626)!")
+    bubble_code = (SRC_DIR / "views" / "BubblePartyOverlay.ts").read_text(encoding="utf-8")
+    if "pillY = 88" not in bubble_code:
+        raise RuntimeError("❌ Регресія bug-20261124-183953: BubblePartyOverlay.ts перекриває верхню панель раундів!")
+
 
 def verify_version_sync() -> None:
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
