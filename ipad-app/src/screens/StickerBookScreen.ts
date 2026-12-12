@@ -5,6 +5,7 @@
  * - Усі 60 слів з 5 раундів Букваря з інтерактивним озвучуванням і мікро-анімацією при дотику
  */
 
+import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository, WordTask } from '../data/LevelRepository';
 import { JuicySpring } from '../engine/JuicySpring';
 import { GameSessionRules } from '../ports/FeedbackPorts';
@@ -181,12 +182,14 @@ export class StickerBookScreen implements AppScreen {
         card.style.boxShadow = '0 5px 0 rgba(100, 116, 139, 0.14)';
       }
 
+      const resolvedImg = FamilyPhotoStore.getInstance().resolveImageSrc(item.imageSvg);
+      const customCls = FamilyPhotoStore.isCustomPhotoUrl(resolvedImg) ? ' family-photo-round' : '';
       card.innerHTML = `
         <div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:${unlocked ? '#B45309' : '#94A3B8'};">
           <span>Раунд ${item.roundNumber}</span>
           <span>${unlocked ? '🌟' : '🔒'}</span>
         </div>
-        <img class="sticker-img${unlocked ? '' : ' silhouette-mystery'}" src="${item.imageSvg}" width="92" height="92" alt="" style="object-fit:contain;transition:transform 0.32s cubic-bezier(0.34,1.56,0.64,1);" />
+        <img class="sticker-img${unlocked ? '' : ' silhouette-mystery'}${customCls}" src="${resolvedImg}" width="92" height="92" alt="" style="object-fit:contain;transition:transform 0.32s cubic-bezier(0.34,1.56,0.64,1);" />
         <div class="character-badge-pill${unlocked ? ' revealed' : ''}" style="font-size:21px;padding:5px 16px;">
           ${unlocked ? item.targetWord : '? ? ?'}
         </div>

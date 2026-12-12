@@ -1,18 +1,26 @@
 /**
- * Математичний Батьківський Шлюз (Adult Math Gate) та «Батьківський куточок» (ParentDashboardModal)
- * спеціально адаптований під iPad Pro 10.5" (iPadOS 17):
- * - Перевірка для дорослих (`a + b = ?`, 4 перемішані 3D-плитки відповідей)
- * - Статистика: зібрані зірочки, відкриті наклейки з 22, «Читає з першої спроби 🌟» та «Ще тренуємося 💪»
- * - Керування активними раундами складності 1..4 (із захистом від вимкнення всіх раундів)
- * - Двокрокове підтвердження скидання прогресу
- * - Інструкція «Керований доступ (Guided Access)» для iPad Pro 10.5" (потрійне натискання фізичної кнопки Home)
+ * Посилений математичний Батьківський Шлюз (Adult Math Gate) та «Батьківський куточок» (ParentDashboardModal):
+ * - Перевірка для дорослих (множення 6..9 × 4..9 або двозначне додавання) із компактною цифровою клавіатурою
+ *   та генерацією нового прикладу при помилці
+ * - Статистика прогресу дитини, керування активними раундами складності 1..5, двокрокове скидання прогресу
+ * - Секція «📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО)» із виключно локальним зберіганням на пристрої
+ * - Посилання на Політику конфіденційності, Підтримку, apps@orbitatomlab.com та orbitatomlab.com (лише за шлюзом)
  */
 
 import { SoundManager } from '../audio/SoundManager';
-import { LevelRepository, shuffleArray } from '../data/LevelRepository';
+import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
+import { LevelRepository } from '../data/LevelRepository';
 import { ProgressManager } from '../data/ProgressManager';
 import { JuicySpring } from '../engine/JuicySpring';
 import { QaBridge } from '../qa/QaBridge';
+import { FamilyPhotosSection } from '../views/FamilyPhotosSection';
+
+interface AdultMathChallenge {
+  label: string;
+  answer: number;
+}
+
+const PARENT_DASHBOARD_VERSION = 'v4.10';
 
 export class ParentDashboardModal {
   private readonly soundManager: SoundManager;
@@ -20,6 +28,7 @@ export class ParentDashboardModal {
   private readonly onProgressChanged: () => void;
   private backdropEl: HTMLDivElement | null = null;
   private resetConfirmArmed: boolean = false;
+  private gateKeyHandler: ((e: KeyboardEvent) => void) | null = null;
 
   constructor(
     soundManager: SoundManager,
@@ -31,21 +40,42 @@ export class ParentDashboardModal {
     this.onProgressChanged = onProgressChanged;
   }
 
+  private generateAdultChallenge(prevLabel?: string): AdultMathChallenge {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const useMultiply = Math.random() < 0.55;
+      let label: string;
+      let answer: number;
+      if (useMultiply) {
+        const a = 6 + Math.floor(Math.random() * 4); // 6..9
+        const b = 4 + Math.floor(Math.random() * 6); // 4..9
+        label = `${a} × ${b} = ?`;
+        answer = a * b;
+      } else {
+        const a = 14 + Math.floor(Math.random() * 25); // 14..38
+        const b = 13 + Math.floor(Math.random() * 17); // 13..29
+        label = `${a} + ${b} = ?`;
+        answer = a + b;
+      }
+      if (!prevLabel || label !== prevLabel) {
+        return { label, answer };
+      }
+    }
+    return { label: '7 × 8 = ?', answer: 56 };
+  }
+
+  private detachGateKeyListener(): void {
+    if (this.gateKeyHandler && typeof window !== 'undefined') {
+      window.removeEventListener('keydown', this.gateKeyHandler);
+      this.gateKeyHandler = null;
+    }
+  }
+
   openMathGate(): void {
     this.close();
     this.resetConfirmArmed = false;
 
-    const a = 4 + Math.floor(Math.random() * 6); // 4..9
-    const b = 3 + Math.floor(Math.random() * 6); // 3..8
-    const correct = a + b;
-
-    const candidates = new Set<number>([correct]);
-    while (candidates.size < 4) {
-      const delta = (Math.floor(Math.random() * 5) + 1) * (Math.random() < 0.5 ? -1 : 1);
-      const val = correct + delta;
-      if (val > 2) candidates.add(val);
-    }
-    const choices = shuffleArray(Array.from(candidates));
+    let challenge = this.generateAdultChallenge();
+    let entered = '';
 
     const backdrop = document.createElement('div');
     backdrop.className = 'modal-backdrop';
@@ -55,44 +85,135 @@ export class ParentDashboardModal {
 
     const card = document.createElement('div');
     card.className = 'modal-card';
-    card.style.maxWidth = '500px';
+    card.style.maxWidth = '460px';
     card.style.textAlign = 'center';
     card.innerHTML = `
-      <div style="font-size:42px;line-height:1;">🔒</div>
-      <h2 style="margin:10px 0 6px 0;font-size:28px;">Батьківський шлюз</h2>
-      <p style="margin:0 0 18px 0;font-size:18px;font-weight:700;color:#475569;">
-        Розв’яжіть приклад, щоб відкрити налаштування:
+      <div style="font-size:38px;line-height:1;">🔒</div>
+      <h2 style="margin:8px 0 4px 0;font-size:26px;">Батьківський шлюз</h2>
+      <p style="margin:0 0 14px 0;font-size:16px;font-weight:700;color:#475569;">
+        Введіть відповідь, щоб відкрити налаштування для дорослих:
       </p>
-      <div style="font-size:44px;color:#0C4A6E;background:#F0F9FF;border-radius:24px;padding:14px;border:3px solid #BAE6FD;margin-bottom:20px;">
-        ${a} + ${b} = ?
+      <div style="display:flex;align-items:center;justify-content:center;gap:14px;background:#F0F9FF;border-radius:22px;padding:12px 16px;border:3px solid #BAE6FD;margin-bottom:10px;">
+        <span id="math-equation-display" style="font-size:36px;color:#0C4A6E;">${challenge.label}</span>
+        <span id="math-answer-display" style="min-width:74px;height:52px;padding:0 12px;border-radius:14px;background:#FFFFFF;border:2px solid #38BDF8;display:inline-flex;align-items:center;justify-content:center;font-size:32px;color:#0284C7;">—</span>
       </div>
-      <div id="math-choices" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;"></div>
-      <button id="btn-gate-cancel" class="btn-secondary-replay" style="height:54px;font-size:20px;">Скасувати</button>
+      <div id="math-gate-error" style="min-height:22px;font-size:14px;font-weight:700;color:#E11D48;margin-bottom:10px;"></div>
+      <div id="math-keypad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto 14px auto;"></div>
+      <button id="btn-gate-cancel" class="btn-secondary-replay" style="height:48px;font-size:18px;padding:0 24px;">Скасувати</button>
     `;
 
-    const choicesBox = card.querySelector('#math-choices') as HTMLDivElement;
-    for (const num of choices) {
+    const eqEl = card.querySelector('#math-equation-display') as HTMLSpanElement;
+    const ansEl = card.querySelector('#math-answer-display') as HTMLSpanElement;
+    const errEl = card.querySelector('#math-gate-error') as HTMLDivElement;
+    const keypadEl = card.querySelector('#math-keypad') as HTMLDivElement;
+    eqEl.textContent = challenge.label;
+
+    const refreshInputView = (): void => {
+      ansEl.textContent = entered || '—';
+    };
+
+    const submitAnswer = (): void => {
+      if (!entered) {
+        errEl.textContent = 'Спершу введіть число на клавіатурі.';
+        this.soundManager.playEffect('snd_wrong');
+        return;
+      }
+      if (Number(entered) === challenge.answer) {
+        this.soundManager.playEffect('snd_snap');
+        this.detachGateKeyListener();
+        this.renderDashboardInside(backdrop);
+        return;
+      }
+      this.soundManager.playEffect('snd_wrong');
+      challenge = this.generateAdultChallenge(challenge.label);
+      entered = '';
+      eqEl.textContent = challenge.label;
+      errEl.textContent = 'Неправильна відповідь — спробуйте новий приклад.';
+      refreshInputView();
+    };
+
+    const handleKeyAction = (key: string): void => {
+      if (key === 'backspace') {
+        entered = entered.slice(0, -1);
+        errEl.textContent = '';
+        refreshInputView();
+        return;
+      }
+      if (key === 'submit') {
+        submitAnswer();
+        return;
+      }
+      if (/^[0-9]$/.test(key) && entered.length < 3) {
+        entered += key;
+        errEl.textContent = '';
+        this.soundManager.playEffectPitched('snd_pop', 1.15, 0.28);
+        refreshInputView();
+      }
+    };
+
+    const keys: Array<{ key: string; label: string; kind: 'num' | 'back' | 'ok' }> = [
+      { key: '1', label: '1', kind: 'num' },
+      { key: '2', label: '2', kind: 'num' },
+      { key: '3', label: '3', kind: 'num' },
+      { key: '4', label: '4', kind: 'num' },
+      { key: '5', label: '5', kind: 'num' },
+      { key: '6', label: '6', kind: 'num' },
+      { key: '7', label: '7', kind: 'num' },
+      { key: '8', label: '8', kind: 'num' },
+      { key: '9', label: '9', kind: 'num' },
+      { key: 'backspace', label: '⌫', kind: 'back' },
+      { key: '0', label: '0', kind: 'num' },
+      { key: 'submit', label: '✓', kind: 'ok' },
+    ];
+
+    for (const item of keys) {
       const btn = document.createElement('button');
-      btn.className = 'bukvar-tile consonant';
-      btn.style.height = '82px';
-      btn.style.fontSize = '34px';
-      btn.textContent = String(num);
+      btn.type = 'button';
+      btn.setAttribute('data-key', item.key);
+      btn.style.height = '58px';
+      btn.style.borderRadius = '18px';
+      btn.style.fontSize = '26px';
+      btn.style.display = 'inline-flex';
+      btn.style.alignItems = 'center';
+      btn.style.justifyContent = 'center';
+      if (item.kind === 'ok') {
+        btn.style.background = 'linear-gradient(180deg, #4ADE80 0%, #10B981 100%)';
+        btn.style.color = '#FFFFFF';
+        btn.style.boxShadow = '0 5px 0 #047857';
+      } else if (item.kind === 'back') {
+        btn.style.background = '#FEE2E2';
+        btn.style.color = '#B91C1C';
+        btn.style.border = '2px solid #FCA5A5';
+        btn.style.boxShadow = '0 4px 0 rgba(185, 28, 28, 0.22)';
+      } else {
+        btn.className = 'bukvar-tile consonant';
+        btn.style.paddingBottom = '2px';
+        btn.style.boxShadow = '0 5px 0 #1E3A8A';
+      }
+      btn.textContent = item.label;
       JuicySpring.attach(btn, false);
-      btn.addEventListener('click', () => {
-        if (num === correct) {
-          this.soundManager.playEffect('snd_snap');
-          this.renderDashboardInside(backdrop);
-        } else {
-          this.soundManager.playEffect('snd_wrong');
-          this.close();
-        }
-      });
-      choicesBox.appendChild(btn);
+      btn.addEventListener('click', () => handleKeyAction(item.key));
+      keypadEl.appendChild(btn);
     }
 
     const cancelBtn = card.querySelector('#btn-gate-cancel') as HTMLButtonElement;
     JuicySpring.attach(cancelBtn, true);
     cancelBtn.addEventListener('click', () => this.close());
+
+    if (typeof window !== 'undefined') {
+      this.gateKeyHandler = (e: KeyboardEvent) => {
+        if (e.key >= '0' && e.key <= '9') {
+          handleKeyAction(e.key);
+        } else if (e.key === 'Backspace') {
+          handleKeyAction('backspace');
+        } else if (e.key === 'Enter') {
+          handleKeyAction('submit');
+        } else if (e.key === 'Escape') {
+          this.close();
+        }
+      };
+      window.addEventListener('keydown', this.gateKeyHandler);
+    }
 
     backdrop.appendChild(card);
     document.body.appendChild(backdrop);
@@ -110,30 +231,6 @@ export class ParentDashboardModal {
     const mastered = this.progressManager.getMasteredItems();
     const practice = this.progressManager.getPracticeItems();
     const swActive = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller);
-    const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
-    const httpsHref =
-      typeof window !== 'undefined' ? `https://${window.location.host}${window.location.pathname}` : '#';
-    const swErr =
-      typeof window !== 'undefined'
-        ? (window as unknown as { __tosiaSwError?: string }).__tosiaSwError || ''
-        : '';
-
-    const offlineSetupCard = swActive
-      ? ''
-      : `
-      <div id="offline-setup-box" style="background:#FEFCE8;border:2px solid #FACC15;border-radius:22px;padding:14px 18px;margin-bottom:16px;font-size:15px;line-height:1.45;color:#713F12;font-weight:700;">
-        <div style="font-size:17px;color:#854D0E;margin-bottom:6px;">
-          ${!isHttps ? '🔓 Зараз гру відкрито по HTTP (працює поки увімкнений сервер на Mac)' : '⏳ Завершіть довіру сертифікату для 100% роботи без Mac:'}
-        </div>
-        ${swErr ? `<div style="font-size:13px;color:#B91C1C;margin-bottom:6px;">Деталі Safari: ${swErr}</div>` : ''}
-        <div>1. Натисніть кнопку нижче, щоб завантажити профіль сертифіката ➔ увімкніть його у <em>Параметри ➔ Загальні ➔ VPN і керування пристроєм</em> та у <em>Параметри ➔ Загальні ➔ Про пристрій ➔ Параметри довіри сертифікатів</em>.</div>
-        <div>2. Після цього натисніть «Перейти на HTTPS» та додайте гру «На Початковий екран».</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-          <a href="./tosia-ipad-rootCA.cer" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:22px;background:#FFFFFF;border:2px solid #F59E0B;color:#92400E;text-decoration:none;font-size:15px;">📥 1. Завантажити сертифікат (.cer)</a>
-          <a href="${httpsHref}" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:22px;background:#0284C7;color:#FFFFFF;text-decoration:none;font-size:15px;">🔒 2. Перейти на HTTPS</a>
-        </div>
-      </div>
-    `;
 
     const card = document.createElement('div');
     card.className = 'modal-card';
@@ -154,14 +251,13 @@ export class ParentDashboardModal {
     card.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
         <div>
-          <h2 style="margin:0;font-size:30px;">👨‍👩‍👧 Батьківський куточок</h2>
+          <h2 style="margin:0;font-size:28px;">👨‍👩‍👧 Батьківський куточок</h2>
           <div id="sw-status-line" style="font-size:15px;font-weight:700;color:${swActive ? '#15803D' : '#0284C7'};margin-top:2px;">
-            Лапо-Місія v4.9 • iPad Pro 10.5" (${swActive ? '✈️ 100% Офлайн активний — Mac можна вимикати!' : isHttps ? '🌐 Підключено по HTTPS (перевірка офлайн-кешу…)' : '🌐 Режим Wi-Fi HTTP'})
+            Лапо-Місія ${PARENT_DASHBOARD_VERSION} • ${swActive ? '✈️ 100% Офлайн-режим активний' : '🌐 Онлайн-режим (офлайн-кеш оновлюється)'}
           </div>
         </div>
         <button id="btn-dash-close" class="btn-circle" style="width:52px;height:52px;font-size:24px;" aria-label="Закрити">✕</button>
       </div>
-      ${offlineSetupCard}
 
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;">
         <div style="background:#FFFBEB;border:3px solid #FDE68A;border-radius:22px;padding:14px 18px;">
@@ -183,10 +279,12 @@ export class ParentDashboardModal {
         <div>${renderChips(mastered, '#DCFCE7', '#86EFAC', '#14532D', 'Ще попереду перші самостійні перемоги!')}</div>
       </div>
 
-      <div style="background:#FFF7ED;border:2px solid #FED7AA;border-radius:22px;padding:14px 18px;margin-bottom:18px;">
+      <div style="background:#FFF7ED;border:2px solid #FED7AA;border-radius:22px;padding:14px 18px;margin-bottom:16px;">
         <div style="font-size:18px;color:#9A3412;margin-bottom:6px;">💪 Ще тренуємося</div>
         <div>${renderChips(practice, '#FFEDD5', '#FDBA74', '#7C2D12', 'Наразі немає складних слів — чудова робота!')}</div>
       </div>
+
+      <div id="family-photos-mount"></div>
 
       <div style="background:#F8FAFC;border:2px solid #E2E8F0;border-radius:22px;padding:16px 18px;margin-bottom:16px;">
         <div style="font-size:19px;margin-bottom:10px;">🎯 Активні раунди в грі «Склади слово»</div>
@@ -198,15 +296,28 @@ export class ParentDashboardModal {
 
       <div style="background:#FFF1F2;border:2px solid #FECDD3;border-radius:22px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
         <div>
-          <div style="font-size:18px;color:#9F1239;">🐞 Режим тестування (кнопка репорту багів на екрані)</div>
-          <div style="font-size:14px;color:#881337;font-weight:700;">Дозволяє в 1 дотик позначити проблемне місце на iPad і надіслати скріншот + логи на Mac</div>
+          <div style="font-size:18px;color:#9F1239;">🐞 Режим тестування</div>
+          <div style="font-size:14px;color:#881337;font-weight:700;">Дозволяє в 1 дотик позначити проблемне місце на екрані та зберегти діагностичний звіт</div>
         </div>
         <button id="btn-toggle-qa-mode" style="height:44px;padding:0 18px;border-radius:22px;font-size:16px;"></button>
       </div>
 
-      <div style="background:#F0F9FF;border:2px solid #BAE6FD;border-radius:22px;padding:14px 18px;margin-bottom:18px;font-size:15px;line-height:1.45;color:#0C4A6E;font-weight:700;">
-        💡 <strong>Порада для iPad Pro 10.5" (Захист від випадкового виходу):</strong><br/>
-        Увімкніть <em>Параметри ➔ Доступність ➔ Керований доступ (Guided Access)</em>. Під час гри <strong>тричі натисніть фізичну кнопку Home</strong> — це заблокує випадкове згортання гри та системні жести чотирма пальцями!
+      <div style="background:#F0F9FF;border:2px solid #BAE6FD;border-radius:22px;padding:14px 18px;margin-bottom:16px;font-size:15px;line-height:1.45;color:#0C4A6E;font-weight:700;">
+        💡 <strong>Захист від випадкового виходу дитини:</strong><br/>
+        На iPad увімкніть <em>Параметри ➔ Доступність ➔ Керований доступ (Guided Access)</em>, а на Android — <em>Закріплення застосунку (App Pinning)</em>. Це захистить гру від випадкового згортання та системних жестів.
+      </div>
+
+      <div id="parent-links-box" style="background:#F8FAFC;border:2px solid #E2E8F0;border-radius:22px;padding:14px 18px;margin-bottom:18px;">
+        <div style="font-size:16px;color:#0C4A6E;margin-bottom:10px;">ℹ️ Інформація, конфіденційність та підтримка</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <a href="privacy.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:16px;background:#FFFFFF;border:2px solid #BAE6FD;color:#0369A1;text-decoration:none;font-size:14px;">🔒 Політика конфіденційності</a>
+          <a href="support.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:16px;background:#FFFFFF;border:2px solid #BAE6FD;color:#0369A1;text-decoration:none;font-size:14px;">🛟 Підтримка та інструкція</a>
+          <a href="mailto:apps@orbitatomlab.com" style="display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:16px;background:#FFFFFF;border:2px solid #CBD5E1;color:#334155;text-decoration:none;font-size:14px;">✉️ apps@orbitatomlab.com</a>
+          <a href="https://orbitatomlab.com" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:16px;background:#FFFFFF;border:2px solid #CBD5E1;color:#334155;text-decoration:none;font-size:14px;">🌐 OrbitAtomLab</a>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#64748B;">
+          Лапо-Місія ${PARENT_DASHBOARD_VERSION} • OrbitAtomLab • Без реклами та без збору даних
+        </div>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
@@ -219,7 +330,15 @@ export class ParentDashboardModal {
 
     backdrop.appendChild(card);
 
-    // Перемикачі раундів 1..4
+    // Секція «📸 Сімейні фото» (виключно за Батьківським шлюзом)
+    const familyMount = card.querySelector('#family-photos-mount') as HTMLDivElement;
+    const familySection = new FamilyPhotosSection(FamilyPhotoStore.getInstance(), {
+      onChanged: () => this.onProgressChanged(),
+      onPlayEffect: (soundId: string) => this.soundManager.playEffect(soundId),
+    });
+    familyMount.appendChild(familySection.createElement());
+
+    // Перемикачі раундів 1..5
     const roundsList = card.querySelector('#rounds-toggle-list') as HTMLDivElement;
     const noticeEl = card.querySelector('#rounds-notice') as HTMLDivElement;
 
@@ -300,6 +419,7 @@ export class ParentDashboardModal {
   }
 
   close(): void {
+    this.detachGateKeyListener();
     this.backdropEl?.remove();
     this.backdropEl = null;
   }

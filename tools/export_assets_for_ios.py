@@ -656,7 +656,11 @@ def main() -> None:
     IPAD_ICONS_OUT_DIR.mkdir(parents=True, exist_ok=True)
     for svg_file in sorted(SHARED_SVG_DIR.glob("*.svg")):
         shutil.copy2(svg_file, IPAD_SVG_OUT_DIR / svg_file.name)
-    # Копіюємо растрові портрети (напр. img_dad.png) напряму як нативний PNG для миттєвого декодування у Safari iPadOS (bug-20261124-183629)
+    # Прибираємо застарілі растрові img_*.png у ipad-app/public/assets/svg/, яких уже немає в Android drawable/
+    active_rasters = {p.name for p in ANDROID_DRAWABLE_DIR.glob("img_*.png")}
+    for stale_png in sorted(IPAD_SVG_OUT_DIR.glob("img_*.png")):
+        if stale_png.name not in active_rasters:
+            stale_png.unlink()
     for raster_file in sorted(ANDROID_DRAWABLE_DIR.glob("img_*.png")):
         shutil.copy2(raster_file, IPAD_SVG_OUT_DIR / raster_file.name)
     for icon_file in sorted(SHARED_ICONS_DIR.glob("*")):

@@ -543,7 +543,7 @@ const THEMES_META: ThemeInfo[] = [
 {chr(10).join(theme_lines)}
 ];
 
-const RASTER_PNG_IMAGES = new Set<string>(['img_dad']);
+const RASTER_PNG_IMAGES = new Set<string>();
 
 function svgPath(name: string): string {{
   if (RASTER_PNG_IMAGES.has(name)) {{

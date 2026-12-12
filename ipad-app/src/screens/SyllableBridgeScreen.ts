@@ -7,6 +7,7 @@
  */
 
 import { SoundManager } from '../audio/SoundManager';
+import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository, SyllableTask } from '../data/LevelRepository';
 import { JuicySpring, proMotionLoop } from '../engine/JuicySpring';
 import { BridgeRiverCanvas } from '../views/BridgeRiverCanvas';
@@ -544,8 +545,10 @@ export class SyllableBridgeScreen implements AppScreen {
 
       sylEl.textContent = `${task.resultSyllable}`;
       formEl.textContent = `«${task.consonant}» + «${task.vowel}» = ${task.resultSyllable}`;
+      const resolvedImg = FamilyPhotoStore.getInstance().resolveImageSrc(task.exampleImageSvg);
+      imgEl.classList.toggle('family-photo-round', FamilyPhotoStore.isCustomPhotoUrl(resolvedImg));
       const prevWinSrc = imgEl.dataset ? imgEl.dataset.loadedSrc : '';
-      if (prevWinSrc !== task.exampleImageSvg) {
+      if (prevWinSrc !== resolvedImg) {
         imgEl.style.visibility = 'hidden';
         imgEl.onload = () => {
           imgEl.style.visibility = 'visible';
@@ -554,8 +557,8 @@ export class SyllableBridgeScreen implements AppScreen {
           if (imgEl.dataset) imgEl.dataset.loadedSrc = '';
           imgEl.style.visibility = 'visible';
         };
-        if (imgEl.dataset) imgEl.dataset.loadedSrc = task.exampleImageSvg;
-        imgEl.src = task.exampleImageSvg;
+        if (imgEl.dataset) imgEl.dataset.loadedSrc = resolvedImg;
+        imgEl.src = resolvedImg;
         if (imgEl.complete && imgEl.naturalWidth > 0) {
           imgEl.style.visibility = 'visible';
         }

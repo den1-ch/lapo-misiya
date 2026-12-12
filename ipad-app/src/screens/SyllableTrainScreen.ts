@@ -7,6 +7,7 @@
  */
 
 import { SoundManager } from '../audio/SoundManager';
+import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository, shuffleArray, SyllableTrainTask, WagonOption } from '../data/LevelRepository';
 import { JuicySpring, proMotionLoop } from '../engine/JuicySpring';
 import { ParticleTheme } from '../views/ConfettiOverlay';
@@ -330,8 +331,10 @@ export class SyllableTrainScreen implements AppScreen {
     if (this.charImgEl && this.charBadgeEl) {
       const imgEl = this.charImgEl;
       imgEl.classList.add('silhouette-mystery');
+      const resolvedImg = FamilyPhotoStore.getInstance().resolveImageSrc(task.imageSvg);
+      imgEl.classList.toggle('family-photo-round', FamilyPhotoStore.isCustomPhotoUrl(resolvedImg));
       const prevSrc = imgEl.dataset ? imgEl.dataset.loadedSrc : '';
-      if (prevSrc !== task.imageSvg) {
+      if (prevSrc !== resolvedImg) {
         imgEl.style.visibility = 'hidden';
         imgEl.onload = () => {
           imgEl.style.visibility = 'visible';
@@ -340,8 +343,8 @@ export class SyllableTrainScreen implements AppScreen {
           if (imgEl.dataset) imgEl.dataset.loadedSrc = '';
           imgEl.style.visibility = 'visible';
         };
-        if (imgEl.dataset) imgEl.dataset.loadedSrc = task.imageSvg;
-        imgEl.src = task.imageSvg;
+        if (imgEl.dataset) imgEl.dataset.loadedSrc = resolvedImg;
+        imgEl.src = resolvedImg;
         if (imgEl.complete && imgEl.naturalWidth > 0) {
           imgEl.style.visibility = 'visible';
         }

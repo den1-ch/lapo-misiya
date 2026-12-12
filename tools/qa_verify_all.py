@@ -237,17 +237,30 @@ def verify_svg_regressions() -> None:
         if not (SHARED_RAW_DIR / f"{syl_map[req_syl]}.wav").exists():
             raise RuntimeError(f"❌ Регресія bug-20261122-161642: відсутній WAV для складу '{req_syl}' ({syl_map[req_syl]}.wav)!")
 
-    # 6. Регресія bug-20261124-183629 (ТАТО: нативний img_dad.png на iPad + захист від старого силуету попереднього слова + без brightness(0))
-    if not (REPO_ROOT / "app" / "src" / "main" / "res" / "drawable" / "img_dad.png").exists():
-        raise RuntimeError("❌ Регресія bug-20261124-183629: відсутній нативний img_dad.png для Android/iPad!")
+    # 6. Регресія bug-20261124-183629 (ТАТО: чистий векторний img_dad.svg + img_dad.xml без особистого PNG + захист від старого силуету попереднього слова + м'який .silhouette-mystery без brightness(0) для круглих сімейних фото)
+    dad_png = REPO_ROOT / "app" / "src" / "main" / "res" / "drawable" / "img_dad.png"
+    dad_xml = REPO_ROOT / "app" / "src" / "main" / "res" / "drawable" / "img_dad.xml"
+    dad_svg_path = SHARED_SVG_DIR / "img_dad.svg"
+    if dad_png.exists():
+        raise RuntimeError("❌ Регресія bug-20261124-183629: особисте фото app/src/main/res/drawable/img_dad.png має бути видалено!")
+    if not dad_xml.exists():
+        raise RuntimeError("❌ Регресія bug-20261124-183629: відсутній векторний app/src/main/res/drawable/img_dad.xml!")
+    ET.parse(dad_xml)
+    dad_svg_raw = dad_svg_path.read_bytes()
+    if not dad_svg_raw.startswith(b"<?xml") or len(dad_svg_raw) > 16384:
+        raise RuntimeError("❌ Регресія bug-20261124-183629: shared-assets/svg/img_dad.svg має бути легким (<16 КБ) векторним XML!")
+    dad_svg_txt = dad_svg_raw.decode("utf-8")
+    ET.fromstring(dad_svg_txt)
+    if "<image" in dad_svg_txt or "data:image/" in dad_svg_txt:
+        raise RuntimeError("❌ Регресія bug-20261124-183629: img_dad.svg не повинен містити вбудованого растрового фото!")
     ts_repo = (SRC_DIR / "data" / "LevelRepository.ts").read_text(encoding="utf-8")
-    if "RASTER_PNG_IMAGES" not in ts_repo or "'img_dad'" not in ts_repo:
-        raise RuntimeError("❌ Регресія bug-20261124-183629: LevelRepository.ts має віддавати нативний img_dad.png для Safari iPadOS!")
+    if "'img_dad'" in re.search(r"RASTER_PNG_IMAGES\s*=\s*new\s+Set<string>\(([^)]*)\)", ts_repo).group(1):
+        raise RuntimeError("❌ Регресія bug-20261124-183629: 'img_dad' має бути прибрано з RASTER_PNG_IMAGES у LevelRepository.ts!")
     if "imgEl.style.visibility = 'hidden'" not in wb_ts:
         raise RuntimeError("❌ Регресія bug-20261124-183629: WordBuilderScreen.ts має очищати попередній силует при зміні слова!")
     css_code = (SRC_DIR / "styles" / "ipad-1112x834.css").read_text(encoding="utf-8")
     if "brightness(0)" in css_code:
-        raise RuntimeError("❌ Регресія bug-20261124-183629: .silhouette-mystery з brightness(0) зафарбовує круглі портрети (img_dad) у суцільну сіру кулю!")
+        raise RuntimeError("❌ Регресія bug-20261124-183629: .silhouette-mystery з brightness(0) зафарбовує круглі сімейні фото у суцільну сіру кулю!")
 
     # 7. Регресія bug-20261124-183953 (МУХА: img_fly.svg має бути чистим pure-<path> XML; позиція банера BubblePartyOverlay перевіряється поведінково у Gate 5)
     fly_svg = (SHARED_SVG_DIR / "img_fly.svg").read_text(encoding="utf-8")
@@ -289,6 +302,9 @@ def gate_3_build_and_precache() -> None:
     sw_path = DIST_DIR / "sw.js"
     audio_manifest_path = DIST_DIR / "assets" / "audio" / "audio-manifest.json"
     assert manifest_path.exists() and sw_path.exists() and audio_manifest_path.exists(), "Відсутні маніфести у dist/"
+    assert (DIST_DIR / "privacy.html").exists(), "Відсутній ipad-app/dist/privacy.html!"
+    assert (DIST_DIR / "support.html").exists(), "Відсутній ipad-app/dist/support.html!"
+    assert not (DIST_DIR / "assets" / "svg" / "img_dad.png").exists(), "Застарілий особистий img_dad.png не повинен потрапляти в dist/!"
 
     precache = json.loads(manifest_path.read_text(encoding="utf-8"))
     for u in precache["urls"]:
@@ -1066,35 +1082,90 @@ if (!dblPrevented) {
   }
 }
 
-// Test G: Sticker Book theme tabs + ParentDashboardModal real Math Gate (fail + pass + version badge + close)
+// Test G: Sticker Book theme tabs + FamilyPhotoStore local substitution + ParentDashboardModal Adult Math Gate (keypad fail->new challenge + pass + links + clean texts)
 {
+  // Перевіряємо FamilyPhotoStore: збереження в localStorage, підстановка в StickerBookScreen зі збереженням .silhouette-mystery, скидання в 1 клік
+  const fps = FamilyPhotoStore.getInstance();
+  fps.resetAllPhotos();
+  const samplePortrait = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=";
+  if (!fps.setPhoto("img_dad", samplePortrait)) {
+    throw new Error("FamilyPhotoStore.setPhoto('img_dad') failed!");
+  }
+  if (fps.resolveImageSrc("assets/svg/img_dad.svg") !== samplePortrait) {
+    throw new Error("FamilyPhotoStore.resolveImageSrc failed to substitute img_dad!");
+  }
+  router.navigate(ScreenId.STICKERS);
+  await flushFrames(2);
+  const stickerImgs = stage.querySelectorAll(".sticker-img");
+  const customDadSticker = stickerImgs.find((img) => img.getAttribute("src") === samplePortrait);
+  if (!customDadSticker || !customDadSticker.classList.contains("family-photo-round")) {
+    throw new Error("StickerBookScreen did not render custom FamilyPhotoStore portrait with .family-photo-round!");
+  }
+
   const themeTabs = stage.querySelectorAll("#sticker-theme-tabs button");
   if (themeTabs.length < 3) throw new Error("StickerBookScreen did not render theme filter tabs!");
   themeTabs[1].click();
   await flushFrames(2);
 
-  // Math Gate: неправильна відповідь закриває шлюз
+  const solveGateExpr = (exprText) => {
+    const mulM = exprText.match(/(\d+)\s*×\s*(\d+)\s*=\s*\?/);
+    if (mulM) return Number(mulM[1]) * Number(mulM[2]);
+    const addM = exprText.match(/(\d+)\s*\+\s*(\d+)\s*=\s*\?/);
+    if (addM) return Number(addM[1]) + Number(addM[2]);
+    throw new Error("Adult Math Gate equation format unrecognized: " + exprText);
+  };
+  const typeGateNumber = (backdrop, numStr) => {
+    for (const ch of String(numStr)) {
+      const kBtn = backdrop.querySelector('#math-keypad [data-key="' + ch + '"]');
+      if (!kBtn) throw new Error("Math Gate keypad missing digit button: " + ch);
+      kBtn.click();
+    }
+    const okBtn = backdrop.querySelector('#math-keypad [data-key="submit"]');
+    if (!okBtn) throw new Error("Math Gate keypad missing submit button!");
+    okBtn.click();
+  };
+
+  // Adult Math Gate: неправильна відповідь НЕ відкриває дашборд і генерує НОВИЙ приклад
   appCtx.openParentGate();
-  const gateCard = parentModal.backdropEl.querySelector(".modal-card");
-  const mExpr = gateCard.innerHTML.match(/(\d+)\s*\+\s*(\d+)\s*=\s*\?/);
-  if (!mExpr) throw new Error("Math Gate did not render addition equation!");
-  const expectedSum = Number(mExpr[1]) + Number(mExpr[2]);
-  const choiceBtns = parentModal.backdropEl.querySelector("#math-choices").children;
-  const wrongBtn = choiceBtns.find((b) => Number(b.textContent) !== expectedSum);
-  wrongBtn.click();
-  if (parentModal.backdropEl !== null) {
-    throw new Error("Math Gate must close on wrong answer!");
+  const eq1El = parentModal.backdropEl.querySelector("#math-equation-display");
+  const expr1 = eq1El.textContent;
+  const ans1 = solveGateExpr(expr1);
+  typeGateNumber(parentModal.backdropEl, String(ans1 + 1));
+  if (parentModal.backdropEl.querySelector("#sw-status-line") !== null) {
+    throw new Error("Adult Math Gate must NOT open dashboard on wrong answer!");
+  }
+  const expr2 = parentModal.backdropEl.querySelector("#math-equation-display").textContent;
+  if (expr2 === expr1) {
+    throw new Error("Adult Math Gate must generate a new challenge after wrong answer!");
   }
 
-  // Math Gate: правильна відповідь відкриває дашборд із актуальною версією
-  appCtx.openParentGate();
-  const gateCard2 = parentModal.backdropEl.querySelector(".modal-card");
-  const mExpr2 = gateCard2.innerHTML.match(/(\d+)\s*\+\s*(\d+)\s*=\s*\?/);
-  const expectedSum2 = Number(mExpr2[1]) + Number(mExpr2[2]);
-  const rightBtn = parentModal.backdropEl.querySelector("#math-choices").children.find((b) => Number(b.textContent) === expectedSum2);
-  rightBtn.click();
+  // Adult Math Gate: правильна відповідь відкриває дашборд
+  const ans2 = solveGateExpr(expr2);
+  typeGateNumber(parentModal.backdropEl, String(ans2));
   const swStatus = parentModal.backdropEl.querySelector("#sw-status-line");
-  if (!swStatus) throw new Error("ParentDashboardModal failed to open after correct Math Gate answer!");
+  if (!swStatus) throw new Error("ParentDashboardModal failed to open after correct Adult Math Gate answer!");
+  if (parentModal.backdropEl.querySelector("#offline-setup-box") !== null) {
+    throw new Error("Regression: ParentDashboardModal must NOT contain offline-setup-box (.cer/VPN instructions)!");
+  }
+  const dashHtml = parentModal.backdropEl.querySelector(".modal-card").innerHTML;
+  for (const forbidden of ['iPad Pro 10.5"', "Mac можна вимикати", "фізичну кнопку Home", "tosia-ipad-rootCA.cer"]) {
+    if (dashHtml.includes(forbidden)) {
+      throw new Error("Regression: ParentDashboardModal still contains forbidden dev text: " + forbidden);
+    }
+  }
+  for (const requiredLink of ["privacy.html", "support.html", "mailto:apps@orbitatomlab.com", "https://orbitatomlab.com"]) {
+    if (!dashHtml.includes(requiredLink)) {
+      throw new Error("ParentDashboardModal missing required link behind Parental Gate: " + requiredLink);
+    }
+  }
+  const resetDadBtn = parentModal.backdropEl.querySelector('[data-family-reset="img_dad"]');
+  if (!resetDadBtn) {
+    throw new Error("ParentDashboardModal FamilyPhotosSection missing 1-click reset button for custom img_dad!");
+  }
+  resetDadBtn.click();
+  if (fps.hasCustomPhoto("img_dad")) {
+    throw new Error("FamilyPhotosSection 1-click reset failed to clear img_dad!");
+  }
   parentModal.backdropEl.querySelector("#btn-dash-close").click();
   if (parentModal.backdropEl !== null) throw new Error("ParentDashboardModal did not close on #btn-dash-close!");
 }

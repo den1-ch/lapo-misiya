@@ -697,6 +697,11 @@ button {
   transition: filter 0.32s ease, opacity 0.32s ease;
 }
 
+.family-photo-round {
+  border-radius: 50%;
+  object-fit: cover !important;
+}
+
 .character-badge-pill {
   padding: 6px 22px;
   border-radius: 20px;
