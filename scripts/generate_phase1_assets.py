@@ -13,7 +13,8 @@ import os
 import struct
 import wave
 
-BASE_DIR = "/Users/denysch/projects/ideas/app/src/main/res"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE_DIR = os.path.join(REPO_ROOT, "app", "src", "main", "res")
 RAW_DIR = os.path.join(BASE_DIR, "raw")
 DRAWABLE_DIR = os.path.join(BASE_DIR, "drawable")
 MIPMAP_DIR = os.path.join(BASE_DIR, "mipmap-anydpi-v26")

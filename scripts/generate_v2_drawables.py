@@ -10,7 +10,8 @@ Generates v2.0 vector drawables and UI backgrounds for:
 
 import os
 
-DRAWABLE_DIR = "/Users/denysch/projects/ideas/app/src/main/res/drawable"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DRAWABLE_DIR = os.path.join(REPO_ROOT, "app", "src", "main", "res", "drawable")
 
 
 def write_drawable(name: str, xml_content: str):

@@ -2,7 +2,7 @@
 """
 Залізний Авто-Тест «Лапо-Місія» v3.0 (`tools/qa_verify_all.py` — Фаза 2 QA Plan):
 
-Проганяє 5 незалежних рівнів захисту від регресій менш ніж за 3 секунди:
+Проганяє 7 незалежних рівнів захисту від регресій менш ніж за 3 секунди:
   [Gate 1] TypeScript & Node 26 Check:
            • перевіряє всі `.ts` файли через `/opt/homebrew/bin/node --check`
            • автоматично запускає суворий `tsc --noEmit`, щойно встановлено `ipad-app/node_modules`
@@ -20,6 +20,10 @@
            • кліки, перемикання режимів `1 • Місток / 2 • Острови`, помилкові й правильні відповіді,
              розумні підказки, зчеплення потяга, складання слів у 4 раундах, `BubblePartyOverlay`,
              `ParentDashboardModal` та генерація візуального баг-репорту `QaBridge`!
+  [Gate 6] Android Java 17 JVM Unit-тести та аудит баг-репортів iPad (`triage_ipad_bugs.py --check`).
+  [Gate 7] Архітектура та гігієна коду (`verify_architecture_and_hygiene.py`):
+           • 4-рівнева ієрархія залежностей (`4 → 3 → 2 → 1`), ліміти файлів (≤500 / Legacy Cap),
+             чистота скриптів (`tools/`, `scripts/`), плюс опціонально `--prod-hygiene` для `dist/`.
 """
 
 import argparse
@@ -49,7 +53,7 @@ def build_env() -> dict:
 
 
 def gate_1_typescript_checks(require_tsc: bool) -> None:
-    print("🔍 [Gate 1/5] Перевірка TypeScript модулів...")
+    print("🔍 [Gate 1/7] Перевірка TypeScript модулів...")
     ts_files = sorted(SRC_DIR.rglob("*.ts"))
     assert ts_files, "Не знайдено жодного .ts файлу в ipad-app/src/"
 
@@ -78,7 +82,7 @@ def gate_1_typescript_checks(require_tsc: bool) -> None:
 
 
 def gate_2_shared_assets_audit() -> None:
-    print("🔍 [Gate 2/5] Перевірка спільних звуків та SVG між Android та iPadOS...")
+    print("🔍 [Gate 2/7] Перевірка спільних звуків та SVG між Android та iPadOS...")
     available_wavs: Set[str] = {p.stem for p in SHARED_RAW_DIR.glob("*.wav")}
     available_svgs: Set[str] = {p.stem for p in SHARED_SVG_DIR.glob("*.svg")}
     assert len(available_wavs) >= 85, f"Очікувалось >=85 спільних WAV у shared-assets/res/raw/, знайдено {len(available_wavs)}"
@@ -278,7 +282,7 @@ def verify_version_sync() -> None:
 
 
 def gate_3_build_and_precache() -> None:
-    print("🔍 [Gate 3/5] Продакшн-збірка iPad PWA та аудит офлайн Service Worker...")
+    print("🔍 [Gate 3/7] Продакшн-збірка iPad PWA та аудит офлайн Service Worker...")
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "build_ipad_pwa.py")], check=True, env=build_env())
 
     manifest_path = DIST_DIR / "precache-manifest.json"
@@ -305,7 +309,7 @@ def gate_3_build_and_precache() -> None:
 
 
 def gate_4_and_5_webkit_e2e_simulation() -> None:
-    print("🔍 [Gate 4 & 5/5] 120Hz фізика + Повна інтерактивна E2E-симуляція всіх 6 екранів і QaBridge у Safari WebKit...")
+    print("🔍 [Gate 4 & 5/7] 120Hz фізика + Повна інтерактивна E2E-симуляція всіх 6 екранів і QaBridge у Safari WebKit...")
     if not JSC_BIN.exists():
         raise RuntimeError(f"Не знайдено WebKit jsc за шляхом {JSC_BIN}")
 
@@ -1186,26 +1190,36 @@ print("QA_E2E_RESULT_JSON:" + JSON.stringify({
 
 
 def gate_6_android_jvm_and_bug_triage() -> None:
-    print("🔍 [Gate 6/6] Компіляція та JVM Unit-тести Android Java 17 + Аудит баг-репортів iPad...")
+    print("🔍 [Gate 6/7] Компіляція та JVM Unit-тести Android Java 17 + Аудит баг-репортів iPad...")
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "run_android_jvm_tests.py")], check=True, env=build_env())
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "triage_ipad_bugs.py"), "--check"], check=True, env=build_env())
 
 
+def gate_7_architecture_and_hygiene(prod_hygiene: bool = False) -> None:
+    print("🔍 [Gate 7/7] Архітектурні межі (4 рівні), ліміти файлів та гігієна скриптів...")
+    cmd = ["python3", str(REPO_ROOT / "tools" / "verify_architecture_and_hygiene.py")]
+    if prod_hygiene:
+        cmd.append("--prod-hygiene")
+    subprocess.run(cmd, check=True, env=build_env())
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Повний 6-рівневий авто-тест Лапо-Місія")
+    parser = argparse.ArgumentParser(description="Повний 7-рівневий авто-тест Лапо-Місія")
     parser.add_argument("--require-tsc", action="store_true", help="Вимагати встановленого tsc --noEmit")
+    parser.add_argument("--prod-hygiene", action="store_true", help="Увімкнути перевірку чистоти prod dist/ (Етап 2)")
     args = parser.parse_args()
 
     print("=" * 74)
-    print("🛡️  ЗАПУСК ПОВНОЇ АВТОМАТИЧНОЇ ПЕРЕВІРКИ «ЛАПО-МІСІЯ» (Gates 1–6)")
+    print("🛡️  ЗАПУСК ПОВНОЇ АВТОМАТИЧНОЇ ПЕРЕВІРКИ «ЛАПО-МІСІЯ» (Gates 1–7)")
     print("=" * 74)
     gate_1_typescript_checks(require_tsc=args.require_tsc)
     gate_2_shared_assets_audit()
     gate_3_build_and_precache()
     gate_4_and_5_webkit_e2e_simulation()
     gate_6_android_jvm_and_bug_triage()
+    gate_7_architecture_and_hygiene(prod_hygiene=args.prod_hygiene)
     print("=" * 74)
-    print("🎉 УСІ 6 РІВНІВ ПЕРЕВІРКИ ПРОЙДЕНО УСПІШНО! Жодних регресій не виявлено.")
+    print("🎉 УСІ 7 РІВНІВ ПЕРЕВІРКИ ПРОЙДЕНО УСПІШНО! Жодних регресій не виявлено.")
     print("=" * 74)
 
 

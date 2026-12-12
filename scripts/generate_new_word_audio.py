@@ -25,8 +25,9 @@ NEW_WORDS = [
     ("word_osa", "Оса"),
 ]
 
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGET_DIRS = [
-    "/Users/denysch/projects/ideas/shared-assets/res/raw",
+    os.path.join(REPO_ROOT, "shared-assets", "res", "raw"),
 ]
 
 def main():

@@ -34,7 +34,7 @@ from typing import List, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RAW_OUT_DIR = REPO_ROOT / "shared-assets" / "res" / "raw"
-BRAIN_SCRATCH = Path("/Users/denysch/.gemini/antigravity/brain/69bed2c6-9269-4e2d-85ef-613c269c474e/scratch")
+BRAIN_SCRATCH = Path(os.environ.get("PAWREADING_SCRATCH_DIR", "/tmp/pawreading_scratch"))
 CACHE_DIR = BRAIN_SCRATCH / "achird_v4_uk_batches"
 KEY_FILE = BRAIN_SCRATCH / ".gemini_key"
 

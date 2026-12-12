@@ -18,8 +18,9 @@ import struct
 import sys
 import wave
 
-DEFAULT_BATCH_DIR = "/Users/denysch/.gemini/antigravity/brain/69bed2c6-9269-4e2d-85ef-613c269c474e/scratch/gemini_duet_batches"
-RAW_OUT_DIR = "/Users/denysch/projects/ideas/shared-assets/res/raw"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_BATCH_DIR = os.environ.get("PAWREADING_BATCH_DIR", "/tmp/pawreading_gemini_duet_batches")
+RAW_OUT_DIR = os.path.join(REPO_ROOT, "shared-assets", "res", "raw")
 
 BATCH_MAP = [
     ("batch_01_vowels", [
