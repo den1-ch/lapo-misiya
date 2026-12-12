@@ -63,11 +63,12 @@ flowchart LR
   - Прибрати `'img_dad'` із `RASTER_PNG_IMAGES` у `ipad-app/src/data/LevelRepository.ts` та `tools/sync_curriculum.py`.
   - Оновити регресійну перевірку `bug-20261124-183629` у `tools/qa_verify_all.py` (перевіряти валідний векторний `img_dad.svg`/`img_dad.xml` + збереження м'якого силуету `.silhouette-mystery` для круглих сімейних фото).
   - Реалізувати у Батьківському куточку (тільки за Батьківським шлюзом!) опцію **«📸 Сімейні фото на цьому пристрої»** для слів `ТАТО` (`img_dad`), `МАМА` (`img_mom`), `БАБА` (`img_grandma`), `ДІДО` (`img_grandpa`): автообрізка в круглий портрет із золотою рамкою (~40–60 КБ), збереження виключно локально (`localStorage` у PWA / внутрішня пам'ять + системний Photo Picker на Android), нуль передачі в мережу, скидання до векторної ілюстрації в 1 клік.
-- [ ] **0.2 Перевірити комерційні права на озвучку TTS (P1):**
-  - Підтвердити відповідність усіх 171 аудіокліпів у `shared-assets/res/raw/` комерційним умовам Google Gemini API (Paid Tier для `Achird`) та перевірити статус записів голосу `voice_mnihwxtnvekq` (за потреби перегенерувати на єдиний ліцензований голос).
-- [ ] **0.3 Зафіксувати пошту та ідентифікатор (P0):** *(для `ipad-app/capacitor.config.ts` вже встановлено `com.orbitatomlab.lapomisiya` у `v4.11`; залишилось перевірити пошту та оновити `app/build.gradle` у Фазі 2)*
-  - Перевірити доставку листів на `apps@orbitatomlab.com`.
-  - Узгодити `com.orbitatomlab.lapomisiya` для `app/build.gradle` та `ipad-app/capacitor.config.ts`.
+- [ ] **0.2 Перевірити комерційні права на озвучку TTS (P1):** *(аудит усіх 171 WAV виконано в `v5.1`: 4 процедурні SFX — власний код; `voice_mnihwxtnvekq` (49 кліпів) підтверджено як синтетичний Gemini Voice Design, не voice cloning; 8 залишкових 22050Hz `edge-tts` лупів `snd_*_loop.wav` повністю замінено на 24000Hz `Achird` через `scripts/rebuild_achird_loops.py`; залишилося лише підтвердити/перегенерувати 167 Gemini-кліпів під Paid Tier білінг для комерційного поширення в EEA/UK/CH)*
+  - [x] Провести пофайловий аудит усіх 171 WAV, підтвердити статус `voice_mnihwxtnvekq` та прибрати 8 залишків `edge-tts` (`snd_*_loop.wav`).
+  - [ ] Підтвердити білінг Google Gemini API (Paid Tier) для комерційного розповсюдження в ЄС/EEA/UK/CH (або перегенерувати 167 кліпів під Paid Tier-ключем).
+- [ ] **0.3 Зафіксувати пошту та ідентифікатор (P0):** *(доставку пошти на `apps@orbitatomlab.com` підтверджено; для `ipad-app/capacitor.config.ts` встановлено `com.orbitatomlab.lapomisiya` у `v4.11`; залишилось оновити `applicationId` у `app/build.gradle` у Фазі 2, п. `2.1`)*
+  - [x] Перевірити доставку листів на `apps@orbitatomlab.com`.
+  - [ ] Узгодити `com.orbitatomlab.lapomisiya` для `app/build.gradle` (для `ipad-app/capacitor.config.ts` вже встановлено).
 
 ---
 

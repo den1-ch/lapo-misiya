@@ -176,6 +176,24 @@ def verify_audio_regressions() -> None:
                 f"❌ Регресія якості фонеми: {ch} ({aid}.wav) має підозрілу тривалість {ph_ms}мс (очікується [260..1600]мс)!"
             )
 
+    # Регресія аудиту озвучки (0.2, v5.1): усі 8 лупів snd_*_loop.wav мають бути 24000Hz (Achird, без залишків 22050Hz edge-tts) із гладким стиком
+    import struct
+    for loop_id in ("snd_m_loop", "snd_s_loop", "snd_r_loop", "snd_l_loop", "snd_b_loop", "snd_d_loop", "snd_k_loop", "snd_t_loop"):
+        lp = SHARED_RAW_DIR / f"{loop_id}.wav"
+        with wave.open(str(lp), "rb") as wf:
+            lsr = wf.getframerate()
+            ln = wf.getnframes()
+            lms = ln * 1000 // lsr
+            raw_frames = wf.readframes(ln)
+        if lsr != 24000:
+            raise RuntimeError(f"❌ Регресія аудиту 0.2: {loop_id}.wav має частоту {lsr}Hz замість 24000Hz (заборонені залишки edge-tts)!")
+        if not (550 <= lms <= 1400):
+            raise RuntimeError(f"❌ Регресія аудиту 0.2: {loop_id}.wav має підозрілу тривалість {lms}мс (очікується [550..1400]мс)!")
+        first_s = struct.unpack_from("<h", raw_frames, 0)[0] / 32768.0
+        last_s = struct.unpack_from("<h", raw_frames, (ln - 1) * 2)[0] / 32768.0
+        if abs(last_s - first_s) > 0.05:
+            raise RuntimeError(f"❌ Регресія якості лупу: {loop_id}.wav має різкий стик на межі циклу (Δ={abs(last_s - first_s):.4f})!")
+
 
 def verify_svg_regressions() -> None:
     import xml.etree.ElementTree as ET

@@ -54,8 +54,8 @@
     "category": "phoneme_or_syllable"
   },
   "snd_b_loop": {
-    "file": "assets/audio/snd_b_loop.wav?v=33908",
-    "durationMs": 767,
+    "file": "assets/audio/snd_b_loop.wav?v=40364",
+    "durationMs": 840,
     "isLoop": true,
     "category": "loop"
   },
@@ -90,8 +90,8 @@
     "category": "phoneme_or_syllable"
   },
   "snd_d_loop": {
-    "file": "assets/audio/snd_d_loop.wav?v=31444",
-    "durationMs": 712,
+    "file": "assets/audio/snd_d_loop.wav?v=40364",
+    "durationMs": 840,
     "isLoop": true,
     "category": "loop"
   },
@@ -174,8 +174,8 @@
     "category": "phoneme_or_syllable"
   },
   "snd_k_loop": {
-    "file": "assets/audio/snd_k_loop.wav?v=38624",
-    "durationMs": 874,
+    "file": "assets/audio/snd_k_loop.wav?v=40364",
+    "durationMs": 840,
     "isLoop": true,
     "category": "loop"
   },
@@ -228,8 +228,8 @@
     "category": "phoneme_or_syllable"
   },
   "snd_l_loop": {
-    "file": "assets/audio/snd_l_loop.wav?v=31088",
-    "durationMs": 703,
+    "file": "assets/audio/snd_l_loop.wav?v=34994",
+    "durationMs": 728,
     "isLoop": true,
     "category": "loop"
   },
@@ -276,8 +276,8 @@
     "category": "phoneme_or_syllable"
   },
   "snd_m_loop": {
-    "file": "assets/audio/snd_m_loop.wav?v=29598",
-    "durationMs": 670,
+    "file": "assets/audio/snd_m_loop.wav?v=39716",
+    "durationMs": 826,
     "isLoop": true,
     "category": "loop"
   },
@@ -420,8 +420,8 @@
     "category": "phoneme_or_syllable"
   },
   "snd_r_loop": {
-    "file": "assets/audio/snd_r_loop.wav?v=29884",
-    "durationMs": 676,
+    "file": "assets/audio/snd_r_loop.wav?v=35696",
+    "durationMs": 742,
     "isLoop": true,
     "category": "loop"
   },
@@ -468,8 +468,8 @@
     "category": "phoneme_or_syllable"
   },
   "snd_s_loop": {
-    "file": "assets/audio/snd_s_loop.wav?v=34896",
-    "durationMs": 790,
+    "file": "assets/audio/snd_s_loop.wav?v=35954",
+    "durationMs": 748,
     "isLoop": true,
     "category": "loop"
   },
@@ -540,8 +540,8 @@
     "category": "phoneme_or_syllable"
   },
   "snd_t_loop": {
-    "file": "assets/audio/snd_t_loop.wav?v=33124",
-    "durationMs": 750,
+    "file": "assets/audio/snd_t_loop.wav?v=40364",
+    "durationMs": 840,
     "isLoop": true,
     "category": "loop"
   },
