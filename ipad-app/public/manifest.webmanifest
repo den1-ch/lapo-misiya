@@ -1,7 +1,7 @@
 {
   "name": "Лапо-Місія — Цуценя Тося",
   "short_name": "Лапо-Місія",
-  "description": "Казкова українська гра для читання з Цуценям Тосею (120Hz ProMotion • iPadOS 17)",
+  "description": "Казкова українська гра для навчання читання з Цуценям Тосею від OrbitAtomLab",
   "lang": "uk-UA",
   "start_url": "./index.html",
   "scope": "./",

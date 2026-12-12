@@ -380,7 +380,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if not args.no_build or not DIST_DIR.exists():
-        subprocess.run(["python3", str(REPO_ROOT / "tools" / "build_ipad_pwa.py")], check=True)
+        subprocess.run(["python3", str(REPO_ROOT / "tools" / "build_ipad_pwa.py"), "--lan-dev"], check=True)
 
     port = args.port if args.port > 0 else (8443 if args.https else 8080)
     lan_ips = detect_lan_ips()

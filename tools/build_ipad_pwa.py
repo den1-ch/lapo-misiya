@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -23,6 +24,16 @@ SRC_DIR = IPAD_DIR / "src"
 PUBLIC_DIR = IPAD_DIR / "public"
 DIST_DIR = IPAD_DIR / "dist"
 JSC_BIN = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc")
+
+EXCLUDED_PRECACHE_NAMES = {
+    "sw.js",
+    "precache-manifest.json",
+    "_headers",
+    "_redirects",
+    "robots.txt",
+    ".DS_Store",
+}
+EXCLUDED_PRECACHE_SUFFIXES = {".cer", ".pem"}
 
 IDENT_RE = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 
@@ -426,13 +437,16 @@ def resolve_ts_import(from_file: Path, spec: str) -> Path:
     raise FileNotFoundError(f"Cannot resolve import '{spec}' from {from_file}")
 
 
-def collect_ordered_modules(entry_file: Path) -> List[Path]:
+def collect_ordered_modules(entry_file: Path, include_qa: bool = False) -> List[Path]:
     visited: Set[Path] = set()
     order: List[Path] = []
+    qa_dir = (SRC_DIR / "qa").resolve()
     import_re = re.compile(r"""(?m)^\s*import\s+(?:[^'"]*?\s+from\s+)?['"](\.[^'"]+)['"]\s*;?""")
 
     def dfs(path: Path) -> None:
         if path in visited:
+            return
+        if not include_qa and (path == qa_dir or qa_dir in path.parents):
             return
         visited.add(path)
         raw = path.read_text(encoding="utf-8")
@@ -448,9 +462,42 @@ def collect_ordered_modules(entry_file: Path) -> List[Path]:
     return order
 
 
-def bundle_typescript_entry(entry_file: Path) -> str:
-    modules = collect_ordered_modules(entry_file)
-    chunks: List[str] = ["(function () {\n'use strict';\n"]
+def strip_dead_dev_qa_code(js: str) -> str:
+    """У продакшн-збірці (DEV_QA = false) прибирає мертві блоки DEV_QA та JSDoc-коментарі."""
+    # 1. Прибираємо `if (DEV_QA) { ... }` та `if (DEV_QA && ...) { ... }`
+    out_parts: List[str] = []
+    i = 0
+    n = len(js)
+    dev_if_re = re.compile(r"\bif\s*\(\s*DEV_QA\b[^)]*\)\s*\{")
+    while i < n:
+        m = dev_if_re.search(js, i)
+        if not m:
+            out_parts.append(js[i:])
+            break
+        out_parts.append(js[i : m.start()])
+        brace_pos = m.end() - 1
+        i = skip_balanced(js, brace_pos, "{", "}")
+    js = "".join(out_parts)
+
+    # 2. Прибираємо мертвий HTML-блок qaModeBlockHtml у ParentDashboardModal
+    js = re.sub(
+        r"const\s+qaModeBlockHtml\s*=\s*DEV_QA\s*&&\s*this\.qaHooks\s*\?\s*`[\s\S]*?`\s*:\s*''\s*;",
+        "const qaModeBlockHtml = '';",
+        js,
+    )
+
+    # 3. Прибираємо коментарі зі згадками dev-пристроїв, не зачіпаючи рядкові літерали
+    token_re = re.compile(
+        r"/\*[\s\S]*?\*/|`(?:\\.|[^`\\])*`|'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\""
+    )
+    js = token_re.sub(lambda m: "" if m.group(0).startswith("/*") else m.group(0), js)
+    return js
+
+
+def bundle_typescript_entry(entry_file: Path, include_qa: bool = False) -> str:
+    modules = collect_ordered_modules(entry_file, include_qa=include_qa)
+    flag_val = "true" if include_qa else "false"
+    chunks: List[str] = [f"(function () {{\n'use strict';\nconst __DEV_QA__ = {flag_val};\n"]
 
     for mod_path in modules:
         rel = mod_path.relative_to(IPAD_DIR)
@@ -461,6 +508,8 @@ def bundle_typescript_entry(entry_file: Path) -> str:
         js = re.sub(r"(?m)^\s*export\s+default\s+", "", js)
         js = re.sub(r"(?m)^\s*export\s+(?=(?:const|let|var|function|class|async)\b)", "", js)
         js = re.sub(r"(?m)^\s*export\s*\{[^}]*\}\s*;?\s*$", "", js)
+        if not include_qa:
+            js = strip_dead_dev_qa_code(js)
         chunks.append(f"\n// === Module: {rel} ===\n{js}\n")
 
     chunks.append("\n})();\n")
@@ -495,7 +544,7 @@ def verify_with_webkit_jsc(bundle_path: Path) -> None:
         )
 
 
-def build_dist() -> Tuple[int, str]:
+def build_dist(lan_dev: bool = False) -> Tuple[int, str]:
     verify_with_tsc_if_installed()
     subprocess.run(
         ["python3", str(REPO_ROOT / "tools" / "export_assets_for_ios.py")],
@@ -518,7 +567,7 @@ def build_dist() -> Tuple[int, str]:
     css_src = SRC_DIR / "styles" / "ipad-1112x834.css"
     (styles_out / "ipad-1112x834.css").write_text(css_src.read_text(encoding="utf-8"), encoding="utf-8")
 
-    bundle_js = bundle_typescript_entry(SRC_DIR / "main.ts")
+    bundle_js = bundle_typescript_entry(SRC_DIR / "main.ts", include_qa=lan_dev)
     bundle_out = styles_out / "app.bundle.js"
     bundle_out.write_text(bundle_js, encoding="utf-8")
 
@@ -535,7 +584,11 @@ def build_dist() -> Tuple[int, str]:
     precache_files: List[str] = ["./", "./index.html"]
     hasher = hashlib.sha256()
     for f in sorted(DIST_DIR.rglob("*")):
-        if f.is_file() and f.name not in ("sw.js", "precache-manifest.json"):
+        if (
+            f.is_file()
+            and f.name not in EXCLUDED_PRECACHE_NAMES
+            and f.suffix.lower() not in EXCLUDED_PRECACHE_SUFFIXES
+        ):
             rel_url = "./" + f.relative_to(DIST_DIR).as_posix()
             if rel_url not in precache_files:
                 precache_files.append(rel_url)
@@ -548,15 +601,15 @@ def build_dist() -> Tuple[int, str]:
     version_hash = hasher.hexdigest()[:10]
 
     # Додаємо ?v=<hash> до index.html, щоб Safari на iPad завжди миттєво підтягував свіжий JS/CSS
-    index_Versioned = (
+    index_versioned = (
         index_html
         .replace('assets/ipad-1112x834.css', f'assets/ipad-1112x834.css?v={version_hash}')
         .replace('assets/app.bundle.js', f'assets/app.bundle.js?v={version_hash}')
     )
-    (DIST_DIR / "index.html").write_text(index_Versioned, encoding="utf-8")
+    (DIST_DIR / "index.html").write_text(index_versioned, encoding="utf-8")
 
     precache_payload = {
-        "cacheVersion": f"pawreading-ipad-v3-{version_hash}",
+        "cacheVersion": f"pawreading-v4-{version_hash}",
         "totalFiles": len(precache_files),
         "urls": precache_files,
     }
@@ -570,13 +623,26 @@ def build_dist() -> Tuple[int, str]:
         sw_code = sw_dist.read_text(encoding="utf-8").replace("__CACHE_VERSION__", precache_payload["cacheVersion"])
         sw_dist.write_text(sw_code, encoding="utf-8")
 
-    ca_pem = IPAD_DIR / ".certs" / "tosia-rootCA.pem"
-    if ca_pem.exists():
-        (DIST_DIR / "tosia-ipad-rootCA.cer").write_bytes(ca_pem.read_bytes())
+    if lan_dev:
+        ca_pem = IPAD_DIR / ".certs" / "tosia-rootCA.pem"
+        if ca_pem.exists():
+            (DIST_DIR / "tosia-ipad-rootCA.cer").write_bytes(ca_pem.read_bytes())
 
     return len(precache_files), precache_payload["cacheVersion"]
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Збірка PWA «Лапо-Місія» у ipad-app/dist/")
+    parser.add_argument(
+        "--lan-dev",
+        action="store_true",
+        help="Локальний LAN-режим тестування (вмикає QaBridge і копіює tosia-ipad-rootCA.cer)",
+    )
+    args = parser.parse_args()
+    count, ver = build_dist(lan_dev=args.lan_dev)
+    mode_label = "LAN-DEV (QaBridge + CA)" if args.lan_dev else "PROD (DEV_QA=false)"
+    print(f"✅ WebKit-сумісна PWA збірка [{mode_label}] успішна: {count} файлів у dist/ (кеш {ver})")
+
+
 if __name__ == "__main__":
-    count, ver = build_dist()
-    print(f"✅ WebKit-сумісна iPad PWA збірка успішна: {count} файлів у dist/ (кеш {ver})")
+    main()

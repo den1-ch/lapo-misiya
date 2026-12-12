@@ -1,5 +1,5 @@
 const config = {
-  appId: 'com.reading.pawreading',
+  appId: 'com.orbitatomlab.lapomisiya',
   appName: 'Лапо-Місія',
   webDir: 'dist',
   ios: {

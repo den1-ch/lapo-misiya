@@ -125,12 +125,13 @@ def gate_2_shared_assets_audit() -> None:
         raise RuntimeError("❌ Відсутні SVG-файли у shared-assets/svg/:\n  " + "\n  ".join(missing_svg))
 
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True, env=build_env())
+    subprocess.run(["python3", str(REPO_ROOT / "tools" / "export_assets_for_ios.py"), "--prebuilt-only"], check=True, env=build_env())
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "sync_curriculum.py"), "--check"], check=True, env=build_env())
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_cross_platform_parity.py")], check=True, env=build_env())
     verify_version_sync()
     verify_audio_regressions()
     verify_svg_regressions()
-    print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV) та ілюстрації ({84 if len(available_svgs) == 84 else len(available_svgs)} SVG) узгоджені між Android та iPad!")
+    print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV + prebuilt web-audio) та ілюстрації ({len(available_svgs)} SVG) узгоджені між Android, iPad та Linux CI!")
 
 
 def verify_audio_regressions() -> None:
@@ -295,8 +296,15 @@ def verify_version_sync() -> None:
 
 
 def gate_3_build_and_precache() -> None:
-    print("🔍 [Gate 3/7] Продакшн-збірка iPad PWA та аудит офлайн Service Worker...")
+    print("🔍 [Gate 3/7] Продакшн-збірка PWA (Vite + build_ipad_pwa.py) та аудит офлайн Service Worker...")
+    # 1. Перевіряємо автономний prod-білдер (без --lan-dev: DEV_QA=false, без .cer)
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "build_ipad_pwa.py")], check=True, env=build_env())
+    assert not (DIST_DIR / "tosia-ipad-rootCA.cer").exists(), "build_ipad_pwa.py (prod) не повинен копіювати tosia-ipad-rootCA.cer!"
+
+    # 2. Якщо встановлено Vite — фінальний prod `ipad-app/dist/` збираємо через `npm run build` (Cloudflare Pages)
+    vite_bin = IPAD_DIR / "node_modules" / ".bin" / "vite"
+    if vite_bin.exists():
+        subprocess.run(["npm", "run", "build"], cwd=str(IPAD_DIR), check=True, env=build_env())
 
     manifest_path = DIST_DIR / "precache-manifest.json"
     sw_path = DIST_DIR / "sw.js"
@@ -304,10 +312,16 @@ def gate_3_build_and_precache() -> None:
     assert manifest_path.exists() and sw_path.exists() and audio_manifest_path.exists(), "Відсутні маніфести у dist/"
     assert (DIST_DIR / "privacy.html").exists(), "Відсутній ipad-app/dist/privacy.html!"
     assert (DIST_DIR / "support.html").exists(), "Відсутній ipad-app/dist/support.html!"
+    assert (DIST_DIR / "_headers").exists(), "Відсутній ipad-app/dist/_headers!"
+    assert (DIST_DIR / "robots.txt").exists(), "Відсутній ipad-app/dist/robots.txt!"
+    assert not (DIST_DIR / "tosia-ipad-rootCA.cer").exists(), "Локальний tosia-ipad-rootCA.cer не повинен потрапляти в prod dist/!"
     assert not (DIST_DIR / "assets" / "svg" / "img_dad.png").exists(), "Застарілий особистий img_dad.png не повинен потрапляти в dist/!"
 
     precache = json.loads(manifest_path.read_text(encoding="utf-8"))
     for u in precache["urls"]:
+        for forbidden_cf in ("_headers", "_redirects", "robots.txt"):
+            if forbidden_cf in u:
+                raise RuntimeError(f"❌ Службовий файл {forbidden_cf} не має бути у precache-manifest.json: {u}")
         rel = u[2:] if u.startswith("./") else u
         target = DIST_DIR / (rel or "index.html")
         if not target.exists():
@@ -315,6 +329,9 @@ def gate_3_build_and_precache() -> None:
 
     sw_code = sw_path.read_text(encoding="utf-8")
     assert "__CACHE_VERSION__" not in sw_code and precache["cacheVersion"] in sw_code
+    assert "/cdn-cgi/" in sw_code, "dist/sw.js має пропускати /cdn-cgi/"
+    assert "AbortController" in sw_code, "dist/sw.js має містити таймаут AbortController"
+    assert "!fresh.redirected" in sw_code and "fresh.type === 'basic'" in sw_code, "dist/sw.js має перевіряти !fresh.redirected && fresh.type === 'basic'"
 
     if JSC_BIN.exists():
         r_sw = subprocess.run([str(JSC_BIN), "-e", f"new Function({sw_code!r})"], capture_output=True, text=True)
@@ -325,11 +342,16 @@ def gate_3_build_and_precache() -> None:
 
 
 def gate_4_and_5_webkit_e2e_simulation() -> None:
-    print("🔍 [Gate 4 & 5/7] 120Hz фізика + Повна інтерактивна E2E-симуляція всіх 6 екранів і QaBridge у Safari WebKit...")
+    print("🔍 [Gate 4 & 5/7] 120Hz фізика + Повна інтерактивна E2E-симуляція всіх 6 екранів, SW/Capacitor та LAN-dev QaBridge у WebKit...")
     if not JSC_BIN.exists():
         raise RuntimeError(f"Не знайдено WebKit jsc за шляхом {JSC_BIN}")
 
-    bundle_code = (DIST_DIR / "assets" / "app.bundle.js").read_text(encoding="utf-8")
+    # Будуємо IIFE-бандли в пам'яті, щоб не перезаписувати продакшн Vite `ipad-app/dist/`
+    sys.path.insert(0, str(REPO_ROOT / "tools"))
+    import build_ipad_pwa as pwa_builder
+
+    prod_bundle_code = pwa_builder.bundle_typescript_entry(SRC_DIR / "main.ts", include_qa=False)
+    dev_bundle_code = pwa_builder.bundle_typescript_entry(SRC_DIR / "main.ts", include_qa=True)
 
     harness_js = r"""
 let nextRafId = 1;
@@ -351,21 +373,25 @@ globalThis.console = {
 globalThis.innerWidth = 1112;
 globalThis.innerHeight = 834;
 globalThis.devicePixelRatio = 2;
+let reloadCalls = 0;
+let swRegisterCalls = 0;
+const swListeners = {};
 globalThis.location = {
   protocol: "https:",
-  host: "192.168.86.213:8443",
-  hostname: "192.168.86.213",
+  host: "read.orbitatomlab.com",
+  hostname: "read.orbitatomlab.com",
   pathname: "/",
   search: "?qa=1",
-  href: "https://192.168.86.213:8443/?qa=1",
+  href: "https://read.orbitatomlab.com/?qa=1",
+  reload() { reloadCalls++; },
 };
 globalThis.navigator = {
   userAgent: "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15",
   audioSession: { type: "ambient" },
   serviceWorker: {
     controller: {},
-    register: async () => ({ update: async () => ({}) }),
-    addEventListener: () => {},
+    register: async () => { swRegisterCalls++; return { update: async () => ({}) }; },
+    addEventListener: (ev, fn) => { (swListeners[ev] = swListeners[ev] || []).push(fn); },
   },
 };
 
@@ -455,8 +481,13 @@ globalThis.getComputedStyle = () => ({
   color: "#0C4A6E",
 });
 
+let qaLogCalls = 0;
 globalThis.fetch = async (url, opts) => {
   const u = String(url);
+  if (u.includes("__qa/log")) {
+    qaLogCalls++;
+    return { ok: true, json: async () => ({ ok: true }), arrayBuffer: async () => new ArrayBuffer(16) };
+  }
   if (u.includes("__qa/report") && opts && opts.body) {
     qaSentPayloads.push(JSON.parse(opts.body));
     return { ok: true, json: async () => ({ ok: true }), arrayBuffer: async () => new ArrayBuffer(16) };
@@ -1147,8 +1178,11 @@ if (!dblPrevented) {
   if (parentModal.backdropEl.querySelector("#offline-setup-box") !== null) {
     throw new Error("Regression: ParentDashboardModal must NOT contain offline-setup-box (.cer/VPN instructions)!");
   }
+  if (parentModal.backdropEl.querySelector("#btn-toggle-qa-mode") !== null) {
+    throw new Error("Regression: Prod ParentDashboardModal must NOT render #btn-toggle-qa-mode when DEV_QA=false!");
+  }
   const dashHtml = parentModal.backdropEl.querySelector(".modal-card").innerHTML;
-  for (const forbidden of ['iPad Pro 10.5"', "Mac можна вимикати", "фізичну кнопку Home", "tosia-ipad-rootCA.cer"]) {
+  for (const forbidden of ['iPad Pro 10.5"', "Mac можна вимикати", "фізичну кнопку Home", "tosia-ipad-rootCA.cer", "Режим тестування"]) {
     if (dashHtml.includes(forbidden)) {
       throw new Error("Regression: ParentDashboardModal still contains forbidden dev text: " + forbidden);
     }
@@ -1209,16 +1243,47 @@ if (parsedReload.totalStars !== pm.getStars() || parsedReload.unlockedWords.leng
   throw new Error("Persisted localStorage JSON does not match active ProgressManager state!");
 }
 
-// Test H: QaBridge report includes Round 5 in progressSnapshot.roundsEnabled
-const qa = QaBridge.getInstance();
-qa.setQaModeEnabled(true);
-qa.openBugReporter();
-qa.overlayEl.querySelector("#qa-btn-pick-spot").click();
-qa.overlayEl.dispatch("pointerdown", { clientX: 512, clientY: 390 });
-qa.overlayEl.querySelector("#qa-btn-send").click();
-await flushFrames(4);
-if (qaSentPayloads.length !== 1 || qaSentPayloads[0].progressSnapshot.roundsEnabled[5] !== true) {
-  throw new Error("Regression: QaBridge progressSnapshot.roundsEnabled must include Round 5!");
+// Test H (Prod): DEV_QA=false guarantees zero QaBridge button/logs even with ?qa=1, deferred SW update, and Capacitor SW disable
+if (DEV_QA !== false) {
+  throw new Error("Prod E2E bundle MUST have DEV_QA === false!");
+}
+if (document.getElementById("btn-qa-bug-floating") !== null) {
+  throw new Error("Regression: Prod build with ?qa=1 must NOT mount #btn-qa-bug-floating!");
+}
+if (qaLogCalls !== 0 || qaSentPayloads.length !== 0) {
+  throw new Error("Regression: Prod build must send ZERO /__qa/* requests!");
+}
+// Перевірка: controllerchange під час гри (WORDS) НЕ викликає миттєвий reload, а перезавантажує при поверненні на VALLEY
+{
+  const swTestRouter = new ScreenRouter(stage);
+  swTestRouter.setContext(appCtx);
+  swTestRouter.register(ScreenId.VALLEY, (c) => new ValleyHomeScreen(c));
+  swTestRouter.register(ScreenId.WORDS, (c) => new WordBuilderScreen(c));
+  const listenersBefore = (swListeners["controllerchange"] || []).length;
+  registerOfflineServiceWorker(swTestRouter);
+  const newCcListeners = (swListeners["controllerchange"] || []).slice(listenersBefore);
+  if (newCcListeners.length === 0) {
+    throw new Error("registerOfflineServiceWorker did not attach controllerchange listener!");
+  }
+  swTestRouter.navigate(ScreenId.WORDS);
+  const reloadsBefore = reloadCalls;
+  for (const fn of newCcListeners) fn({});
+  if (reloadCalls !== reloadsBefore) {
+    throw new Error("Regression: SW controllerchange must NOT call window.location.reload() mid-game!");
+  }
+  swTestRouter.navigate(ScreenId.VALLEY);
+  if (reloadCalls !== reloadsBefore + 1) {
+    throw new Error("Regression: Deferred SW update should reload cleanly when returning to VALLEY!");
+  }
+
+  // Перевірка: всередині Capacitor Service Worker НЕ реєструється
+  const regsBeforeCap = swRegisterCalls;
+  globalThis.Capacitor = { isNativePlatform: () => true };
+  registerOfflineServiceWorker(swTestRouter);
+  delete globalThis.Capacitor;
+  if (swRegisterCalls !== regsBeforeCap) {
+    throw new Error("Regression: Service Worker must be disabled inside Capacitor native platform!");
+  }
 }
 
 if (uncaughtErrors.length > 0) {
@@ -1229,7 +1294,7 @@ print("QA_E2E_RESULT_JSON:" + JSON.stringify({
   stars: pm.getStars(),
   unlockedStickers: pm.getUnlockedWordsCount(),
   springDiff: Number(springDiff.toFixed(8)),
-  qaReportsSent: qaSentPayloads.length,
+  qaLogCalls,
   audioStarts: audioMetrics.starts,
 }));
 })().catch((err) => {
@@ -1239,23 +1304,50 @@ print("QA_E2E_RESULT_JSON:" + JSON.stringify({
 })();
 """
 
-    full_script = harness_js + "\n" + bundle_code.replace("\n})();\n", "\n" + e2e_assertions)
+    full_script = harness_js + "\n" + prod_bundle_code.replace("\n})();\n", "\n" + e2e_assertions)
     res = subprocess.run([str(JSC_BIN), "-e", full_script], capture_output=True, text=True)
     if res.returncode != 0 or "QA_E2E_RESULT_JSON:" not in res.stdout:
         raise RuntimeError(
-            f"❌ WebKit E2E симуляція провалилася (код {res.returncode}):\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}"
+            f"❌ WebKit Prod E2E симуляція провалилася (код {res.returncode}):\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}"
         )
 
     marker_line = [ln for ln in res.stdout.splitlines() if ln.startswith("QA_E2E_RESULT_JSON:")][0]
     metrics = json.loads(marker_line.split("QA_E2E_RESULT_JSON:", 1)[1])
     assert metrics["stars"] >= 6, f"Очікувалось >=6 зірочок після проходження ігор, отримано {metrics['stars']}"
     assert metrics["unlockedStickers"] >= 4, f"Очікувалось >=4 відкритих наклейок, отримано {metrics['unlockedStickers']}"
-    assert metrics["qaReportsSent"] == 1, "QaBridge не відправив тестовий баг-репорт"
-
+    assert metrics["qaLogCalls"] == 0, "Prod-збірка не повинна відправляти /__qa/log"
     assert metrics["audioStarts"] >= 10, f"Mock AudioContext мав реально програти аудіо, отримано {metrics['audioStarts']}"
 
+    # Окремий LAN-dev тест для QaBridge (--lan-dev, include_qa=True): баг-репорт і Round 5 у progressSnapshot
+    dev_qa_assertions = r"""
+(async () => {
+if (DEV_QA !== true) throw new Error("LAN-dev bundle must have DEV_QA === true!");
+const qa = QaBridge.getInstance();
+qa.setQaModeEnabled(true);
+qa.openBugReporter();
+qa.overlayEl.querySelector("#qa-btn-pick-spot").click();
+qa.overlayEl.dispatch("pointerdown", { clientX: 512, clientY: 390 });
+qa.overlayEl.querySelector("#qa-btn-send").click();
+for (let i = 0; i < 8; i++) await Promise.resolve();
+if (qaSentPayloads.length !== 1 || qaSentPayloads[0].progressSnapshot.roundsEnabled[5] !== true) {
+  throw new Error("Regression: LAN-dev QaBridge progressSnapshot.roundsEnabled must include Round 5!");
+}
+print("DEV_QA_OK");
+})().catch((err) => {
+  print("DEV_QA_ERROR:" + (err && err.message ? err.message : err));
+  throw err;
+});
+})();
+"""
+    dev_script = harness_js + "\n" + dev_bundle_code.replace("\n})();\n", "\n" + dev_qa_assertions)
+    res_dev = subprocess.run([str(JSC_BIN), "-e", dev_script], capture_output=True, text=True)
+    if res_dev.returncode != 0 or "DEV_QA_OK" not in res_dev.stdout:
+        raise RuntimeError(
+            f"❌ WebKit LAN-dev QaBridge перевірка провалилася (код {res_dev.returncode}):\nSTDOUT:\n{res_dev.stdout}\nSTDERR:\n{res_dev.stderr}"
+        )
+
     print(
-        f"   ✅ E2E-симуляція всіх 6 екранів, 5 раундів слів, мостів, кульок, потяга, WebAudio та 🐞 QaBridge УСПІШНА "
+        f"   ✅ E2E-симуляція (Prod DEV_QA=false + відкладений SW + Capacitor guard + LAN-dev QaBridge) УСПІШНА "
         f"(зірочок: {metrics['stars']}, наклейок: {metrics['unlockedStickers']}, аудіо-запусків: {metrics['audioStarts']}, 120Hz похибка: {metrics['springDiff']})!"
     )
 
@@ -1266,8 +1358,8 @@ def gate_6_android_jvm_and_bug_triage() -> None:
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "triage_ipad_bugs.py"), "--check"], check=True, env=build_env())
 
 
-def gate_7_architecture_and_hygiene(prod_hygiene: bool = False) -> None:
-    print("🔍 [Gate 7/7] Архітектурні межі (4 рівні), ліміти файлів та гігієна скриптів...")
+def gate_7_architecture_and_hygiene(prod_hygiene: bool = True) -> None:
+    print("🔍 [Gate 7/7] Архітектурні межі (4 рівні), ліміти файлів, гігієна скриптів та чистота prod dist/...")
     cmd = ["python3", str(REPO_ROOT / "tools" / "verify_architecture_and_hygiene.py")]
     if prod_hygiene:
         cmd.append("--prod-hygiene")
@@ -1277,7 +1369,8 @@ def gate_7_architecture_and_hygiene(prod_hygiene: bool = False) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Повний 7-рівневий авто-тест Лапо-Місія")
     parser.add_argument("--require-tsc", action="store_true", help="Вимагати встановленого tsc --noEmit")
-    parser.add_argument("--prod-hygiene", action="store_true", help="Увімкнути перевірку чистоти prod dist/ (Етап 2)")
+    parser.add_argument("--prod-hygiene", action="store_true", default=True, help="Перевірка чистоти prod dist/ (увімкнено за замовчуванням)")
+    parser.add_argument("--skip-prod-hygiene", action="store_true", help="Пропустити перевірку чистоти prod dist/")
     args = parser.parse_args()
 
     print("=" * 74)
@@ -1288,7 +1381,7 @@ def main() -> None:
     gate_3_build_and_precache()
     gate_4_and_5_webkit_e2e_simulation()
     gate_6_android_jvm_and_bug_triage()
-    gate_7_architecture_and_hygiene(prod_hygiene=args.prod_hygiene)
+    gate_7_architecture_and_hygiene(prod_hygiene=not args.skip_prod_hygiene)
     print("=" * 74)
     print("🎉 УСІ 7 РІВНІВ ПЕРЕВІРКИ ПРОЙДЕНО УСПІШНО! Жодних регресій не виявлено.")
     print("=" * 74)

@@ -305,6 +305,7 @@ def check_prod_hygiene() -> List[str]:
         ("QaBridge", "QaBridge"),
         ("/__qa/", "/__qa/"),
         ("?qa=1", "?qa=1"),
+        ("Режим тестування", "Режим тестування"),
         ('iPad Pro 10.5"', 'iPad Pro 10.5"'),
     ]
     for fpath in sorted(IPAD_DIST.rglob("*")):
@@ -315,11 +316,25 @@ def check_prod_hygiene() -> List[str]:
             if token in text:
                 errors.append(f"[Prod Hygiene] Dev-витік `{label}` у {_rel(fpath)}")
 
+    headers_path = IPAD_DIST / "_headers"
+    if not headers_path.exists():
+        errors.append("[Prod Hygiene] Відсутній dist/_headers для Cloudflare Pages")
+    else:
+        headers_text = headers_path.read_text(encoding="utf-8", errors="ignore")
+        if "noindex" in headers_text.lower():
+            errors.append("[Prod Hygiene] dist/_headers не повинен містити noindex для публічного запуску")
+    if not (IPAD_DIST / "robots.txt").exists():
+        errors.append("[Prod Hygiene] Відсутній dist/robots.txt")
+
     sw_path = IPAD_DIST / "sw.js"
     if sw_path.exists():
         sw_text = sw_path.read_text(encoding="utf-8", errors="ignore")
         if "/cdn-cgi/" not in sw_text:
             errors.append("[Prod Hygiene] dist/sw.js не містить виключення для `/cdn-cgi/`")
+        if "AbortController" not in sw_text:
+            errors.append("[Prod Hygiene] dist/sw.js не містить таймауту `AbortController`")
+        if "!fresh.redirected" not in sw_text or "fresh.type === 'basic'" not in sw_text:
+            errors.append("[Prod Hygiene] dist/sw.js має кешувати навігацію лише при `!fresh.redirected && fresh.type === 'basic'`")
     precache_path = IPAD_DIST / "precache-manifest.json"
     if precache_path.exists():
         manifest_text = precache_path.read_text(encoding="utf-8", errors="ignore")

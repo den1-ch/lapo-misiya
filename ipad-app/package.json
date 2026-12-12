@@ -1,8 +1,8 @@
 {
   "name": "pawreading-ipad-pwa",
-  "version": "3.0.0",
+  "version": "4.11.0",
   "private": true,
-  "description": "Лапо-Місія v3.0 (Цуценя Тося) — 120Hz ProMotion Offline-First iPadOS 17 PWA (1112×834 pt) + Capacitor iOS ready",
+  "description": "Лапо-Місія (Цуценя Тося) — українська офлайн-гра для навчання читання (Web PWA + Capacitor iOS)",
   "type": "module",
   "scripts": {
     "sync:assets": "python3 ../tools/export_assets_for_ios.py",
@@ -13,6 +13,7 @@
     "qa": "python3 ../tools/qa_verify_all.py",
     "build": "tsc --noEmit && vite build",
     "build:offline": "python3 ../tools/build_ipad_pwa.py",
+    "build:lan-dev": "python3 ../tools/build_ipad_pwa.py --lan-dev",
     "serve:lan": "python3 ../tools/serve_ipad_pwa.py",
     "preview": "vite preview --host 0.0.0.0 --port 8080",
     "cap:sync": "npm run build && npx cap sync ios"

@@ -65,7 +65,7 @@ flowchart LR
   - Реалізувати у Батьківському куточку (тільки за Батьківським шлюзом!) опцію **«📸 Сімейні фото на цьому пристрої»** для слів `ТАТО` (`img_dad`), `МАМА` (`img_mom`), `БАБА` (`img_grandma`), `ДІДО` (`img_grandpa`): автообрізка в круглий портрет із золотою рамкою (~40–60 КБ), збереження виключно локально (`localStorage` у PWA / внутрішня пам'ять + системний Photo Picker на Android), нуль передачі в мережу, скидання до векторної ілюстрації в 1 клік.
 - [ ] **0.2 Перевірити комерційні права на озвучку TTS (P1):**
   - Підтвердити відповідність усіх 171 аудіокліпів у `shared-assets/res/raw/` комерційним умовам Google Gemini API (Paid Tier для `Achird`) та перевірити статус записів голосу `voice_mnihwxtnvekq` (за потреби перегенерувати на єдиний ліцензований голос).
-- [ ] **0.3 Зафіксувати пошту та ідентифікатор (P0):**
+- [ ] **0.3 Зафіксувати пошту та ідентифікатор (P0):** *(для `ipad-app/capacitor.config.ts` вже встановлено `com.orbitatomlab.lapomisiya` у `v4.11`; залишилось перевірити пошту та оновити `app/build.gradle` у Фазі 2)*
   - Перевірити доставку листів на `apps@orbitatomlab.com`.
   - Узгодити `com.orbitatomlab.lapomisiya` для `app/build.gradle` та `ipad-app/capacitor.config.ts`.
 
@@ -74,20 +74,20 @@ flowchart LR
 ## 4. Фаза 1 — Публічний Web / PWA на `read.orbitatomlab.com` (Cloudflare) (`~2.5–3.5 дні`)
 
 ### 4.1 Видалення dev-витоків і гігієна коду (P0)
-- [ ] **1.1 Вимкнути `QaBridge` у продакшн-збірках:**
+- [x] **1.1 Вимкнути `QaBridge` у продакшн-збірках:** *(виконано в `v4.11`)*
   - Ввести compile-time прапорець (`__ENABLE_QA__` / `import.meta.env.DEV`), який у продакшн-збірці має значення `false`.
   - У `ipad-app/src/main.ts` і `ipad-app/src/screens/ParentDashboardModal.ts` повністю виключити ініціалізацію `QaBridge`, слухач `?qa=1`, перемикач `🐞 Режим тестування` та будь-які `POST ./__qa/log` / `./__qa/report` у продакшн-бандлі.
-- [ ] **1.2 Прибрати dev Root CA сертифікат та згадки про локальний Mac:** *(тексти `ParentDashboardModal.ts` очищено в `v4.10`; прапорець `--lan-dev` у `build_ipad_pwa.py` — на наступну сесію)*
+- [x] **1.2 Прибрати dev Root CA сертифікат та згадки про локальний Mac:** *(виконано в `v4.10`–`v4.11`)*
   - У `tools/build_ipad_pwa.py` прибрати копіювання `tosia-ipad-rootCA.cer` у `ipad-app/dist/` за замовчуванням (залишити лише під явним прапорцем `--lan-dev` для локального тестування).
   - У `ipad-app/src/screens/ParentDashboardModal.ts` видалити блок `offlineSetupCard` (інструкцію з `.cer` та VPN/профілем) і прибрати згадки про `"iPad Pro 10.5\""`, `"Mac можна вимикати!"` та `"фізичну кнопку Home"`.
 
 ### 4.2 Уніфікована продакшн-збірка (Linux CI на Cloudflare Pages) та надійний Service Worker (P0)
-- [ ] **1.3 Сумісність збірки з Linux-раннером Cloudflare Pages (`export_assets_for_ios.py` + `vite build`):**
+- [x] **1.3 Сумісність збірки з Linux-раннером Cloudflare Pages (`export_assets_for_ios.py` + `vite build`):** *(виконано в `v4.11`)*
   - **Критичний нюанс, виявлений у `tools/export_assets_for_ios.py`:** зараз скрипт викликає macOS-утиліту `/usr/bin/afconvert` (рядки 563–578) та `libcairo`, а `ipad-app/public/assets/` у `.gitignore`. На Linux-раннері Cloudflare Pages `prebuild` впаде!
   - **Рішення:** зберігати згенеровані веб-кліпи `m4a` + `audio-manifest.json` (`~3.1 МБ`) у `shared-assets/web-audio/` (або додати Linux-шлях без `/usr/bin/afconvert`), щоб `export_assets_for_ios.py` на macOS конвертував нові `.wav`, а на Cloudflare Pages Linux просто копіював готові асети з `shared-assets/` (`svg/`, `icons/`, `web-audio/`) за ~1 секунду.
   - Налаштувати продакшн-збірку через **Vite** (`minify`, `sourcemap: false`, `build.target: 'safari15'` / `es2020`) із Vite-плагіном генерації `dist/sw.js` + `precache-manifest.json` (за перевіреним патерном `orbitPwaPlugin` із `play.orbitatomlab.com`).
   - Оновити метадані у `ipad-app/package.json` (`version`) та `ipad-app/public/manifest.webmanifest` (актуальний опис без згадки `v3.0 • iPadOS 17`).
-- [ ] **1.4 Полагодити поведінку `ipad-app/public/sw.js` та `main.ts` (повна сумісність із Cloudflare Pages + Zero Trust Access):**
+- [x] **1.4 Полагодити поведінку `ipad-app/public/sw.js` та `main.ts` (повна сумісність із Cloudflare Pages + Zero Trust Access):** *(виконано в `v4.11`)*
   - **Критично (Cloudflare Pages):** виключити `/_headers`, `/_redirects`, `/robots.txt` із `precache-manifest.json` / `SHELL_URLS` — Cloudflare Pages не віддає `/_headers` по HTTP (`404`), що зламає встановлення Service Worker.
   - **Критично (Cloudflare Zero Trust Access):** у `fetch`-обробнику `sw.js` додати виняток `url.pathname.startsWith('/cdn-cgi/')`, а в гілці навігації (`req.mode === 'navigate'`) перевіряти `if (fresh.ok && !fresh.redirected && fresh.type === 'basic')`, щоб сторінка логіну Access ніколи не закешувалася замість `index.html`.
   - Прибрати агресивне примусове `window.location.reload()` посеред активної гри на `controllerchange` — оновлювати при поверненні на головний екран (`VALLEY`) або через спокійне сповіщення.
@@ -114,7 +114,7 @@ flowchart LR
   - Додати легкий 1-tap вітальний екран при першому відкритті (розблоковує Safari WebAudio з першого дотику) та `try/catch` error boundary у `ScreenRouter.ts`.
 
 ### 4.5 Деплой на Cloudflare Pages (`read.orbitatomlab.com`) за перевіреним патерном `play.orbitatomlab.com` (P0)
-- [ ] **1.9 Підготовка `ipad-app/public/_headers` та `ipad-app/public/robots.txt` (одразу Public Go-Live):**
+- [x] **1.9 Підготовка `ipad-app/public/_headers` та `ipad-app/public/robots.txt` (одразу Public Go-Live):** *(виконано в `v4.11`)*
   - Додати `ipad-app/public/_headers` (підтримується Cloudflare Pages із коробки без `wrangler.jsonc`):
     - `/index.html`, `/sw.js`, `/precache-manifest.json`: `Cache-Control: no-cache`
     - `/assets/*`, `/icons/*`: `Cache-Control: public, max-age=31536000, immutable`

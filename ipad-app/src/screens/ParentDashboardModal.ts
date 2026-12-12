@@ -12,7 +12,7 @@ import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository } from '../data/LevelRepository';
 import { ProgressManager } from '../data/ProgressManager';
 import { JuicySpring } from '../engine/JuicySpring';
-import { QaBridge } from '../qa/QaBridge';
+import { DEV_QA, DevQaHooks } from '../ports/buildFlags';
 import { FamilyPhotosSection } from '../views/FamilyPhotosSection';
 
 interface AdultMathChallenge {
@@ -20,7 +20,7 @@ interface AdultMathChallenge {
   answer: number;
 }
 
-const PARENT_DASHBOARD_VERSION = 'v4.10';
+const PARENT_DASHBOARD_VERSION = 'v4.11';
 
 export class ParentDashboardModal {
   private readonly soundManager: SoundManager;
@@ -29,6 +29,7 @@ export class ParentDashboardModal {
   private backdropEl: HTMLDivElement | null = null;
   private resetConfirmArmed: boolean = false;
   private gateKeyHandler: ((e: KeyboardEvent) => void) | null = null;
+  private qaHooks: DevQaHooks | null = null;
 
   constructor(
     soundManager: SoundManager,
@@ -38,6 +39,10 @@ export class ParentDashboardModal {
     this.soundManager = soundManager;
     this.progressManager = progressManager;
     this.onProgressChanged = onProgressChanged;
+  }
+
+  setQaHooks(hooks: DevQaHooks): void {
+    this.qaHooks = hooks;
   }
 
   private generateAdultChallenge(prevLabel?: string): AdultMathChallenge {
@@ -230,7 +235,24 @@ export class ParentDashboardModal {
     const totalWords = LevelRepository.getAllWordTasks().length;
     const mastered = this.progressManager.getMasteredItems();
     const practice = this.progressManager.getPracticeItems();
-    const swActive = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller);
+    const cap =
+      typeof window !== 'undefined'
+        ? (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+        : undefined;
+    const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    const swActive = isNative || (typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller));
+
+    const qaModeBlockHtml =
+      DEV_QA && this.qaHooks
+        ? `
+      <div id="qa-mode-section" style="background:#FFF1F2;border:2px solid #FECDD3;border-radius:22px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:18px;color:#9F1239;">🐞 Режим тестування</div>
+          <div style="font-size:14px;color:#881337;font-weight:700;">Дозволяє в 1 дотик позначити проблемне місце на екрані та зберегти діагностичний звіт</div>
+        </div>
+        <button id="btn-toggle-qa-mode" style="height:44px;padding:0 18px;border-radius:22px;font-size:16px;"></button>
+      </div>`
+        : '';
 
     const card = document.createElement('div');
     card.className = 'modal-card';
@@ -294,13 +316,7 @@ export class ParentDashboardModal {
         </div>
       </div>
 
-      <div style="background:#FFF1F2;border:2px solid #FECDD3;border-radius:22px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-        <div>
-          <div style="font-size:18px;color:#9F1239;">🐞 Режим тестування</div>
-          <div style="font-size:14px;color:#881337;font-weight:700;">Дозволяє в 1 дотик позначити проблемне місце на екрані та зберегти діагностичний звіт</div>
-        </div>
-        <button id="btn-toggle-qa-mode" style="height:44px;padding:0 18px;border-radius:22px;font-size:16px;"></button>
-      </div>
+      ${qaModeBlockHtml}
 
       <div style="background:#F0F9FF;border:2px solid #BAE6FD;border-radius:22px;padding:14px 18px;margin-bottom:16px;font-size:15px;line-height:1.45;color:#0C4A6E;font-weight:700;">
         💡 <strong>Захист від випадкового виходу дитини:</strong><br/>
@@ -383,23 +399,30 @@ export class ParentDashboardModal {
     const closeBtn = card.querySelector('#btn-dash-close') as HTMLButtonElement;
     const doneBtn = card.querySelector('#btn-dash-done') as HTMLButtonElement;
     const resetBtn = card.querySelector('#btn-reset-progress') as HTMLButtonElement;
-    const qaToggleBtn = card.querySelector('#btn-toggle-qa-mode') as HTMLButtonElement;
+    const springTargets: HTMLElement[] = [closeBtn, doneBtn, resetBtn];
 
-    const refreshQaToggleAppearance = (): void => {
-      const qaOn = QaBridge.getInstance().isQaModeEnabled();
-      qaToggleBtn.textContent = qaOn ? '🐞 Увімкнено' : 'Вимкнено';
-      qaToggleBtn.style.background = qaOn ? '#E11D48' : '#E2E8F0';
-      qaToggleBtn.style.color = qaOn ? '#FFFFFF' : '#475569';
-    };
-    refreshQaToggleAppearance();
-    qaToggleBtn.addEventListener('click', () => {
-      const next = !QaBridge.getInstance().isQaModeEnabled();
-      QaBridge.getInstance().setQaModeEnabled(next);
-      this.soundManager.playEffectPitched('snd_pop', 1.18, 0.45);
-      refreshQaToggleAppearance();
-    });
+    if (DEV_QA && this.qaHooks) {
+      const qaHooks = this.qaHooks;
+      const qaToggleBtn = card.querySelector('#btn-toggle-qa-mode') as HTMLButtonElement | null;
+      if (qaToggleBtn) {
+        const refreshQaToggleAppearance = (): void => {
+          const qaOn = qaHooks.isQaModeEnabled();
+          qaToggleBtn.textContent = qaOn ? '🐞 Увімкнено' : 'Вимкнено';
+          qaToggleBtn.style.background = qaOn ? '#E11D48' : '#E2E8F0';
+          qaToggleBtn.style.color = qaOn ? '#FFFFFF' : '#475569';
+        };
+        refreshQaToggleAppearance();
+        qaToggleBtn.addEventListener('click', () => {
+          const next = !qaHooks.isQaModeEnabled();
+          qaHooks.setQaModeEnabled(next);
+          this.soundManager.playEffectPitched('snd_pop', 1.18, 0.45);
+          refreshQaToggleAppearance();
+        });
+        springTargets.push(qaToggleBtn);
+      }
+    }
 
-    JuicySpring.attachToAll([closeBtn, doneBtn, resetBtn, qaToggleBtn], true);
+    JuicySpring.attachToAll(springTargets, true);
     closeBtn.addEventListener('click', () => this.close());
     doneBtn.addEventListener('click', () => this.close());
 

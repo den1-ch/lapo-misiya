@@ -1,5 +1,5 @@
 /**
- * Головна точка входу «Лапо-Місія» v3.0 (Цуценя Тося) для iPad Pro 10.5" (iPadOS 17):
+ * Головна точка входу «Лапо-Місія» (Цуценя Тося) — Web / PWA та Capacitor iOS:
  * - Підключає всі 5 ігрових станцій + Батьківський куточок із математичним шлюзом
  * - Активує 120Hz ProMotion пружини, Safari WebAudio сесію та 100% офлайн Service Worker
  */
@@ -7,6 +7,7 @@
 import { SoundManager } from './audio/SoundManager';
 import { ProgressManager } from './data/ProgressManager';
 import { registerTactileMicroClick } from './engine/JuicySpring';
+import { DEV_QA } from './ports/buildFlags';
 import { QaBridge } from './qa/QaBridge';
 import { BalloonPopScreen } from './screens/BalloonPopScreen';
 import { ParentDashboardModal } from './screens/ParentDashboardModal';
@@ -60,19 +61,99 @@ function installChildProofSafariGuards(): void {
   );
 }
 
-function registerOfflineServiceWorker(): void {
+interface CapacitorGlobal {
+  isNativePlatform?: () => boolean;
+}
+
+function isCapacitorNative(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
+  return Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+}
+
+function showCalmSwUpdateBanner(onReload: () => void): void {
+  if (typeof document === 'undefined' || !document.body) return;
+  if (document.getElementById('sw-update-banner')) return;
+
+  const banner = document.createElement('div');
+  banner.id = 'sw-update-banner';
+  banner.setAttribute('role', 'status');
+  banner.style.position = 'fixed';
+  banner.style.left = '50%';
+  banner.style.bottom = '18px';
+  banner.style.transform = 'translateX(-50%)';
+  banner.style.zIndex = '940';
+  banner.style.display = 'inline-flex';
+  banner.style.alignItems = 'center';
+  banner.style.gap = '10px';
+  banner.style.padding = '10px 14px 10px 18px';
+  banner.style.borderRadius = '26px';
+  banner.style.background = 'rgba(12, 74, 110, 0.96)';
+  banner.style.border = '2px solid #7DD3FC';
+  banner.style.boxShadow = '0 10px 26px rgba(15, 23, 42, 0.28)';
+  banner.style.color = '#FFFFFF';
+  banner.style.fontSize = '15px';
+  banner.style.fontWeight = '800';
+  banner.innerHTML = `
+    <span>✨ Доступне оновлення гри</span>
+    <button id="btn-sw-apply-update" type="button" style="height:34px;padding:0 14px;border-radius:17px;background:#38BDF8;color:#0C4A6E;font-size:14px;font-weight:900;">Оновити</button>
+    <button id="btn-sw-dismiss-update" type="button" aria-label="Сховати" style="width:30px;height:30px;border-radius:15px;background:rgba(255,255,255,0.16);color:#E0F2FE;font-size:14px;">✕</button>
+  `;
+
+  const applyBtn = banner.querySelector('#btn-sw-apply-update') as HTMLButtonElement | null;
+  const dismissBtn = banner.querySelector('#btn-sw-dismiss-update') as HTMLButtonElement | null;
+  if (applyBtn) {
+    applyBtn.addEventListener('click', () => {
+      banner.remove();
+      onReload();
+    });
+  }
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', () => banner.remove());
+  }
+
+  document.body.appendChild(banner);
+}
+
+function registerOfflineServiceWorker(router: ScreenRouter): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (isCapacitorNative()) return;
+
   const isSecureContextForSw =
     window.location.protocol === 'https:' ||
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1';
   if (!isSecureContextForSw) return;
 
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let pendingUpdate = false;
   let isRefreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!isRefreshing) {
-      isRefreshing = true;
+
+  const triggerReload = (): boolean => {
+    if (isRefreshing) return false;
+    isRefreshing = true;
+    if (typeof window.location.reload === 'function') {
       window.location.reload();
+    }
+    return true;
+  };
+
+  router.setBeforeNavigateHook((nextId: ScreenIdValue): boolean => {
+    if (pendingUpdate && nextId === ScreenId.VALLEY) {
+      pendingUpdate = false;
+      return !triggerReload();
+    }
+    return true;
+  });
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    pendingUpdate = true;
+    if (router.getCurrentScreenId() === ScreenId.VALLEY) {
+      showCalmSwUpdateBanner(() => {
+        pendingUpdate = false;
+        triggerReload();
+      });
     }
   });
 
@@ -97,12 +178,11 @@ function registerOfflineServiceWorker(): void {
 
 function bootstrapApp(): void {
   installChildProofSafariGuards();
-  registerOfflineServiceWorker();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v4.10';
+  win.__APP_VERSION__ = 'v4.11';
   console.log(
-    '%c🐾 Лапо-Місія v4.10 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v4.11 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 
@@ -122,10 +202,18 @@ function bootstrapApp(): void {
   bubbleParty.mount(document.body);
 
   const router = new ScreenRouter(root);
-  QaBridge.getInstance().init(() => router.getCurrentScreenId() || 'valley');
+  registerOfflineServiceWorker(router);
+
   const parentModal = new ParentDashboardModal(soundManager, progressManager, () => {
     router.refreshCurrent();
   });
+
+  if (DEV_QA) {
+    const qa = QaBridge.getInstance();
+    qa.init(() => router.getCurrentScreenId() || 'valley');
+    router.setQaHooks(qa);
+    parentModal.setQaHooks(qa);
+  }
 
   const appCtx: AppContext = {
     soundManager,

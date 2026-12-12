@@ -1,12 +1,12 @@
 /**
- * Легкий роутер екранів «Лапо-Місія» v3.0 для iPad Pro 10.5":
+ * Легкий роутер екранів «Лапо-Місія» (PWA / iPadOS):
  * гарантує миттєві переходи без перезавантаження WebAudio чи PWA-кешу,
  * та автоматично очищає таймери й 120Hz підписки попереднього екрана.
  */
 
 import { SoundManager } from '../audio/SoundManager';
 import { ProgressManager } from '../data/ProgressManager';
-import { QaBridge } from '../qa/QaBridge';
+import { DEV_QA, DevQaHooks } from '../ports/buildFlags';
 import { ConfettiOverlay } from '../views/ConfettiOverlay';
 import { BubblePartyOverlay } from '../views/BubblePartyOverlay';
 
@@ -43,6 +43,8 @@ export class ScreenRouter {
   private currentScreen: AppScreen | null = null;
   private currentScreenId: ScreenIdValue | null = null;
   private context!: AppContext;
+  private qaHooks: DevQaHooks | null = null;
+  private beforeNavigateHook: ((nextId: ScreenIdValue) => boolean) | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -50,6 +52,14 @@ export class ScreenRouter {
 
   setContext(ctx: AppContext): void {
     this.context = ctx;
+  }
+
+  setQaHooks(hooks: DevQaHooks): void {
+    this.qaHooks = hooks;
+  }
+
+  setBeforeNavigateHook(cb: (nextId: ScreenIdValue) => boolean): void {
+    this.beforeNavigateHook = cb;
   }
 
   register(id: ScreenIdValue, factory: ScreenFactory): void {
@@ -65,6 +75,10 @@ export class ScreenRouter {
   }
 
   navigate(id: ScreenIdValue): void {
+    if (this.beforeNavigateHook && !this.beforeNavigateHook(id)) {
+      return;
+    }
+
     const factory = this.factories.get(id);
     if (!factory) return;
 
@@ -79,7 +93,9 @@ export class ScreenRouter {
 
     this.root.innerHTML = '';
     this.currentScreenId = id;
-    QaBridge.getInstance().recordBreadcrumb('navigate', id);
+    if (DEV_QA && this.qaHooks) {
+      this.qaHooks.recordBreadcrumb('navigate', id);
+    }
     const nextScreen = factory(this.context);
     this.currentScreen = nextScreen;
     nextScreen.mount(this.root);

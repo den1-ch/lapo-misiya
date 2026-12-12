@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import ctypes.util
 import json
 import math
 import re
@@ -34,8 +35,18 @@ ANDROID_DRAWABLE_DIR = REPO_ROOT / "app" / "src" / "main" / "res" / "drawable"
 
 SHARED_DIR = REPO_ROOT / "shared-assets"
 SHARED_RAW_AUDIO_DIR = SHARED_DIR / "res" / "raw"
+SHARED_WEB_AUDIO_DIR = SHARED_DIR / "web-audio"
 SHARED_SVG_DIR = SHARED_DIR / "svg"
 SHARED_ICONS_DIR = SHARED_DIR / "icons"
+
+AFCONVERT_BIN = Path("/usr/bin/afconvert")
+REQUIRED_ICONS = (
+    "apple-touch-icon-167x167.png",
+    "apple-touch-icon-180x180.png",
+    "icon-192x192.png",
+    "icon-512x512.png",
+    "favicon.svg",
+)
 
 IPAD_PUBLIC_DIR = REPO_ROOT / "ipad-app" / "public"
 IPAD_SVG_OUT_DIR = IPAD_PUBLIC_DIR / "assets" / "svg"
@@ -330,10 +341,25 @@ def sync_svg_to_android_vector(svg_path: Path, out_xml_path: Path) -> bool:
 
 # ==================== Рендер іконок Цуценяти Тосі через Cairo ====================
 
+def _resolve_cairo_library() -> str:
+    for candidate in (
+        "/opt/homebrew/opt/cairo/lib/libcairo.dylib",
+        "/usr/local/opt/cairo/lib/libcairo.dylib",
+    ):
+        if Path(candidate).exists():
+            return candidate
+    found = ctypes.util.find_library("cairo")
+    if found:
+        return found
+    raise RuntimeError(
+        "❌ Бібліотека libcairo недоступна на цій платформі. "
+        "Іконки мають бути завчасно згенеровані у shared-assets/icons/."
+    )
+
+
 def render_tosia_app_icons(out_dir: Path) -> List[str]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    cairo_path = "/opt/homebrew/opt/cairo/lib/libcairo.dylib"
-    cairo = ctypes.CDLL(cairo_path)
+    cairo = ctypes.CDLL(_resolve_cairo_library())
 
     D = ctypes.c_double
     VP = ctypes.c_void_p
@@ -533,10 +559,68 @@ def classify_audio_clip(stem: str) -> str:
     return "phoneme_or_syllable"
 
 
-def export_all_audio(raw_dir: Path, out_dir: Path) -> Dict[str, dict]:
+def _sync_audio_dir(src_dir: Path, dst_dir: Path) -> None:
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    valid_names = set()
+    for item in sorted(src_dir.iterdir()):
+        if not item.is_file():
+            continue
+        if item.suffix.lower() in (".m4a", ".wav") or item.name == "audio-manifest.json":
+            valid_names.add(item.name)
+            dest = dst_dir / item.name
+            if not dest.exists() or dest.stat().st_size != item.stat().st_size or dest.stat().st_mtime < item.stat().st_mtime:
+                shutil.copy2(item, dest)
+    for stale in sorted(dst_dir.iterdir()):
+        if stale.is_file() and stale.name not in valid_names:
+            stale.unlink()
+
+
+def export_all_audio(
+    raw_dir: Path,
+    web_audio_dir: Path,
+    out_dir: Path,
+    prebuilt_only: bool = False,
+) -> Tuple[Dict[str, dict], bool]:
+    """
+    Готує веб-кліпи (`m4a` + `wav` лупи + `audio-manifest.json`):
+    - На macOS (наявний `/usr/bin/afconvert` і без `--prebuilt-only`): оновлює канонічний каталог
+      `shared-assets/web-audio/` із `shared-assets/res/raw/*.wav` і дзеркалює в `ipad-app/public/assets/audio/`.
+    - На Linux (Cloudflare Pages CI) або з `--prebuilt-only`: не викликає `afconvert`, перевіряє
+      цілісність `shared-assets/web-audio/` і напряму копіює готові файли в `ipad-app/public/assets/audio/`.
+    """
+    web_audio_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    manifest: Dict[str, dict] = {}
+    use_prebuilt = prebuilt_only or not AFCONVERT_BIN.exists()
+
+    if use_prebuilt:
+        manifest_path = web_audio_dir / "audio-manifest.json"
+        if not manifest_path.exists():
+            raise RuntimeError(
+                f"❌ Не знайдено готовий {manifest_path.relative_to(REPO_ROOT)} для Linux-збірки. "
+                "Запустіть `python3 tools/export_assets_for_ios.py` на macOS і закомітьте `shared-assets/web-audio/`."
+            )
+        manifest: Dict[str, dict] = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if raw_dir.exists():
+            expected_stems = {p.stem for p in raw_dir.glob("*.wav")}
+            missing_in_manifest = sorted(expected_stems - set(manifest.keys()))
+            if missing_in_manifest:
+                raise RuntimeError(
+                    "❌ У shared-assets/web-audio/audio-manifest.json відсутні кліпи: "
+                    + ", ".join(missing_in_manifest[:10])
+                )
+        for stem, entry in manifest.items():
+            file_rel = str(entry.get("file", "")).split("?", 1)[0]
+            fname = Path(file_rel).name
+            if not fname or not (web_audio_dir / fname).exists():
+                raise RuntimeError(
+                    f"❌ У shared-assets/web-audio/ відсутній готовий кліп '{fname}' для '{stem}'!"
+                )
+        _sync_audio_dir(web_audio_dir, out_dir)
+        return manifest, True
+
+    manifest = {}
     wav_files = sorted(raw_dir.glob("*.wav"))
+    active_audio_names = set()
 
     for wav_path in wav_files:
         stem = wav_path.stem
@@ -547,22 +631,22 @@ def export_all_audio(raw_dir: Path, out_dir: Path) -> Dict[str, dict]:
 
         if keep_lossless_wav:
             target_name = f"{stem}.wav"
-            target_path = out_dir / target_name
-            stale_alt = out_dir / f"{stem}.m4a"
+            target_path = web_audio_dir / target_name
+            stale_alt = web_audio_dir / f"{stem}.m4a"
             if stale_alt.exists():
                 stale_alt.unlink()
             if not target_path.exists() or target_path.stat().st_mtime < wav_path.stat().st_mtime:
                 shutil.copy2(wav_path, target_path)
         else:
             target_name = f"{stem}.m4a"
-            target_path = out_dir / target_name
-            stale_alt = out_dir / f"{stem}.wav"
+            target_path = web_audio_dir / target_name
+            stale_alt = web_audio_dir / f"{stem}.wav"
             if stale_alt.exists():
                 stale_alt.unlink()
             if not target_path.exists() or target_path.stat().st_mtime < wav_path.stat().st_mtime:
                 subprocess.run(
                     [
-                        "/usr/bin/afconvert",
+                        str(AFCONVERT_BIN),
                         "-f",
                         "m4af",
                         "-d",
@@ -577,6 +661,7 @@ def export_all_audio(raw_dir: Path, out_dir: Path) -> Dict[str, dict]:
                     stderr=subprocess.DEVNULL,
                 )
 
+        active_audio_names.add(target_name)
         manifest[stem] = {
             "file": f"assets/audio/{target_name}?v={target_path.stat().st_size}",
             "durationMs": duration_ms,
@@ -584,14 +669,22 @@ def export_all_audio(raw_dir: Path, out_dir: Path) -> Dict[str, dict]:
             "category": classify_audio_clip(stem),
         }
 
-    (out_dir / "audio-manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    return manifest
+    # Прибираємо осиротілі аудіокліпи, яких уже немає в shared-assets/res/raw/
+    for existing in sorted(web_audio_dir.iterdir()):
+        if existing.is_file() and existing.suffix.lower() in (".m4a", ".wav") and existing.name not in active_audio_names:
+            existing.unlink()
+
+    manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    web_manifest_path = web_audio_dir / "audio-manifest.json"
+    if not web_manifest_path.exists() or web_manifest_path.read_text(encoding="utf-8") != manifest_text:
+        web_manifest_path.write_text(manifest_text, encoding="utf-8")
+
+    _sync_audio_dir(web_audio_dir, out_dir)
+    return manifest, False
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Кросплатформний конвеєр спільних асетів Android + iPadOS")
+    parser = argparse.ArgumentParser(description="Кросплатформний конвеєр спільних асетів Android + iPadOS / Web PWA")
     parser.add_argument(
         "--sync-svg-to-android",
         action="store_true",
@@ -602,10 +695,16 @@ def main() -> None:
         action="store_true",
         help="Примусово перегенерувати всі shared-assets/svg/*.svg із Android XML",
     )
+    parser.add_argument(
+        "--prebuilt-only",
+        action="store_true",
+        help="Режим Linux CI (Cloudflare Pages): лише копіювати готові асети з shared-assets/{svg,icons,web-audio} без afconvert/libcairo",
+    )
     args = parser.parse_args()
 
     SHARED_SVG_DIR.mkdir(parents=True, exist_ok=True)
     SHARED_ICONS_DIR.mkdir(parents=True, exist_ok=True)
+    SHARED_WEB_AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
     if args.sync_svg_to_android:
         synced = 0
@@ -623,21 +722,22 @@ def main() -> None:
         subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True)
         return
 
-    # 1. Заповнюємо канонічну папку shared-assets/svg/ (якщо файл ще не створено або --force-xml-to-svg)
+    # 1. Заповнюємо канонічну папку shared-assets/svg/ (на Linux CI лише читаємо готові файли)
     xcassets_index: Dict[str, dict] = {}
-    for xml_file in sorted(ANDROID_DRAWABLE_DIR.glob("*.xml")):
-        shared_svg = SHARED_SVG_DIR / f"{xml_file.stem}.svg"
-        svg_text, w_dp, h_dp, source_kind = convert_drawable_to_svg(xml_file)
-        if args.force_xml_to_svg or not shared_svg.exists():
-            shared_svg.write_text(svg_text, encoding="utf-8")
-        xcassets_index[xml_file.stem] = {
-            "svg": f"assets/svg/{xml_file.stem}.svg",
-            "widthPt": w_dp,
-            "heightPt": h_dp,
-            "sourceType": source_kind,
-        }
+    if not args.prebuilt_only and ANDROID_DRAWABLE_DIR.exists():
+        for xml_file in sorted(ANDROID_DRAWABLE_DIR.glob("*.xml")):
+            shared_svg = SHARED_SVG_DIR / f"{xml_file.stem}.svg"
+            svg_text, w_dp, h_dp, source_kind = convert_drawable_to_svg(xml_file)
+            if args.force_xml_to_svg or not shared_svg.exists():
+                shared_svg.write_text(svg_text, encoding="utf-8")
+            xcassets_index[xml_file.stem] = {
+                "svg": f"assets/svg/{xml_file.stem}.svg",
+                "widthPt": w_dp,
+                "heightPt": h_dp,
+                "sourceType": source_kind,
+            }
 
-    # Також підхоплюємо будь-які нові .svg, додані дизайнером прямо в shared-assets/svg/!
+    # Підхоплюємо всі готові .svg у shared-assets/svg/ (основний шлях для Linux CI та дизайнерських SVG)
     for extra_svg in sorted(SHARED_SVG_DIR.glob("*.svg")):
         if extra_svg.stem not in xcassets_index:
             xcassets_index[extra_svg.stem] = {
@@ -647,8 +747,13 @@ def main() -> None:
                 "sourceType": "shared-svg",
             }
 
-    # 2. Генеруємо іконки Тосі у shared-assets/icons/ (якщо ще не згенеровані)
-    if args.force_xml_to_svg or not (SHARED_ICONS_DIR / "apple-touch-icon-167x167.png").exists():
+    # 2. Перевіряємо або генеруємо іконки Тосі у shared-assets/icons/ (без libcairo, якщо іконки вже готові)
+    missing_icons = [name for name in REQUIRED_ICONS if not (SHARED_ICONS_DIR / name).exists()]
+    if args.force_xml_to_svg or missing_icons:
+        if args.prebuilt_only:
+            raise RuntimeError(
+                "❌ У режимі --prebuilt-only відсутні іконки у shared-assets/icons/: " + ", ".join(missing_icons)
+            )
         render_tosia_app_icons(SHARED_ICONS_DIR)
 
     # 3. Копіюємо спільні SVG та іконки у робочу теку ipad-app/public/ (вона в .gitignore — нуль дублів у Git!)
@@ -657,30 +762,38 @@ def main() -> None:
     for svg_file in sorted(SHARED_SVG_DIR.glob("*.svg")):
         shutil.copy2(svg_file, IPAD_SVG_OUT_DIR / svg_file.name)
     # Прибираємо застарілі растрові img_*.png у ipad-app/public/assets/svg/, яких уже немає в Android drawable/
-    active_rasters = {p.name for p in ANDROID_DRAWABLE_DIR.glob("img_*.png")}
+    active_rasters = {p.name for p in ANDROID_DRAWABLE_DIR.glob("img_*.png")} if ANDROID_DRAWABLE_DIR.exists() else set()
     for stale_png in sorted(IPAD_SVG_OUT_DIR.glob("img_*.png")):
         if stale_png.name not in active_rasters:
             stale_png.unlink()
-    for raster_file in sorted(ANDROID_DRAWABLE_DIR.glob("img_*.png")):
-        shutil.copy2(raster_file, IPAD_SVG_OUT_DIR / raster_file.name)
+    if ANDROID_DRAWABLE_DIR.exists():
+        for raster_file in sorted(ANDROID_DRAWABLE_DIR.glob("img_*.png")):
+            shutil.copy2(raster_file, IPAD_SVG_OUT_DIR / raster_file.name)
     for icon_file in sorted(SHARED_ICONS_DIR.glob("*")):
-        shutil.copy2(icon_file, IPAD_ICONS_OUT_DIR / icon_file.name)
+        if icon_file.is_file():
+            shutil.copy2(icon_file, IPAD_ICONS_OUT_DIR / icon_file.name)
 
     (IPAD_PUBLIC_DIR / "assets" / "xcassets-manifest.json").write_text(
         json.dumps(xcassets_index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
-    # 4. Експортуємо спільні звуки з shared-assets/res/raw/*.wav для iPad Web Audio
-    audio_manifest = export_all_audio(SHARED_RAW_AUDIO_DIR, IPAD_AUDIO_OUT_DIR)
+    # 4. Експортуємо або копіюємо спільні звуки (shared-assets/web-audio/ ➔ ipad-app/public/assets/audio/)
+    audio_manifest, used_prebuilt_audio = export_all_audio(
+        SHARED_RAW_AUDIO_DIR,
+        SHARED_WEB_AUDIO_DIR,
+        IPAD_AUDIO_OUT_DIR,
+        prebuilt_only=args.prebuilt_only,
+    )
     m4a_count = sum(1 for v in audio_manifest.values() if ".m4a" in v["file"])
     wav_count = sum(1 for v in audio_manifest.values() if ".wav" in v["file"])
+    audio_mode = "prebuilt shared-assets/web-audio/ (Linux CI)" if used_prebuilt_audio else "afconvert ➔ shared-assets/web-audio/"
 
     print(
-        f"✅ Спільні асети (shared-assets/) підготовлено для iPadOS 17:\n"
+        f"✅ Спільні асети (shared-assets/) підготовлено для Web / iPadOS PWA:\n"
         f"   • Спільні SVG: {len(xcassets_index)} файлів (shared-assets/svg/ ➔ ipad-app/public/assets/svg/)\n"
-        f"   • Спільні звуки: {len(audio_manifest)} кліпів із shared-assets/res/raw/ "
+        f"   • Спільні звуки [{audio_mode}]: {len(audio_manifest)} кліпів "
         f"({m4a_count} M4A AAC 96kbps + {wav_count} безшовних PCM WAV)\n"
-        f"   • Іконки Тосі: 167×167 (iPad Pro 10.5\"), 180×180, 192×192, 512×512"
+        f"   • Іконки Тосі: 167×167, 180×180, 192×192, 512×512 + favicon.svg"
     )
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True)
 
