@@ -367,6 +367,7 @@ export class BalloonPopScreen implements AppScreen {
     const stageW = this.playLayerEl.clientWidth || window.innerWidth;
     const stageH = this.playLayerEl.clientHeight || window.innerHeight;
     const laneRatios = [0.23, 0.50, 0.77];
+    const baseScale = stageW < 680 ? Math.max(0.58, Math.min(1, stageW / 680)) : 1;
 
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
@@ -380,7 +381,7 @@ export class BalloonPopScreen implements AppScreen {
       if (slot.popped) {
         slot.popAnimSec += dt;
         const p = Math.min(1, slot.popAnimSec / 0.22);
-        const scale = 1 + 0.48 * p;
+        const scale = baseScale * (1 + 0.48 * p);
         const alpha = 1 - p;
         const x = slot.baseX + Math.sin(slot.swayPhase) * slot.swayAmp;
         slot.view.rootEl.style.opacity = alpha.toFixed(3);
@@ -395,17 +396,17 @@ export class BalloonPopScreen implements AppScreen {
       }
 
       slot.swayPhase += 1.85 * dt;
-      const swayX = Math.sin(slot.swayPhase) * slot.swayAmp;
+      const swayX = Math.sin(slot.swayPhase) * slot.swayAmp * baseScale;
       let wobbleX = 0;
       if (slot.wobbleSec > 0) {
         slot.wobbleSec = Math.max(0, slot.wobbleSec - dt);
-        wobbleX = Math.sin(slot.wobbleSec * 38) * 14;
+        wobbleX = Math.sin(slot.wobbleSec * 38) * 14 * baseScale;
       }
 
       const tiltDeg = Math.cos(slot.swayPhase) * 4.8;
-      let scale = 1.0;
+      let scale = baseScale;
       if (this.smartHintActive && slot.choice.isCorrect) {
-        scale = 1.11 + Math.sin(this.phaseSec * 5.5) * 0.05;
+        scale = baseScale * (1.11 + Math.sin(this.phaseSec * 5.5) * 0.05);
       }
 
       const finalX = slot.baseX + swayX + wobbleX;

@@ -45,6 +45,7 @@ export class ScreenRouter {
   private context!: AppContext;
   private qaHooks: DevQaHooks | null = null;
   private beforeNavigateHook: ((nextId: ScreenIdValue) => boolean) | null = null;
+  private isRecovering: boolean = false;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -87,7 +88,11 @@ export class ScreenRouter {
     this.context.bubbleParty.stopParty(false);
 
     if (this.currentScreen) {
-      this.currentScreen.destroy();
+      try {
+        this.currentScreen.destroy();
+      } catch (err: unknown) {
+        console.warn('ScreenRouter: помилка при очищенні попереднього екрана:', err);
+      }
       this.currentScreen = null;
     }
 
@@ -96,9 +101,59 @@ export class ScreenRouter {
     if (DEV_QA && this.qaHooks) {
       this.qaHooks.recordBreadcrumb('navigate', id);
     }
-    const nextScreen = factory(this.context);
-    this.currentScreen = nextScreen;
-    nextScreen.mount(this.root);
+
+    let nextScreen: AppScreen | null = null;
+    try {
+      nextScreen = factory(this.context);
+      this.currentScreen = nextScreen;
+      nextScreen.mount(this.root);
+    } catch (err: unknown) {
+      console.warn(`ScreenRouter: перехоплено збій екрана "${id}", безпечне відновлення:`, err);
+      if (nextScreen) {
+        try {
+          nextScreen.destroy();
+        } catch {
+          // Ігноруємо вторинну помилку під час очищення
+        }
+      }
+      this.currentScreen = null;
+      this.root.innerHTML = '';
+      this.context.soundManager.stopAll();
+      this.context.bubbleParty.stopParty(false);
+
+      if (id !== ScreenId.VALLEY && !this.isRecovering && this.factories.has(ScreenId.VALLEY)) {
+        this.isRecovering = true;
+        try {
+          this.navigate(ScreenId.VALLEY);
+        } finally {
+          this.isRecovering = false;
+        }
+        return;
+      }
+
+      this.currentScreenId = null;
+      this.renderFallbackRecoveryCard();
+    }
+  }
+
+  private renderFallbackRecoveryCard(): void {
+    const wrap = document.createElement('div');
+    wrap.className = 'modal-backdrop';
+    wrap.innerHTML = `
+      <div class="modal-card" style="max-width:420px;text-align:center;">
+        <div style="font-size:46px;line-height:1;">🐾</div>
+        <h2 style="margin:10px 0 6px;font-size:24px;">Тося перезапускає пригоду</h2>
+        <p style="margin:0 0 18px;font-size:16px;font-weight:700;color:#475569;">
+          Сталася тимчасова помилка відображення. Натисніть кнопку, щоб повернутися до Долини Пригод.
+        </p>
+        <button id="btn-router-recover" type="button" class="btn-primary-next">🏡 До Долини</button>
+      </div>
+    `;
+    const btn = wrap.querySelector('#btn-router-recover') as HTMLButtonElement | null;
+    if (btn) {
+      btn.addEventListener('click', () => this.navigate(ScreenId.VALLEY));
+    }
+    this.root.appendChild(wrap);
   }
 
   refreshCurrent(): void {

@@ -1,13 +1,11 @@
 /**
- * Секвенсер звуку та низьколатентний Web Audio рушій «Лапо-Місія» v3.0 для iPadOS 17:
- *
- * • На старті декодує всі 89 студійних кліпів у RAM iPad Pro 10.5" (4 ГБ RAM ➔ 0 мс затримки!).
- * • Встановлює `navigator.audioSession.type = "playback"` у Safari 17+, щоб озвучка працювала
- *   через 4 стереодинаміки iPad навіть коли випадково ввімкнено Silent Mode!
- * • Гарантує єдиний голосовий потік (`AudioSequencer` із токенами скасування — фрази ніколи не
- *   накладаються одна на одну), безшовний `playLoop` для приголосних (`snd_*_loop.wav`)
- *   та поліфонічний `playEffectPitched` для тактильного відгуку дощечок і кнопок.
+ * Секвенсер звуку та низьколатентний Web Audio рушій «Лапо-Місія» v5.0:
+ * • Пріоритетне декодування UI-ефектів + фоновий батч-прелоад (по 6 файлів паралельно).
+ * • Підтримка Mute/Unmute із localStorage та чистої зупинки голосу/лупів на visibilitychange/pagehide.
+ * • Єдиний голосовий потік (AudioSequencer), безшовний playLoop та Safari playback session.
  */
+
+import { attachAudioLifecycleListeners, AudioPreloadQueue, DEFAULT_PRELOAD_CONCURRENCY, loadMutedPreference, saveMutedPreference } from './AudioPreloadQueue';
 
 export interface AudioManifestEntry {
   file: string;
@@ -42,12 +40,17 @@ export class SoundManager {
   private sequenceTimerId: number | null = null;
   private lastPraiseIndex: number = -1;
   private unlocked: boolean = false;
+  private muted: boolean = loadMutedPreference();
+  private listenersInstalled: boolean = false;
   private pendingUnlockAction: (() => void) | null = null;
+  private readonly preloadQueue: AudioPreloadQueue;
+
+  constructor() {
+    this.preloadQueue = new AudioPreloadQueue((id) => this.loadClipBuffer(id), DEFAULT_PRELOAD_CONCURRENCY);
+  }
 
   static getInstance(): SoundManager {
-    if (!SoundManager.instance) {
-      SoundManager.instance = new SoundManager();
-    }
+    if (!SoundManager.instance) SoundManager.instance = new SoundManager();
     return SoundManager.instance;
   }
 
@@ -63,38 +66,38 @@ export class SoundManager {
     return { clipId: null, pauseAfterMs: Math.max(0, pauseAfterMs), onStepStart: onStepStart || null };
   }
 
+  isMuted(): boolean { return this.muted; }
+
+  setMuted(muted: boolean): void {
+    const next = Boolean(muted);
+    this.muted = next;
+    saveMutedPreference(next);
+    if (next) this.stopAll();
+  }
+
+  toggleMuted(): boolean {
+    this.setMuted(!this.muted);
+    return this.muted;
+  }
+
   async init(): Promise<void> {
     this.configureSafariPlaybackSession();
-    this.installFirstTouchAudioUnlock();
+    this.installLifecycleAndUnlockListeners();
 
     try {
       const resp = await fetch('assets/audio/audio-manifest.json');
-      if (resp.ok) {
-        this.manifest = await resp.json();
-      }
+      if (resp.ok) this.manifest = await resp.json();
     } catch {
       // Працює далі навіть якщо маніфест ще підвантажується
     }
 
-    // Спочатку миттєво декодуємо критичні UI-ефекти та похвалу, потім решту всіх 89 кліпів у фоні в RAM
-    this.preload([
-      'snd_pop',
-      'snd_snap',
-      'snd_wrong',
-      'snd_success',
-      'prompt_bridge',
-      'prompt_balloon',
-      'prompt_train',
-      'prompt_word',
-      'prompt_stickers',
-      'prompt_hint',
-      'prompt_bonus',
-      ...PRAISE_IDS,
-    ]);
-
-    setTimeout(() => {
-      this.preload(Object.keys(this.manifest));
-    }, 180);
+    // Спочатку пріоритетно завантажуємо критичні UI-ефекти та похвалу, решту — батчами по 6 файлів у фоні
+    const priorityIds = [
+      'snd_pop', 'snd_snap', 'snd_wrong', 'snd_success', 'prompt_bridge', 'prompt_balloon',
+      'prompt_train', 'prompt_word', 'prompt_stickers', 'prompt_hint', 'prompt_bonus', ...PRAISE_IDS,
+    ];
+    this.preload(priorityIds, true);
+    setTimeout(() => this.preload(Object.keys(this.manifest), false), 180);
   }
 
   private configureSafariPlaybackSession(): void {
@@ -121,56 +124,61 @@ export class SoundManager {
     return this.audioCtx;
   }
 
-  private installFirstTouchAudioUnlock(): void {
-    if (typeof window === 'undefined') return;
-
-    const flushPendingUnlock = (): void => {
-      if (this.pendingUnlockAction && this.audioCtx && this.audioCtx.state === 'running') {
-        const fn = this.pendingUnlockAction;
-        this.pendingUnlockAction = null;
-        fn();
-      }
-    };
-
-    const unlockHandler = (): void => {
-      this.configureSafariPlaybackSession();
-      const ctx = this.ensureContext();
-      if (!ctx) return;
-
-      if (!this.unlocked) {
-        try {
-          const silent = ctx.createBuffer(1, 1, 22050);
-          const src = ctx.createBufferSource();
-          src.buffer = silent;
-          src.connect(ctx.destination);
-          src.start(0);
-          this.unlocked = true;
-        } catch {
-          // Ігноруємо
-        }
-      }
-
-      if (ctx.state === 'suspended') {
-        ctx
-          .resume()
-          .then(() => {
-            flushPendingUnlock();
-          })
-          .catch(() => {});
-      } else {
-        flushPendingUnlock();
-      }
-    };
-
-    window.addEventListener('pointerdown', unlockHandler, { capture: true, passive: true });
-    window.addEventListener('touchstart', unlockHandler, { capture: true, passive: true });
+  private flushPendingUnlock(): void {
+    if (this.pendingUnlockAction && this.audioCtx && this.audioCtx.state === 'running') {
+      const fn = this.pendingUnlockAction;
+      this.pendingUnlockAction = null;
+      fn();
+    }
   }
 
-  preload(clipIds: string[]): void {
-    for (const id of clipIds) {
-      if (id) {
-        this.loadClipBuffer(id).catch(() => {});
+  unlockFromUserGesture(): void {
+    this.configureSafariPlaybackSession();
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    if (!this.unlocked) {
+      try {
+        const silent = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = silent;
+        src.connect(ctx.destination);
+        src.start(0);
+        this.unlocked = true;
+      } catch {
+        // Ігноруємо
       }
+    }
+
+    if (ctx.state === 'suspended') {
+      ctx
+        .resume()
+        .then(() => this.flushPendingUnlock())
+        .catch(() => {});
+    } else {
+      this.flushPendingUnlock();
+    }
+  }
+
+  private installLifecycleAndUnlockListeners(): void {
+    if (this.listenersInstalled) return;
+    this.listenersInstalled = true;
+    attachAudioLifecycleListeners(
+      () => this.unlockFromUserGesture(),
+      () => {
+        this.stopAll();
+        if (this.audioCtx && this.audioCtx.state === 'running' && typeof this.audioCtx.suspend === 'function') {
+          this.audioCtx.suspend().catch(() => {});
+        }
+      },
+      () => this.configureSafariPlaybackSession()
+    );
+  }
+
+  preload(clipIds: string[], highPriority: boolean = false): void {
+    const missing = clipIds.filter((id) => Boolean(id) && !this.buffers.has(id));
+    if (missing.length > 0) {
+      this.preloadQueue.enqueue(missing, highPriority);
     }
   }
 
@@ -233,7 +241,7 @@ export class SoundManager {
   }
 
   playEffectPitched(clipId: string, rate: number = 1.0, volume: number = 0.85): void {
-    if (!clipId) return;
+    if (!clipId || this.muted) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     if (ctx.state === 'suspended') {
@@ -284,7 +292,7 @@ export class SoundManager {
   }
 
   private playVoiceInternal(clipId: string): void {
-    if (!clipId) return;
+    if (!clipId || this.muted) return;
     this.stopActiveVoice();
     const myVoiceToken = ++this.voicePlayToken;
     const ctx = this.ensureContext();
@@ -354,7 +362,7 @@ export class SoundManager {
     const ctx = this.ensureContext();
     const token = this.sequenceToken;
 
-    if (ctx && ctx.state === 'suspended') {
+    if (!this.muted && ctx && ctx.state === 'suspended') {
       const queuePending = (): void => {
         if (token !== this.sequenceToken) return;
         this.pendingUnlockAction = () => {
@@ -414,7 +422,7 @@ export class SoundManager {
       }
     };
 
-    if (current.clipId) {
+    if (current.clipId && !this.muted) {
       const clipId = current.clipId;
       const cached = this.buffers.get(clipId);
       if (cached) {
@@ -427,6 +435,8 @@ export class SoundManager {
           proceedAfterClip(this.getDurationMs(clipId));
         });
       }
+    } else if (current.clipId && this.muted) {
+      proceedAfterClip(current.onStepStart ? 180 : 0);
     } else {
       proceedAfterClip(0);
     }
@@ -446,7 +456,7 @@ export class SoundManager {
   }
 
   playLoop(clipId: string): void {
-    if (!clipId) return;
+    if (!clipId || this.muted) return;
     this.cancelSequence();
     this.stopLoop();
     this.activeLoopClipId = clipId;
@@ -481,22 +491,11 @@ export class SoundManager {
 
   private stopLoopSourceOnly(): void {
     if (this.activeLoopSource) {
-      try {
-        this.activeLoopSource.stop();
-      } catch {
-        // Ігноруємо
-      }
+      try { this.activeLoopSource.stop(); } catch { /* Ігноруємо */ }
       this.activeLoopSource = null;
     }
   }
 
-  stopLoop(): void {
-    this.activeLoopClipId = null;
-    this.stopLoopSourceOnly();
-  }
-
-  stopAll(): void {
-    this.cancelSequence();
-    this.stopLoop();
-  }
+  stopLoop(): void { this.activeLoopClipId = null; this.stopLoopSourceOnly(); }
+  stopAll(): void { this.cancelSequence(); this.stopLoop(); }
 }

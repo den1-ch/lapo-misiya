@@ -166,28 +166,21 @@ export class SyllableBridgeScreen implements AppScreen {
     this.wheelLeftEl = pickup.querySelector('#wheel-rear') as HTMLImageElement;
     this.wheelRightEl = pickup.querySelector('#wheel-front') as HTMLImageElement;
 
-    // Святкова картка перемоги після злиття складу (зміщена трохи ліворуч над річкою, щоб не затуляти острів з [М][А])
+    // Святкова картка перемоги після злиття складу (адаптивна ширина в responsive.css)
     const winCard = document.createElement('div');
-    winCard.className = 'character-showcase-card';
-    winCard.style.position = 'absolute';
-    winCard.style.left = '43%';
-    winCard.style.top = '53%';
-    winCard.style.transform = 'translate(-50%, -50%) scale(0.9)';
-    winCard.style.zIndex = '40';
-    winCard.style.minWidth = '430px';
-    winCard.style.padding = '24px 34px';
+    winCard.className = 'character-showcase-card bridge-win-card';
     winCard.style.display = 'none';
     winCard.innerHTML = `
-      <div id="win-syllable-big" style="font-size:74px;line-height:1;color:#E11D48;text-shadow:0 4px 0 rgba(225,29,72,0.16);">МА</div>
-      <div id="win-formula" style="font-size:24px;color:#0C4A6E;">«М» + «А» = МА</div>
-      <div style="display:flex;align-items:center;gap:16px;margin:8px 0;background:#F0F9FF;padding:12px 22px;border-radius:24px;border:2px solid #BAE6FD;">
-        <img id="win-word-img" src="assets/svg/img_poppy.svg" width="84" height="84" alt="" style="object-fit:contain;" />
+      <div id="win-syllable-big" class="bridge-win-syllable">МА</div>
+      <div id="win-formula" class="bridge-win-formula">«М» + «А» = МА</div>
+      <div class="bridge-win-example">
+        <img id="win-word-img" src="assets/svg/img_poppy.svg" width="84" height="84" alt="" />
         <div style="text-align:left;">
-          <div style="font-size:17px;color:#0284C7;font-weight:700;">як у слові</div>
-          <div id="win-word-title" style="font-size:34px;color:#0C4A6E;">МАК</div>
+          <div style="font-size:16px;color:#0284C7;font-weight:700;">як у слові</div>
+          <div id="win-word-title" class="bridge-win-word">МАК</div>
         </div>
       </div>
-      <div style="display:flex;gap:14px;margin-top:8px;">
+      <div class="game-action-row" style="margin-top:8px;">
         <button id="btn-win-replay" class="btn-secondary-replay">🔄 Ще раз</button>
         <button id="btn-win-next" class="btn-primary-next">Далі! 🚀</button>
       </div>
@@ -624,6 +617,14 @@ export class SyllableBridgeScreen implements AppScreen {
     const { width: w, height: h } = this.riverCanvas.getDimensions();
     if (w <= 10 || h <= 10) return;
 
+    const vw = window.innerWidth || w;
+    const sceneScale = vw < 820 ? Math.max(0.56, Math.min(1, vw / 860)) : 1;
+    const scaleCss = sceneScale < 1 ? `scale(${sceneScale.toFixed(3)})` : '';
+    this.vowelTileTopEl.style.transform = scaleCss;
+    this.vowelTileBottomEl.style.transform = scaleCss;
+    if (this.unloadedConsonantEl) this.unloadedConsonantEl.style.transform = scaleCss;
+    this.pickupEl.style.transform = scaleCss;
+
     // 1. Обчислюємо координати голосних та розвантаженої приголосної ([М] [А]) на острові
     let targetAnchor = this.riverCanvas.getVowelIslandAnchor(0, w, h);
     if (!this.twoIslandsMode) {
@@ -640,7 +641,7 @@ export class SyllableBridgeScreen implements AppScreen {
     }
 
     if (this.unloadedConsonantEl) {
-      this.unloadedConsonantEl.style.left = `${(targetAnchor.x - 46 - 98).toFixed(1)}px`;
+      this.unloadedConsonantEl.style.left = `${(targetAnchor.x - 46 - 98 * sceneScale).toFixed(1)}px`;
       this.unloadedConsonantEl.style.top = `${(targetAnchor.y - 46).toFixed(1)}px`;
     }
 

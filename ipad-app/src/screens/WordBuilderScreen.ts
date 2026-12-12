@@ -113,24 +113,14 @@ export class WordBuilderScreen implements AppScreen {
 
     // Центральна сцена Букваря
     const content = document.createElement('div');
-    content.style.position = 'relative';
-    content.style.zIndex = '18';
-    content.style.flex = '1';
-    content.style.display = 'flex';
-    content.style.flexDirection = 'column';
-    content.style.alignItems = 'center';
-    content.style.justifyContent = 'space-between';
-    content.style.padding = '4px 28px 20px 28px';
+    content.className = 'word-content';
     root.appendChild(content);
 
     // 1. Загадковий силует персонажа
     const charCard = document.createElement('div');
-    charCard.className = 'character-showcase-card';
-    charCard.style.cursor = 'pointer';
-    charCard.style.minWidth = '246px';
-    charCard.style.padding = '12px 28px';
+    charCard.className = 'character-showcase-card word-char-card';
     charCard.innerHTML = `
-      <img id="word-char-img" class="silhouette-mystery" src="assets/svg/img_cat.svg" width="114" height="114" alt="" style="object-fit:contain;transition:transform 0.45s cubic-bezier(0.34,1.56,0.64,1);" />
+      <img id="word-char-img" class="silhouette-mystery" src="assets/svg/img_cat.svg" width="114" height="114" alt="" style="transition:transform 0.45s cubic-bezier(0.34,1.56,0.64,1);" />
       <div id="word-char-badge" class="character-badge-pill">? ? ?</div>
     `;
     content.appendChild(charCard);
@@ -140,14 +130,7 @@ export class WordBuilderScreen implements AppScreen {
 
     // 2. Комірки слова + українські складові дуги Букваря під ними
     const wordBoard = document.createElement('div');
-    wordBoard.style.background = 'rgba(255, 255, 255, 0.78)';
-    wordBoard.style.borderRadius = '32px';
-    wordBoard.style.border = '3px solid #FFFFFF';
-    wordBoard.style.boxShadow = '0 10px 24px rgba(12, 74, 110, 0.10)';
-    wordBoard.style.padding = '20px 30px 10px 30px';
-    wordBoard.style.display = 'flex';
-    wordBoard.style.flexDirection = 'column';
-    wordBoard.style.alignItems = 'center';
+    wordBoard.className = 'word-board-card';
 
     const slotsRow = document.createElement('div');
     slotsRow.style.display = 'flex';
@@ -163,10 +146,7 @@ export class WordBuilderScreen implements AppScreen {
 
     // 3. Нижня полиця з 3D-магнітними літерами Букваря АБО кнопки «Ще раз / Далі!»
     const bottomArea = document.createElement('div');
-    bottomArea.style.minHeight = '126px';
-    bottomArea.style.display = 'flex';
-    bottomArea.style.alignItems = 'center';
-    bottomArea.style.justifyContent = 'center';
+    bottomArea.className = 'word-bottom-area';
 
     const trayRow = document.createElement('div');
     trayRow.style.display = 'flex';
@@ -178,8 +158,8 @@ export class WordBuilderScreen implements AppScreen {
     this.trayRowEl = trayRow;
 
     const actionRow = document.createElement('div');
+    actionRow.className = 'game-action-row';
     actionRow.style.display = 'none';
-    actionRow.style.gap = '18px';
     actionRow.innerHTML = `
       <button id="btn-word-replay" class="btn-secondary-replay">🔄 Ще раз</button>
       <button id="btn-word-next" class="btn-primary-next">Далі! 🚀</button>
@@ -235,7 +215,7 @@ export class WordBuilderScreen implements AppScreen {
 
     this.bindGlobalTilePointers();
 
-    this.resizeHandler = () => this.arcsCanvas?.render();
+    this.resizeHandler = () => this.applyResponsiveBoardSizing();
     window.addEventListener('resize', this.resizeHandler);
 
     this.initRafId = requestAnimationFrame(() => {
@@ -314,14 +294,10 @@ export class WordBuilderScreen implements AppScreen {
       this.slotsRowEl.innerHTML = '';
       this.slotEls = [];
       this.filledFlags = chars.map(() => false);
-      const slotSize = chars.length >= 6 ? 80 : chars.length === 5 ? 90 : 98;
-      this.slotsRowEl.style.gap = chars.length >= 6 ? '10px' : '14px';
 
       chars.forEach((expectedChar, idx) => {
         const slotBtn = document.createElement('button');
         slotBtn.className = 'word-slot';
-        slotBtn.style.width = `${slotSize}px`;
-        slotBtn.style.height = `${slotSize + 4}px`;
         slotBtn.textContent = '_';
         slotBtn.addEventListener('click', () => {
           if (this.isPromptPlaying) return;
@@ -358,16 +334,10 @@ export class WordBuilderScreen implements AppScreen {
       this.tiles = [];
 
       const pool = LevelRepository.buildShuffledLettersPool(task);
-      const tileW = pool.length >= 7 ? 84 : pool.length === 6 ? 94 : 102;
-      const tileH = pool.length >= 7 ? 92 : pool.length === 6 ? 100 : 108;
-      this.trayRowEl.style.gap = pool.length >= 7 ? '10px' : '14px';
       for (const ch of pool) {
         const isVowel = LevelRepository.isVowel(ch);
         const tileEl = document.createElement('div');
         tileEl.className = `bukvar-tile ${isVowel ? 'vowel' : 'consonant'}`;
-        tileEl.style.width = `${tileW}px`;
-        tileEl.style.height = `${tileH}px`;
-        if (pool.length >= 7) tileEl.style.fontSize = '38px';
         tileEl.style.cursor = 'grab';
         tileEl.textContent = ch;
 
@@ -377,6 +347,8 @@ export class WordBuilderScreen implements AppScreen {
         this.tiles.push(item);
       }
     }
+
+    this.applyResponsiveBoardSizing(false);
 
     if (this.arcsRafId !== null) {
       cancelAnimationFrame(this.arcsRafId);
@@ -388,6 +360,40 @@ export class WordBuilderScreen implements AppScreen {
     });
 
     this.playWordPrompt();
+  }
+
+  private applyResponsiveBoardSizing(rerenderArcs: boolean = true): void {
+    const vw = window.innerWidth || 1112;
+    const nSlots = Math.max(1, this.slotEls.length);
+    const nTiles = Math.max(1, this.tiles.length);
+    const slotGap = vw < 520 ? 6 : nSlots >= 6 ? 10 : 14;
+    const baseSlot = nSlots >= 6 ? 80 : nSlots === 5 ? 90 : 98;
+    const maxFitSlot = Math.floor((vw - 56 - slotGap * (nSlots - 1)) / nSlots);
+    const slotSize = Math.max(44, Math.min(baseSlot, maxFitSlot));
+    const slotFont = Math.round(slotSize * 0.46);
+
+    if (this.slotsRowEl) this.slotsRowEl.style.gap = `${slotGap}px`;
+    for (const s of this.slotEls) {
+      s.style.width = `${slotSize}px`;
+      s.style.height = `${slotSize + 4}px`;
+      s.style.fontSize = `${slotFont}px`;
+    }
+
+    const tileGap = vw < 520 ? 8 : nTiles >= 7 ? 10 : 14;
+    const baseTileW = nTiles >= 7 ? 84 : nTiles === 6 ? 94 : 102;
+    const colsPerRow = vw < 520 ? Math.min(nTiles, 4) : nTiles;
+    const maxFitTile = Math.floor((vw - 44 - tileGap * (colsPerRow - 1)) / colsPerRow);
+    const tileW = Math.max(54, Math.min(baseTileW, maxFitTile));
+    const tileH = Math.round(tileW * 1.07);
+    const tileFont = Math.round(tileW * 0.46);
+
+    if (this.trayRowEl) this.trayRowEl.style.gap = `${tileGap}px`;
+    for (const t of this.tiles) {
+      t.el.style.width = `${tileW}px`;
+      t.el.style.height = `${tileH}px`;
+      t.el.style.fontSize = `${tileFont}px`;
+    }
+    if (rerenderArcs) this.arcsCanvas?.render();
   }
 
   private playWordPrompt(): void {

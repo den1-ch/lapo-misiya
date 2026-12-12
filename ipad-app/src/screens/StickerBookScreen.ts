@@ -72,11 +72,7 @@ export class StickerBookScreen implements AppScreen {
 
     const grid = document.createElement('div');
     grid.id = 'stickers-grid';
-    grid.style.display = 'grid';
-    grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(182px, 1fr))';
-    grid.style.gap = '16px';
-    grid.style.maxWidth = '1060px';
-    grid.style.margin = '0 auto';
+    grid.className = 'stickers-grid';
     galleryWrap.appendChild(grid);
     root.appendChild(galleryWrap);
     this.gridEl = grid;

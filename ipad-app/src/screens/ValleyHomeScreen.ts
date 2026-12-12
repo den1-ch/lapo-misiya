@@ -334,13 +334,10 @@ export class ValleyHomeScreen implements AppScreen {
         <button id="btn-parent-lock" class="btn-circle" aria-label="Батьківський куточок" title="Для батьків">
           <img src="assets/svg/ic_parent_gate.svg" width="30" height="30" alt="" />
         </button>
-        <button id="btn-hero-tosia" class="mascot-canvas-btn" style="width:94px;height:94px;border-radius:47px;" aria-label="Цуценя Тося"></button>
+        <button id="btn-hero-tosia" class="mascot-canvas-btn valley-hero-tosia-btn" aria-label="Цуценя Тося"></button>
         <div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <h1 id="valley-title" class="valley-header-title">Лапо-Місія</h1>
-            <span id="app-version-badge" class="hud-pill" style="font-size:13px;font-weight:900;padding:4px 12px;background:#DCFCE7;color:#166534;border:2px solid #22C55E;box-shadow:0 2px 6px rgba(22,101,52,0.2);">v4.11 • Буквар</span>
-          </div>
-          <div id="valley-sub" style="font-size:17px;font-weight:700;color:#0369A1;">Пригоди з Цуценям Тосею</div>
+          <h1 id="valley-title" class="valley-header-title">Лапо-Місія</h1>
+          <div id="valley-sub" class="valley-sub-title">Пригоди з Цуценям Тосею</div>
         </div>
       </div>
       <div class="hud-group">
@@ -582,7 +579,13 @@ export class ValleyHomeScreen implements AppScreen {
     setAttr('riverWarmShimmer', 'opacity', p.riverWarmOpacity);
     setAttr('ambientTintOverlay', 'opacity', p.tintOpacity);
 
-    // Заголовки у верхній панелі
+    // Заголовки у верхній панелі та безшовний фон viewport
+    const mapVp = this.rootEl.querySelector('.valley-map-viewport');
+    if (mapVp) {
+      mapVp.classList.toggle('tod-morning', key === 'morning');
+      mapVp.classList.toggle('tod-day', key === 'day');
+      mapVp.classList.toggle('tod-evening', isEvening);
+    }
     const titleEl = this.rootEl.querySelector('#valley-title') as HTMLElement;
     const subEl = this.rootEl.querySelector('#valley-sub') as HTMLElement;
     if (titleEl) titleEl.classList.toggle('evening', isEvening);
@@ -785,11 +788,17 @@ export class ValleyHomeScreen implements AppScreen {
     if (!this.ambientCanvas || !this.ambientCtx) return;
     const rect = this.ambientCanvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    this.cw = Math.max(320, rect.width);
-    this.ch = Math.max(200, rect.height);
+    this.cw = Math.max(320, rect.width || window.innerWidth || 1112);
+    this.ch = Math.max(200, rect.height || window.innerHeight || 834);
     this.ambientCanvas.width = this.cw * dpr;
     this.ambientCanvas.height = this.ch * dpr;
     this.ambientCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const svgEl = this.rootEl?.querySelector('#valleySvg');
+    if (svgEl) {
+      const vw = window.innerWidth || this.cw;
+      const vh = window.innerHeight || this.ch;
+      svgEl.setAttribute('viewBox', vw / Math.max(1, vh) < 0.85 ? '85 75 950 550' : '0 0 1120 700');
+    }
   }
 
   private spawnCelebrationBurst(): void {
@@ -910,7 +919,7 @@ export class ValleyHomeScreen implements AppScreen {
 
   private getValleySvgMarkup(): string {
     return `
-      <svg id="valleySvg" viewBox="0 0 1120 700" class="valley-svg-map" preserveAspectRatio="xMidYMid slice" aria-label="Ілюстрована карта Казкової Долини Пригод">
+      <svg id="valleySvg" viewBox="0 0 1120 700" class="valley-svg-map" preserveAspectRatio="xMidYMid meet" aria-label="Ілюстрована карта Казкової Долини Пригод">
         <defs>
           <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
             <stop id="skyStopTop" class="sky-transition" offset="0%" stop-color="#7DD3FC" />
@@ -954,8 +963,8 @@ export class ValleyHomeScreen implements AppScreen {
           </filter>
         </defs>
 
-        <!-- 1. SKY & CELESTIAL BODIES -->
-        <rect x="0" y="0" width="1120" height="420" fill="url(#skyGrad)" />
+        <!-- 1. SKY & CELESTIAL BODIES (розширено поза 1120×700 для безшовної адаптивності) -->
+        <rect x="-1200" y="-1200" width="3520" height="1640" fill="url(#skyGrad)" />
 
         <!-- Evening Stars Group -->
         <g id="starsGroup" opacity="0" class="sky-transition">
@@ -998,7 +1007,7 @@ export class ValleyHomeScreen implements AppScreen {
         </g>
 
         <!-- 2. ROLLING HILLS & VALLEY TERRAIN -->
-        <path d="M -20 290 Q 190 190 420 250 T 860 225 Q 1010 205 1140 265 L 1140 700 L -20 700 Z" fill="url(#farHillGrad)" />
+        <path d="M -1200 280 L -20 290 Q 190 190 420 250 T 860 225 Q 1010 205 1140 265 L 2320 260 L 2320 2000 L -1200 2000 Z" fill="url(#farHillGrad)" />
 
         <g id="distantTrees" opacity="0.85">
           <g transform="translate(390, 212)">
@@ -1017,8 +1026,8 @@ export class ValleyHomeScreen implements AppScreen {
           </g>
         </g>
 
-        <path d="M -20 355 Q 240 265 530 330 T 1140 310 L 1140 700 L -20 700 Z" fill="url(#midHillGrad)" />
-        <path d="M -20 455 Q 310 390 630 445 T 1140 420 L 1140 720 L -20 720 Z" fill="url(#foreValleyGrad)" />
+        <path d="M -1200 350 L -20 355 Q 240 265 530 330 T 1140 310 L 2320 315 L 2320 2000 L -1200 2000 Z" fill="url(#midHillGrad)" />
+        <path d="M -1200 450 L -20 455 Q 310 390 630 445 T 1140 420 L 2320 430 L 2320 2000 L -1200 2000 Z" fill="url(#foreValleyGrad)" />
 
         <g stroke="#6EE7B7" stroke-width="3" stroke-linecap="round" opacity="0.55" fill="none">
           <path d="M 95 430 q 4 -9 9 -2 m -4 2 q 3 -11 8 -4" />
@@ -1344,7 +1353,7 @@ export class ValleyHomeScreen implements AppScreen {
         </g>
 
         <!-- Вечірнє напівпрозоре затемнення -->
-        <rect id="ambientTintOverlay" x="0" y="0" width="1120" height="700" fill="#1E1B4B" opacity="0" style="pointer-events: none;" class="sky-transition" />
+        <rect id="ambientTintOverlay" x="-1200" y="-1200" width="3520" height="3400" fill="#1E1B4B" opacity="0" style="pointer-events: none;" class="sky-transition" />
       </svg>
     `;
   }

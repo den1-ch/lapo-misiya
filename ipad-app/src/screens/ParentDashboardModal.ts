@@ -20,7 +20,7 @@ interface AdultMathChallenge {
   answer: number;
 }
 
-const PARENT_DASHBOARD_VERSION = 'v4.11';
+const PARENT_DASHBOARD_VERSION = 'v5.0';
 
 export class ParentDashboardModal {
   private readonly soundManager: SoundManager;
@@ -281,7 +281,7 @@ export class ParentDashboardModal {
         <button id="btn-dash-close" class="btn-circle" style="width:52px;height:52px;font-size:24px;" aria-label="Закрити">✕</button>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;">
+      <div class="parent-stats-grid">
         <div style="background:#FFFBEB;border:3px solid #FDE68A;border-radius:22px;padding:14px 18px;">
           <div style="font-size:15px;color:#92400E;font-weight:700;">Зірочок зібрано</div>
           <div style="font-size:32px;color:#B45309;">⭐ ${totalStars}</div>
@@ -304,6 +304,14 @@ export class ParentDashboardModal {
       <div style="background:#FFF7ED;border:2px solid #FED7AA;border-radius:22px;padding:14px 18px;margin-bottom:16px;">
         <div style="font-size:18px;color:#9A3412;margin-bottom:6px;">💪 Ще тренуємося</div>
         <div>${renderChips(practice, '#FFEDD5', '#FDBA74', '#7C2D12', 'Наразі немає складних слів — чудова робота!')}</div>
+      </div>
+
+      <div class="parent-sound-row">
+        <div>
+          <div style="font-size:18px;color:#0C4A6E;">🔊 Звук та озвучка</div>
+          <div id="sound-mute-subtitle" style="font-size:14px;color:#0369A1;font-weight:700;">Озвучка літер, складів і слів у грі</div>
+        </div>
+        <button id="btn-toggle-sound-mute" type="button" style="height:44px;padding:0 18px;border-radius:22px;font-size:16px;"></button>
       </div>
 
       <div id="family-photos-mount"></div>
@@ -399,7 +407,26 @@ export class ParentDashboardModal {
     const closeBtn = card.querySelector('#btn-dash-close') as HTMLButtonElement;
     const doneBtn = card.querySelector('#btn-dash-done') as HTMLButtonElement;
     const resetBtn = card.querySelector('#btn-reset-progress') as HTMLButtonElement;
-    const springTargets: HTMLElement[] = [closeBtn, doneBtn, resetBtn];
+    const muteBtn = card.querySelector('#btn-toggle-sound-mute') as HTMLButtonElement;
+    const muteSubEl = card.querySelector('#sound-mute-subtitle') as HTMLDivElement;
+    const springTargets: HTMLElement[] = [closeBtn, doneBtn, resetBtn, muteBtn];
+
+    const refreshMuteButton = (): void => {
+      const muted = this.soundManager.isMuted();
+      muteBtn.textContent = muted ? '🔇 Вимкнено' : '🔊 Увімкнено';
+      muteBtn.style.background = muted ? '#E2E8F0' : '#0284C7';
+      muteBtn.style.color = muted ? '#475569' : '#FFFFFF';
+      muteSubEl.textContent = muted ? 'Звук тимчасово вимкнено (зберігається на пристрої)' : 'Озвучка літер, складів і слів увімкнена';
+    };
+    refreshMuteButton();
+    muteBtn.addEventListener('click', () => {
+      const nextMuted = !this.soundManager.isMuted();
+      this.soundManager.setMuted(nextMuted);
+      refreshMuteButton();
+      if (!nextMuted) {
+        this.soundManager.playEffectPitched('snd_pop', 1.18, 0.45);
+      }
+    });
 
     if (DEV_QA && this.qaHooks) {
       const qaHooks = this.qaHooks;

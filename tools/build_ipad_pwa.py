@@ -441,7 +441,7 @@ def collect_ordered_modules(entry_file: Path, include_qa: bool = False) -> List[
     visited: Set[Path] = set()
     order: List[Path] = []
     qa_dir = (SRC_DIR / "qa").resolve()
-    import_re = re.compile(r"""(?m)^\s*import\s+(?:[^'"]*?\s+from\s+)?['"](\.[^'"]+)['"]\s*;?""")
+    import_re = re.compile(r"""(?m)^\s*import\s+(?!type\b)(?:[\s\S]*?\s+from\s+)?['"](\.[^'"]+)['"]\s*;?""")
 
     def dfs(path: Path) -> None:
         if path in visited:
@@ -450,12 +450,8 @@ def collect_ordered_modules(entry_file: Path, include_qa: bool = False) -> List[
             return
         visited.add(path)
         raw = path.read_text(encoding="utf-8")
-        for line in raw.splitlines():
-            if re.match(r"^\s*import\s+type\b", line):
-                continue
-            m = import_re.match(line)
-            if m:
-                dfs(resolve_ts_import(path, m.group(1)))
+        for m in import_re.finditer(raw):
+            dfs(resolve_ts_import(path, m.group(1)))
         order.append(path)
 
     dfs(entry_file.resolve())
@@ -564,8 +560,10 @@ def build_dist(lan_dev: bool = False) -> Tuple[int, str]:
 
     styles_out = DIST_DIR / "assets"
     styles_out.mkdir(parents=True, exist_ok=True)
-    css_src = SRC_DIR / "styles" / "ipad-1112x834.css"
-    (styles_out / "ipad-1112x834.css").write_text(css_src.read_text(encoding="utf-8"), encoding="utf-8")
+    for css_name in ("ipad-1112x834.css", "responsive.css"):
+        css_src = SRC_DIR / "styles" / css_name
+        if css_src.exists():
+            (styles_out / css_name).write_text(css_src.read_text(encoding="utf-8"), encoding="utf-8")
 
     bundle_js = bundle_typescript_entry(SRC_DIR / "main.ts", include_qa=lan_dev)
     bundle_out = styles_out / "app.bundle.js"
@@ -575,6 +573,7 @@ def build_dist(lan_dev: bool = False) -> Tuple[int, str]:
 
     index_html = (IPAD_DIR / "index.html").read_text(encoding="utf-8")
     index_html = index_html.replace('/src/styles/ipad-1112x834.css', 'assets/ipad-1112x834.css')
+    index_html = index_html.replace('/src/styles/responsive.css', 'assets/responsive.css')
     index_html = index_html.replace(
         '<script type="module" src="/src/main.ts"></script>',
         '<script defer src="assets/app.bundle.js"></script>',
@@ -604,6 +603,7 @@ def build_dist(lan_dev: bool = False) -> Tuple[int, str]:
     index_versioned = (
         index_html
         .replace('assets/ipad-1112x834.css', f'assets/ipad-1112x834.css?v={version_hash}')
+        .replace('assets/responsive.css', f'assets/responsive.css?v={version_hash}')
         .replace('assets/app.bundle.js', f'assets/app.bundle.js?v={version_hash}')
     )
     (DIST_DIR / "index.html").write_text(index_versioned, encoding="utf-8")

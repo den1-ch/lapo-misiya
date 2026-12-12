@@ -97,26 +97,16 @@ export class SyllableTrainScreen implements AppScreen {
     root.appendChild(hud);
     this.starsValEl = hud.querySelector('#train-stars') as HTMLElement;
 
-    // Основна вертикальна компоновка під iPad 1112×834 pt
+    // Основна адаптивна вертикальна компоновка
     const content = document.createElement('div');
-    content.style.position = 'relative';
-    content.style.zIndex = '18';
-    content.style.flex = '1';
-    content.style.display = 'flex';
-    content.style.flexDirection = 'column';
-    content.style.alignItems = 'center';
-    content.style.justifyContent = 'space-between';
-    content.style.padding = '4px 24px 18px 24px';
+    content.className = 'train-content';
     root.appendChild(content);
 
     // 1. Загадковий силует персонажа зверху
     const charCard = document.createElement('div');
-    charCard.className = 'character-showcase-card';
-    charCard.style.cursor = 'pointer';
-    charCard.style.minWidth = '240px';
-    charCard.style.padding = '12px 26px';
+    charCard.className = 'character-showcase-card train-char-card';
     charCard.innerHTML = `
-      <img id="train-char-img" class="silhouette-mystery" src="assets/svg/img_fish.svg" width="108" height="108" alt="" style="object-fit:contain;" />
+      <img id="train-char-img" class="silhouette-mystery" src="assets/svg/img_fish.svg" width="108" height="108" alt="" />
       <div id="train-char-badge" class="character-badge-pill">? ? ?</div>
     `;
     content.appendChild(charCard);
@@ -124,17 +114,9 @@ export class SyllableTrainScreen implements AppScreen {
     this.charImgEl = charCard.querySelector('#train-char-img') as HTMLImageElement;
     this.charBadgeEl = charCard.querySelector('#train-char-badge') as HTMLDivElement;
 
-    // 2. Залізнична колія на всю ширину екрана (від краю до краю!) + Локомотив впритул до вагончика
+    // 2. Залізнична колія на всю ширину екрана + Локомотив впритул до вагончика
     const trackStage = document.createElement('div');
-    trackStage.style.position = 'relative';
-    trackStage.style.width = '100vw';
-    trackStage.style.marginLeft = '-24px';
-    trackStage.style.marginRight = '-24px';
-    trackStage.style.height = '192px';
-    trackStage.style.display = 'flex';
-    trackStage.style.alignItems = 'flex-end';
-    trackStage.style.justifyContent = 'center';
-    trackStage.style.paddingBottom = '18px';
+    trackStage.className = 'train-track-stage';
 
     const trackBar = document.createElement('div');
     trackBar.id = 'train-fullwidth-track';
@@ -150,22 +132,12 @@ export class SyllableTrainScreen implements AppScreen {
     trackStage.appendChild(trackBar);
 
     const trainRow = document.createElement('div');
-    trainRow.style.position = 'relative';
-    trainRow.style.zIndex = '5';
-    trainRow.style.display = 'flex';
-    trainRow.style.alignItems = 'flex-end';
-    trainRow.style.gap = '0px';
-    trainRow.style.willChange = 'transform';
+    trainRow.className = 'train-row';
 
     // Локомотив (перший склад ліворуч) підігнаний впритул до зчіпки та рівень коліс точно на рейках
     const locoBtn = document.createElement('button');
-    locoBtn.style.position = 'relative';
-    locoBtn.style.width = '204px';
-    locoBtn.style.height = '204px';
+    locoBtn.className = 'train-loco-btn';
     locoBtn.style.marginRight = '-34px';
-    locoBtn.style.marginBottom = '-20px';
-    locoBtn.style.zIndex = '3';
-    locoBtn.style.willChange = 'transform';
     locoBtn.innerHTML = `
       <img src="assets/svg/img_train.svg" width="204" height="204" alt="" style="display:block;" />
       <div id="loco-syl-badge" style="
@@ -189,21 +161,9 @@ export class SyllableTrainScreen implements AppScreen {
     coupler.style.border = '2px solid #94A3B8';
     trainRow.appendChild(coupler);
 
-    // Слот для другого вагончика («?») впритул до зчіпки (240×160px)
+    // Слот для другого вагончика («?») впритул до зчіпки
     const dropSlot = document.createElement('div');
-    dropSlot.style.position = 'relative';
-    dropSlot.style.width = '240px';
-    dropSlot.style.height = '160px';
-    dropSlot.style.marginLeft = '-6px';
-    dropSlot.style.zIndex = '3';
-    dropSlot.style.borderRadius = '28px';
-    dropSlot.style.border = '4px dashed #38BDF8';
-    dropSlot.style.background = 'rgba(240, 249, 255, 0.84)';
-    dropSlot.style.display = 'flex';
-    dropSlot.style.alignItems = 'center';
-    dropSlot.style.justifyContent = 'center';
-    dropSlot.style.fontSize = '52px';
-    dropSlot.style.color = '#0284C7';
+    dropSlot.className = 'train-drop-slot';
     dropSlot.textContent = '?';
     trainRow.appendChild(dropSlot);
 
@@ -214,22 +174,16 @@ export class SyllableTrainScreen implements AppScreen {
 
     // 3. Нижнє депо на 3 вагончики АБО святкові кнопки після зчеплення
     const bottomArea = document.createElement('div');
-    bottomArea.style.minHeight = '164px';
-    bottomArea.style.display = 'flex';
-    bottomArea.style.alignItems = 'center';
-    bottomArea.style.justifyContent = 'center';
+    bottomArea.className = 'train-bottom-area';
 
     const depotRow = document.createElement('div');
-    depotRow.style.display = 'flex';
-    depotRow.style.alignItems = 'center';
-    depotRow.style.justifyContent = 'center';
-    depotRow.style.gap = '28px';
+    depotRow.className = 'train-depot-row';
     bottomArea.appendChild(depotRow);
     this.depotRowEl = depotRow;
 
     const actionRow = document.createElement('div');
+    actionRow.className = 'game-action-row';
     actionRow.style.display = 'none';
-    actionRow.style.gap = '18px';
     actionRow.innerHTML = `
       <button id="btn-train-replay" class="btn-secondary-replay">🔄 Ще раз</button>
       <button id="btn-train-next" class="btn-primary-next">Далі! 🚀</button>
@@ -306,12 +260,8 @@ export class SyllableTrainScreen implements AppScreen {
 
   private renderWagonMarkup(syllable: string): string {
     return `
-      <img src="assets/svg/ic_train_wagon.svg" width="240" height="160" alt="" style="display:block;" />
-      <div class="wagon-syl-pill" style="
-        position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
-        min-width:104px;height:66px;padding:0 18px;border-radius:20px;
-        background:#FFFFFF;border:3px solid #BAE6FD;box-shadow:0 4px 0 rgba(12,74,110,0.14);
-        display:flex;align-items:center;justify-content:center;font-size:42px;color:#0C4A6E;">${syllable}</div>
+      <img src="assets/svg/ic_train_wagon.svg" class="train-wagon-img" width="240" height="160" alt="" />
+      <div class="wagon-syl-pill">${syllable}</div>
     `;
   }
 
@@ -326,7 +276,7 @@ export class SyllableTrainScreen implements AppScreen {
     this.dragState = null;
 
     if (this.trainRowEl) {
-      this.trainRowEl.style.transform = 'translate3d(0, 0, 0)';
+      this.trainRowEl.style.transform = '';
     }
     if (this.charImgEl && this.charBadgeEl) {
       const imgEl = this.charImgEl;
@@ -371,12 +321,7 @@ export class SyllableTrainScreen implements AppScreen {
       const shuffled = shuffleArray(task.wagonOptions);
       for (const opt of shuffled) {
         const wEl = document.createElement('div');
-        wEl.style.position = 'relative';
-        wEl.style.width = '240px';
-        wEl.style.height = '160px';
-        wEl.style.cursor = 'grab';
-        wEl.style.touchAction = 'none';
-        wEl.style.willChange = 'transform';
+        wEl.className = 'train-wagon-item';
         wEl.innerHTML = this.renderWagonMarkup(opt.syllable);
 
         const dw: DraggableWagon = { el: wEl, option: opt };
@@ -632,7 +577,12 @@ export class SyllableTrainScreen implements AppScreen {
       if (this.trainRowEl) {
         const bounceY = -Math.abs(Math.sin(this.chugAnimSec * 16)) * 6;
         const shiftX = Math.sin(this.chugAnimSec * 5) * 10;
-        this.trainRowEl.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${bounceY.toFixed(1)}px, 0)`;
+        const vw = window.innerWidth || 1112;
+        const sc = vw <= 460 ? 0.64 : vw <= 680 ? 0.74 : 1;
+        this.trainRowEl.style.transform =
+          sc < 1
+            ? `translate3d(${shiftX.toFixed(1)}px, ${bounceY.toFixed(1)}px, 0) scale(${sc})`
+            : `translate3d(${shiftX.toFixed(1)}px, ${bounceY.toFixed(1)}px, 0)`;
       }
     }
   }

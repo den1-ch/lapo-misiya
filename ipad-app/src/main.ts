@@ -19,6 +19,7 @@ import { ValleyHomeScreen } from './screens/ValleyHomeScreen';
 import { WordBuilderScreen } from './screens/WordBuilderScreen';
 import { BubblePartyOverlay } from './views/BubblePartyOverlay';
 import { ConfettiOverlay } from './views/ConfettiOverlay';
+import { WelcomeSplashOverlay } from './views/WelcomeSplashOverlay';
 
 function installChildProofSafariGuards(): void {
   // 1. Блокуємо подвійний тап для Smart Zoom у Safari iPadOS 17+ (включно з SVG-картою Долини Пригод!)
@@ -180,9 +181,9 @@ function bootstrapApp(): void {
   installChildProofSafariGuards();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v4.11';
+  win.__APP_VERSION__ = 'v5.0';
   console.log(
-    '%c🐾 Лапо-Місія v4.11 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v5.0 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 
@@ -237,6 +238,14 @@ function bootstrapApp(): void {
   router.register(ScreenId.STICKERS, (ctx) => new StickerBookScreen(ctx));
 
   router.navigate(ScreenId.VALLEY);
+
+  if (WelcomeSplashOverlay.shouldShow()) {
+    const splash = new WelcomeSplashOverlay(() => {
+      soundManager.unlockFromUserGesture();
+      soundManager.playPop();
+    });
+    splash.mount(document.body);
+  }
 }
 
 if (typeof document !== 'undefined') {

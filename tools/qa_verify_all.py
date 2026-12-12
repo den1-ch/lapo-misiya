@@ -278,16 +278,16 @@ def verify_version_sync() -> None:
     expected_tag = f"v{ver}"
 
     checks = [
-        ("app/src/main/res/layout/activity_main.xml", REPO_ROOT / "app" / "src" / "main" / "res" / "layout" / "activity_main.xml"),
-        ("ipad-app/index.html", IPAD_DIR / "index.html"),
-        ("ipad-app/src/main.ts", SRC_DIR / "main.ts"),
-        ("ipad-app/src/screens/ValleyHomeScreen.ts", SRC_DIR / "screens" / "ValleyHomeScreen.ts"),
-        ("ipad-app/src/screens/ParentDashboardModal.ts", SRC_DIR / "screens" / "ParentDashboardModal.ts"),
+        ("app/src/main/res/layout/activity_main.xml", REPO_ROOT / "app" / "src" / "main" / "res" / "layout" / "activity_main.xml", expected_tag),
+        ("ipad-app/index.html", IPAD_DIR / "index.html", expected_tag),
+        ("ipad-app/package.json", IPAD_DIR / "package.json", f'"version": "{ver}'),
+        ("ipad-app/src/main.ts", SRC_DIR / "main.ts", expected_tag),
+        ("ipad-app/src/screens/ParentDashboardModal.ts", SRC_DIR / "screens" / "ParentDashboardModal.ts", expected_tag),
     ]
     mismatches = []
-    for label, path in checks:
-        if expected_tag not in path.read_text(encoding="utf-8"):
-            mismatches.append(f"{label} (очікувалось {expected_tag})")
+    for label, path, needle in checks:
+        if needle not in path.read_text(encoding="utf-8"):
+            mismatches.append(f"{label} (очікувалось {needle})")
     if mismatches:
         raise RuntimeError(
             "❌ Розсинхрон версій між платформами (AGENTS.md Rule 3):\n  " + "\n  ".join(mismatches)
@@ -414,8 +414,8 @@ globalThis.clearTimeout = (id) => {
   timerMap.delete(id);
 };
 
-// Mock WebAudio AudioContext (підтримує suspended -> async resume() для Safari iPadOS)
-const audioMetrics = { starts: 0, stops: 0, resumes: 0 };
+// Mock WebAudio AudioContext (підтримує suspended -> async resume() та suspend() для Safari iPadOS)
+const audioMetrics = { starts: 0, stops: 0, resumes: 0, suspends: 0 };
 let mockAudioCtxInstance = null;
 class MockAudioContext {
   constructor() {
@@ -432,6 +432,11 @@ class MockAudioContext {
     return Promise.resolve().then(() => {
       this.state = "running";
     });
+  }
+  suspend() {
+    audioMetrics.suspends++;
+    this.state = "suspended";
+    return Promise.resolve();
   }
   createBuffer(_ch, len, sr) {
     return { duration: len / (sr || 24000) };
@@ -503,6 +508,12 @@ globalThis.localStorage = {
   getItem: (k) => (k in memStore ? memStore[k] : null),
   setItem: (k, v) => { memStore[k] = String(v); },
   removeItem: (k) => { delete memStore[k]; },
+};
+const sessionMemStore = {};
+globalThis.sessionStorage = {
+  getItem: (k) => (k in sessionMemStore ? sessionMemStore[k] : null),
+  setItem: (k, v) => { sessionMemStore[k] = String(v); },
+  removeItem: (k) => { delete sessionMemStore[k]; },
 };
 
 function makeCtx2d() {
@@ -726,6 +737,7 @@ bodyEl.appendChild(stage);
 const docListeners = {};
 globalThis.document = {
   readyState: "complete",
+  hidden: false,
   body: bodyEl,
   addEventListener(ev, fn) { (docListeners[ev] = docListeners[ev] || []).push(fn); },
   removeEventListener(ev, fn) {
@@ -740,6 +752,9 @@ globalThis.document = {
   querySelector: (sel) => bodyEl.querySelector(sel),
   querySelectorAll: (sel) => (sel === "canvas" ? allCreatedElements.filter((e) => e.tagName === "CANVAS") : bodyEl.querySelectorAll(sel)),
   elementFromPoint: () => stage,
+};
+globalThis.dispatchDocumentEvent = (ev, payload) => {
+  for (const fn of (docListeners[ev] || []).slice()) fn(payload || {});
 };
 """
 
@@ -850,6 +865,24 @@ router.register(ScreenId.TRAIN, (c) => new SyllableTrainScreen(c));
 router.register(ScreenId.WORDS, (c) => new WordBuilderScreen(c));
 router.register(ScreenId.STICKERS, (c) => new StickerBookScreen(c));
 
+// Test 0: 1-tap WelcomeSplashOverlay на старті (розблоковує Safari WebAudio та зникає після 1 дотику)
+{
+  const splashEl = document.getElementById("welcome-splash-overlay");
+  if (!splashEl) throw new Error("Regression: WelcomeSplashOverlay must mount #welcome-splash-overlay on first open!");
+  const playBtn = splashEl.querySelector("#btn-welcome-play");
+  if (!playBtn) throw new Error("Regression: WelcomeSplashOverlay missing #btn-welcome-play button!");
+  const ctx = sm.ensureContext();
+  if (ctx) ctx.state = "suspended";
+  playBtn.click();
+  await advanceClock(320);
+  if (document.getElementById("welcome-splash-overlay") !== null) {
+    throw new Error("Regression: WelcomeSplashOverlay did not remove itself after #btn-welcome-play tap!");
+  }
+  if (ctx && ctx.state !== "running") {
+    throw new Error("Regression: WelcomeSplashOverlay tap did not unlock Safari AudioContext!");
+  }
+}
+
 // Test A: Safari suspended AudioContext first-touch unlock race (SoundManager.ts)
 {
   const ctx = sm.ensureContext();
@@ -868,9 +901,28 @@ router.register(ScreenId.STICKERS, (c) => new StickerBookScreen(c));
   }
 }
 
-// Test B: ValleyHomeScreen station tap deduplication (pointerup + click must fire ONCE)
+// Test B: ValleyHomeScreen station tap deduplication + NO dev version badge + responsive SVG viewBox
 router.navigate(ScreenId.VALLEY);
 await flushFrames(5);
+if (stage.querySelector("#app-version-badge") !== null) {
+  throw new Error("Regression: ValleyHomeScreen child HUD must NOT show #app-version-badge!");
+}
+{
+  const valleySvg = stage.querySelector("#valleySvg");
+  if (!valleySvg || valleySvg.getAttribute("preserveAspectRatio") !== "xMidYMid meet") {
+    throw new Error("Regression: ValleyHomeScreen #valleySvg must use preserveAspectRatio='xMidYMid meet'!");
+  }
+  globalThis.innerWidth = 390; globalThis.innerHeight = 844;
+  globalThis.dispatchWindowEvent("resize", {});
+  if (valleySvg.getAttribute("viewBox") !== "85 75 950 550") {
+    throw new Error("Regression: ValleyHomeScreen portrait viewBox expected '85 75 950 550', got " + valleySvg.getAttribute("viewBox"));
+  }
+  globalThis.innerWidth = 1112; globalThis.innerHeight = 834;
+  globalThis.dispatchWindowEvent("resize", {});
+  if (valleySvg.getAttribute("viewBox") !== "0 0 1120 700") {
+    throw new Error("Regression: ValleyHomeScreen landscape viewBox expected '0 0 1120 700', got " + valleySvg.getAttribute("viewBox"));
+  }
+}
 stage.querySelector("#btn-hero-tosia").click();
 stage.querySelector("#btn-time-of-day").click();
 await flushFrames(3);
@@ -1200,12 +1252,94 @@ if (!dblPrevented) {
   if (fps.hasCustomPhoto("img_dad")) {
     throw new Error("FamilyPhotosSection 1-click reset failed to clear img_dad!");
   }
+  // Перевірка перемикача звуку (Mute/Unmute) у Батьківському куточку + localStorage + неблокуючий playSequence
+  const muteBtn = parentModal.backdropEl.querySelector("#btn-toggle-sound-mute");
+  if (!muteBtn) throw new Error("ParentDashboardModal missing #btn-toggle-sound-mute button!");
+  muteBtn.click();
+  if (!sm.isMuted() || globalThis.localStorage.getItem("paw_reading_muted_v1") !== "1") {
+    throw new Error("Sound mute toggle did not persist muted='1' to localStorage!");
+  }
+  const startsWhileMutedBefore = audioMetrics.starts;
+  let mutedStepHit = false;
+  let mutedSeqDone = false;
+  sm.playVoice("snd_ma");
+  sm.playEffect("snd_pop");
+  sm.playSequence(
+    [SoundManager.stepWithAction("snd_ma", 40, () => { mutedStepHit = true; })],
+    () => { mutedSeqDone = true; }
+  );
+  await advanceClock(400);
+  if (audioMetrics.starts !== startsWhileMutedBefore) {
+    throw new Error("Regression: SoundManager played audio while muted!");
+  }
+  if (!mutedStepHit || !mutedSeqDone) {
+    throw new Error("Regression: Muted playSequence must still invoke onStepStart and onComplete so games never soft-lock!");
+  }
+  muteBtn.click();
+  if (sm.isMuted() || globalThis.localStorage.getItem("paw_reading_muted_v1") !== "0") {
+    throw new Error("Sound mute toggle did not restore unmuted='0' in localStorage!");
+  }
+
   parentModal.backdropEl.querySelector("#btn-dash-close").click();
   if (parentModal.backdropEl !== null) throw new Error("ParentDashboardModal did not close on #btn-dash-close!");
 }
 
-// Multi-viewport layout test (1112x764 Safari with tabs bar + 834x1112 Portrait + 1112x834 Standalone PWA)
-for (const [vw, vh] of [[1112, 764], [834, 1112], [1112, 834]]) {
+// Test G2: SoundManager visibilitychange / pagehide stop + AudioPreloadQueue batch limit (<= 6 concurrent)
+{
+  sm.playLoop("snd_m_loop");
+  await advanceClock(80);
+  const stopsBeforeVis = audioMetrics.stops;
+  document.hidden = true;
+  globalThis.dispatchDocumentEvent("visibilitychange", {});
+  if (audioMetrics.stops <= stopsBeforeVis || sm.activeLoopClipId !== null) {
+    throw new Error("Regression: SoundManager did not stop active loop on visibilitychange(hidden=true)!");
+  }
+  document.hidden = false;
+  globalThis.dispatchDocumentEvent("visibilitychange", {});
+  if (mockAudioCtxInstance) mockAudioCtxInstance.state = "running";
+
+  sm.playLoop("snd_m_loop");
+  await advanceClock(80);
+  const stopsBeforeHide = audioMetrics.stops;
+  globalThis.dispatchWindowEvent("pagehide", {});
+  if (audioMetrics.stops <= stopsBeforeHide || sm.activeLoopClipId !== null) {
+    throw new Error("Regression: SoundManager did not stop active loop on pagehide!");
+  }
+
+  let activeJobs = 0;
+  let peakJobs = 0;
+  let completedJobs = 0;
+  const q = new AudioPreloadQueue(async () => {
+    activeJobs++;
+    if (activeJobs > peakJobs) peakJobs = activeJobs;
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    activeJobs--;
+    completedJobs++;
+  }, 6);
+  q.enqueue(Array.from({ length: 24 }, (_, idx) => "clip_" + idx), false);
+  await advanceClock(500);
+  if (completedJobs !== 24 || peakJobs > 6 || peakJobs < 2) {
+    throw new Error("Regression: AudioPreloadQueue batch concurrency failed (completed=" + completedJobs + ", peak=" + peakJobs + ")!");
+  }
+}
+
+// Test G3: ScreenRouter try/catch error boundary (crash in game screen safely recovers to VALLEY)
+{
+  const errRouter = new ScreenRouter(stage);
+  errRouter.setContext(appCtx);
+  errRouter.register(ScreenId.VALLEY, (c) => new ValleyHomeScreen(c));
+  errRouter.register(ScreenId.BRIDGE, () => ({
+    mount() { throw new Error("Simulated screen crash"); },
+    destroy() {},
+  }));
+  errRouter.navigate(ScreenId.BRIDGE);
+  if (errRouter.getCurrentScreenId() !== ScreenId.VALLEY) {
+    throw new Error("Regression: ScreenRouter error boundary failed to recover to VALLEY on screen mount crash!");
+  }
+}
+
+// Multi-viewport layout test (iPhone SE, iPhone 14, iPad Portrait, iPad Landscape, Safari Tabs, Desktop)
+for (const [vw, vh] of [[375, 667], [390, 844], [768, 1024], [834, 1112], [1112, 764], [1112, 834], [1440, 900]]) {
   globalThis.innerWidth = vw;
   globalThis.innerHeight = vh;
   stage.width = vw; stage.height = vh;
