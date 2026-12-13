@@ -5,12 +5,6 @@
     "isLoop": false,
     "category": "voice_prompt"
   },
-  "prompt_bonus": {
-    "file": "assets/audio/prompt_bonus.m4a?v=28433",
-    "durationMs": 2215,
-    "isLoop": false,
-    "category": "voice_prompt"
-  },
   "prompt_bridge": {
     "file": "assets/audio/prompt_bridge.m4a?v=46694",
     "durationMs": 3635,

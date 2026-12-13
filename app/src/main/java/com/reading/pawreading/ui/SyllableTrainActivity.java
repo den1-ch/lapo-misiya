@@ -107,7 +107,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
     }
 
     private void preloadTrainAudio() {
-        soundManager.preload(R.raw.prompt_train, R.raw.prompt_hint, R.raw.prompt_bonus);
+        soundManager.preload(R.raw.prompt_train, R.raw.prompt_hint, R.raw.snd_success);
         for (SyllableTrainTask t : tasks) {
             soundManager.preload(
                     t.getFirstSyllableAudioRes(),

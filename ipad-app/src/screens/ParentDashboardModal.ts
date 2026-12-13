@@ -20,7 +20,7 @@ interface AdultMathChallenge {
   answer: number;
 }
 
-const PARENT_DASHBOARD_VERSION = 'v5.3';
+const PARENT_DASHBOARD_VERSION = 'v5.4';
 
 export class ParentDashboardModal {
   private readonly soundManager: SoundManager;

@@ -79,7 +79,7 @@ export class BubblePartyOverlay {
     }
 
     this.canvas.style.display = 'block';
-    soundManager.playSound('prompt_bonus');
+    soundManager.playSound('snd_success');
 
     this.unsubscribe = proMotionLoop.subscribe((dt) => {
       this.elapsedPartySec += dt;

@@ -137,14 +137,15 @@ def gate_2_shared_assets_audit() -> None:
 def verify_audio_regressions() -> None:
     import wave
 
-    # Регресія bug-20261117-224014: prompt_bonus.wav має містити лише лагідне «Лопай кольорові бульбашки!» (<2.5с) без гучного «Ура, свято!»
+    # Регресія bug-20261117-224014 + bug-20261213-001731:
+    # Свято бульбашок (BubbleParty) грає легкий святковий дзвіночок snd_success замість голосового prompt_bonus.wav
     pb = SHARED_RAW_DIR / "prompt_bonus.wav"
-    with wave.open(str(pb), "rb") as wf:
-        dur_ms = wf.getnframes() * 1000 // wf.getframerate()
-    if dur_ms > 2600 or dur_ms < 1400:
-        raise RuntimeError(
-            f"❌ Регресія звуку prompt_bonus.wav: тривалість {dur_ms}мс поза межами [1400..2600]мс (перевірте відсутність 'Ура, свято!')!"
-        )
+    if pb.exists():
+        raise RuntimeError("❌ Регресія bug-20261213-001731: голосовий prompt_bonus.wav має бути видалений (BubbleParty використовує snd_success)!")
+    bp_ts = (REPO_ROOT / "ipad-app" / "src" / "views" / "BubblePartyOverlay.ts").read_text(encoding="utf-8")
+    bp_java = (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "ui" / "view" / "BubblePartyOverlayView.java").read_text(encoding="utf-8")
+    if "playSound('snd_success')" not in bp_ts or "playSound(R.raw.snd_success)" not in bp_java:
+        raise RuntimeError("❌ Регресія bug-20261213-001731: BubblePartyOverlay (TS + Java) має відтворювати snd_success замість prompt_bonus!")
 
     # Регресія bug-20261119-235329: вагончик «РЕ» (snd_re.wav) та «НЕ» (snd_ne.wav) не повинні генеруватися без українського якоря (Ї/І/Є),
     # інакше мультимовний TTS читає «Ре» м'яко по-російськи як «Рє»!

@@ -94,7 +94,7 @@ export class SoundManager {
     // Спочатку пріоритетно завантажуємо критичні UI-ефекти та похвалу, решту — батчами по 6 файлів у фоні
     const priorityIds = [
       'snd_pop', 'snd_snap', 'snd_wrong', 'snd_success', 'prompt_bridge', 'prompt_balloon',
-      'prompt_train', 'prompt_word', 'prompt_stickers', 'prompt_hint', 'prompt_bonus', ...PRAISE_IDS,
+      'prompt_train', 'prompt_word', 'prompt_stickers', 'prompt_hint', ...PRAISE_IDS,
     ];
     this.preload(priorityIds, true);
     setTimeout(() => this.preload(Object.keys(this.manifest), false), 180);

@@ -314,7 +314,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
     }
 
     private void preloadAllSyllableAudio() {
-        soundManager.preload(R.raw.prompt_bridge, R.raw.prompt_bonus);
+        soundManager.preload(R.raw.prompt_bridge, R.raw.snd_success);
         for (SyllableTask task : tasks) {
             soundManager.preload(
                     task.getSoundConsonantLoopRes(),

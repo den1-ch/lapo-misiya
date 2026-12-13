@@ -140,7 +140,7 @@ public class BalloonPopActivity extends BaseChildActivity {
     }
 
     private void preloadAudio() {
-        soundManager.preload(R.raw.prompt_balloon, R.raw.prompt_bonus);
+        soundManager.preload(R.raw.prompt_balloon, R.raw.snd_success);
         for (BalloonTask task : tasks) {
             for (BalloonTask.BalloonChoice c : task.getShuffledChoices()) {
                 soundManager.preload(c.getAudioResId());

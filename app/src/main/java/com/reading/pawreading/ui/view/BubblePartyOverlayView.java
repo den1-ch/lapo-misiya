@@ -109,7 +109,7 @@ public class BubblePartyOverlayView extends View {
 
             setVisibility(VISIBLE);
             setClickable(true);
-            soundManager.playSound(R.raw.prompt_bonus);
+            soundManager.playSound(R.raw.snd_success);
 
             lastMs = System.currentTimeMillis();
             animator = ValueAnimator.ofFloat(0f, 1f);

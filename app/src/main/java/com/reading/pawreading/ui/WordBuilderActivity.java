@@ -104,7 +104,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         progressManager = new ProgressManager(this);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
-        soundManager.preload(R.raw.prompt_word, R.raw.prompt_hint, R.raw.prompt_bonus);
+        soundManager.preload(R.raw.prompt_word, R.raw.prompt_hint, R.raw.snd_success);
 
         bindViews();
         selectRound(progressManager.getFirstEnabledRound());
