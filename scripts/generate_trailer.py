@@ -109,12 +109,12 @@ SCENES: List[SceneSpec] = [
             "no dialogue, no speech, no music, no text."
         ),
         subtitles={
-            "uk": "Знайомтеся — це Тося! З нею діти від трьох до шести читають українською легко й без сліз.",
-            "en": "Meet Tosia! With her, kids aged three to six learn to read in Ukrainian joyfully and without tears.",
+            "uk": "Знайомтеся — це Тося! З нею діти починають читати українською легко й без сліз.",
+            "en": "Meet Tosia! With her, kids start learning to read in Ukrainian easily and without tears.",
         },
         tts_text={
-            "uk": "Знайомтеся — це Тося! З нею діти від трьох до шести читають українською легко й без сліз.",
-            "en": "Meet Tosia! With her, kids aged three to six learn to read in Ukrainian joyfully and without tears.",
+            "uk": "Знайомтеся — це Тося! З нею діти починають читати українською легко й без сліз.",
+            "en": "Meet Tosia! With her, kids start learning to read in Ukrainian easily and without tears.",
         },
     ),
     SceneSpec(
