@@ -76,7 +76,7 @@ export function enforceAllowedOrigin(container: HTMLElement): boolean {
         border:4px solid #BAE6FD;box-shadow:0 20px 44px rgba(12,74,110,0.22);
       ">
         <div style="font-size:48px;line-height:1;margin-bottom:10px;">🐾</div>
-        <h1 style="margin:0 0 10px 0;font-size:26px;font-weight:900;color:#0C4A6E;">Лапо-Місія — Офіційна версія</h1>
+        <h1 style="margin:0 0 10px 0;font-size:26px;font-weight:900;color:#0C4A6E;">Лапо-Місія™ — Офіційна версія</h1>
         <p style="margin:0 0 18px 0;font-size:16px;line-height:1.5;font-weight:700;color:#334155;">
           Ця копія запущена на неавторизованому домені. Безпечна безкоштовна версія гри
           «Лапо-Місія» від <strong>OrbitAtomLab</strong> доступна лише за офіційною адресою:
