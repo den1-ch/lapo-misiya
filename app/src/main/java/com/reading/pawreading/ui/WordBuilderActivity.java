@@ -31,6 +31,7 @@ import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.WordTask;
+import com.reading.pawreading.ui.util.AdaptiveLayoutHelper;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.BubblePartyOverlayView;
 import com.reading.pawreading.ui.view.ConfettiView;
@@ -395,24 +396,26 @@ public class WordBuilderActivity extends BaseChildActivity {
         slotViews.clear();
         slotFilled = new boolean[wordLength];
 
-        int slotWidthDp = wordLength <= 3 ? 68 : (wordLength == 4 ? 60 : (wordLength == 5 ? 52 : 44));
-        int slotHeightDp = wordLength <= 3 ? 78 : (wordLength == 4 ? 70 : (wordLength == 5 ? 62 : 56));
-        float textSp = wordLength <= 3 ? 34f : (wordLength == 4 ? 30f : (wordLength == 5 ? 26f : 22f));
+        AdaptiveLayoutHelper.TileSpec spec = AdaptiveLayoutHelper.computeWordSlotSpec(
+                wordLength,
+                getResources().getInteger(R.integer.word_tile_scale_percent),
+                getResources().getBoolean(R.bool.word_compact_height)
+        );
 
         for (int i = 0; i < wordLength; i++) {
             TextView slot = new TextView(this);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    dpToPx(slotWidthDp), dpToPx(slotHeightDp)
+                    dpToPx(spec.widthDp), dpToPx(spec.heightDp)
             );
             if (i > 0) {
-                lp.setMarginStart(dpToPx(8));
+                lp.setMarginStart(dpToPx(spec.gapDp));
             }
             slot.setLayoutParams(lp);
             slot.setBackgroundResource(R.drawable.bg_slot_empty);
             slot.setGravity(Gravity.CENTER);
             slot.setText("_");
             slot.setTextColor(ContextCompat.getColor(this, R.color.slot_border));
-            slot.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
+            slot.setTextSize(TypedValue.COMPLEX_UNIT_SP, spec.textSp);
             slot.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
 
             final int idx = i;
@@ -435,18 +438,22 @@ public class WordBuilderActivity extends BaseChildActivity {
         List<String> letters = task.buildShuffledLettersPool();
         int count = letters.size();
 
-        int tileWidthDp = count <= 4 ? 66 : (count == 5 ? 56 : (count == 6 ? 48 : 42));
-        int tileHeightDp = count <= 4 ? 80 : (count == 5 ? 72 : (count == 6 ? 64 : 58));
-        float textSp = count <= 4 ? 34f : (count == 5 ? 28f : (count == 6 ? 24f : 21f));
+        int maxRowWidthDp = Math.min(getResources().getConfiguration().screenWidthDp, 860) - 48;
+        AdaptiveLayoutHelper.TileSpec spec = AdaptiveLayoutHelper.computeWordTileSpec(
+                count,
+                getResources().getInteger(R.integer.word_tile_scale_percent),
+                getResources().getBoolean(R.bool.word_compact_height),
+                maxRowWidthDp
+        );
 
         for (int i = 0; i < count; i++) {
             String letter = letters.get(i);
             TextView tile = new TextView(this);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    dpToPx(tileWidthDp), dpToPx(tileHeightDp)
+                    dpToPx(spec.widthDp), dpToPx(spec.heightDp)
             );
             if (i > 0) {
-                lp.setMarginStart(dpToPx(8));
+                lp.setMarginStart(dpToPx(spec.gapDp));
             }
             tile.setLayoutParams(lp);
             tile.setBackgroundResource(getBukvarTileDrawable(letter));
@@ -454,7 +461,7 @@ public class WordBuilderActivity extends BaseChildActivity {
             tile.setGravity(Gravity.CENTER);
             tile.setText(letter);
             tile.setTextColor(ContextCompat.getColor(this, R.color.white));
-            tile.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
+            tile.setTextSize(TypedValue.COMPLEX_UNIT_SP, spec.textSp);
             tile.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
             tile.setElevation(dpToPx(5));
 

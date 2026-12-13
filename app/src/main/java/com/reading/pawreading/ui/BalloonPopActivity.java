@@ -204,9 +204,9 @@ public class BalloonPopActivity extends BaseChildActivity {
         List<BalloonTask.BalloonChoice> choices = task.getShuffledChoices();
 
         int stageW = Math.max(balloonsStage.getWidth(), dpToPx(300));
-        int stageH = Math.max(balloonsStage.getHeight(), dpToPx(500));
-        int balloonW = dpToPx(116);
-        int balloonH = dpToPx(148);
+        int stageH = Math.max(balloonsStage.getHeight(), dpToPx(220));
+        int balloonW = getResources().getDimensionPixelSize(R.dimen.balloon_width);
+        int balloonH = getResources().getDimensionPixelSize(R.dimen.balloon_height);
 
         float laneWidth = stageW / 3f;
         float density = getResources().getDisplayMetrics().density;
@@ -259,8 +259,8 @@ public class BalloonPopActivity extends BaseChildActivity {
         if (isFinishing() || isDestroyed() || roundSolved || flightStarted) return;
         flightStarted = true;
 
-        int stageH = Math.max(balloonsStage.getHeight(), dpToPx(500));
-        int balloonH = dpToPx(148);
+        int stageH = Math.max(balloonsStage.getHeight(), dpToPx(220));
+        int balloonH = getResources().getDimensionPixelSize(R.dimen.balloon_height);
 
         for (int i = 0; i < activeBalloons.size(); i++) {
             FloatingBalloon fb = activeBalloons.get(i);

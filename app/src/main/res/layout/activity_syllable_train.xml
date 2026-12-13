@@ -8,323 +8,346 @@
     android:clipToPadding="false"
     android:splitMotionEvents="false">
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/safeContentContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:orientation="vertical"
-        android:paddingStart="14dp"
-        android:paddingTop="74dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="16dp"
         android:splitMotionEvents="false">
 
-        <!-- Сцена персонажа та потяг із двома вагончиками-складами -->
-        <FrameLayout
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_showcase_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:elevation="4dp"
-            android:padding="14dp">
+            android:orientation="vertical"
+            android:paddingStart="@dimen/game_content_side_padding"
+            android:paddingTop="@dimen/game_content_top_padding"
+            android:paddingEnd="@dimen/game_content_side_padding"
+            android:paddingBottom="@dimen/game_content_bottom_padding"
+            android:splitMotionEvents="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/game_content_max_width">
 
-            <com.reading.pawreading.ui.view.PuppyMascotView
-                android:id="@+id/ivPuppyHelper"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
-                android:layout_gravity="top|start"
-                android:background="@drawable/bg_floating_pill"
-                android:elevation="4dp"
-                android:importantForAccessibility="no"
-                android:padding="4dp"
-                app:srcCompat="@drawable/ic_puppy_mascot" />
-
-            <LinearLayout
+            <!-- Сцена персонажа та потяг із двома вагончиками-складами -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipChildren="false"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <!-- Сцена загаданого предмета/тваринки -->
-                <FrameLayout
-                    android:id="@+id/characterStage"
-                    android:layout_width="172dp"
-                    android:layout_height="172dp"
-                    android:background="@drawable/bg_character_stage">
-
-                    <ImageView
-                        android:id="@+id/ivCharacter"
-                        android:layout_width="132dp"
-                        android:layout_height="132dp"
-                        android:layout_gravity="center"
-                        android:importantForAccessibility="no"
-                        app:srcCompat="@drawable/img_fish" />
-
-                    <TextView
-                        android:id="@+id/tvCharacterBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="bottom|center_horizontal"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_floating_pill"
-                        android:paddingStart="14dp"
-                        android:paddingTop="2dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="2dp"
-                        android:text="@string/who_is_hiding"
-                        android:textColor="@color/text_slate"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </FrameLayout>
-
-                <!-- Залізнична колія з живим паралакс-пейзажем, клубами пари та потягом: [🚂 РИ] + [ _ ] -->
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:clipChildren="false">
-
-                    <!-- Рухомий український пейзаж із вітряками, соняшниками та кольоровою парою -->
-                    <com.reading.pawreading.ui.view.TrainLandscapeView
-                        android:id="@+id/trainLandscapeView"
-                        android:layout_width="match_parent"
-                        android:layout_height="128dp"
-                        android:layout_gravity="bottom" />
-
-                    <!-- Клуби білої пари з труби паровоза при зчепленні -->
-                    <ImageView
-                        android:id="@+id/ivSteamPuff1"
-                        android:layout_width="42dp"
-                        android:layout_height="28dp"
-                        android:layout_gravity="top|start"
-                        android:layout_marginStart="46dp"
-                        android:alpha="0"
-                        android:importantForAccessibility="no"
-                        app:srcCompat="@drawable/ic_cloud" />
-
-                    <ImageView
-                        android:id="@+id/ivSteamPuff2"
-                        android:layout_width="30dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="top|start"
-                        android:layout_marginStart="64dp"
-                        android:alpha="0"
-                        android:importantForAccessibility="no"
-                        app:srcCompat="@drawable/ic_cloud" />
-
-                    <!-- Залізнична колія зі шпалами -->
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="22dp"
-                        android:layout_gravity="bottom"
-                        android:importantForAccessibility="no"
-                        android:scaleType="fitXY"
-                        app:srcCompat="@drawable/ic_railway_track" />
-
-                    <LinearLayout
-                        android:id="@+id/trainAssemblyRow"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="horizontal"
-                        android:paddingTop="14dp"
-                        android:paddingBottom="14dp">
-
-                        <!-- Локомотив (Перший склад): адаптивна ширина без переповнення на 360dp екранах -->
-                        <LinearLayout
-                            android:id="@+id/locomotiveCard"
-                            android:layout_width="0dp"
-                            android:layout_height="108dp"
-                            android:layout_weight="1.18"
-                            android:background="@drawable/bg_locomotive_card"
-                            android:elevation="6dp"
-                            android:gravity="center"
-                            android:orientation="horizontal"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp">
-
-                            <ImageView
-                                android:layout_width="58dp"
-                                android:layout_height="58dp"
-                                android:importantForAccessibility="no"
-                                app:srcCompat="@drawable/img_train" />
-
-                            <TextView
-                                android:id="@+id/tvLocomotiveSyllable"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:text="РИ"
-                                android:textColor="@color/white"
-                                android:textSize="34sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Зчіпка між вагонами -->
-                        <View
-                            android:layout_width="14dp"
-                            android:layout_height="10dp"
-                            android:background="@color/paw_amber_dark" />
-
-                        <!-- Слот для другого вагончика-складу -->
-                        <TextView
-                            android:id="@+id/tvWagonSlot"
-                            android:layout_width="0dp"
-                            android:layout_height="108dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_slot_empty"
-                            android:gravity="center"
-                            android:text="?"
-                            android:textColor="@color/slot_border"
-                            android:textSize="34sp"
-                            android:textStyle="bold" />
-
-                    </LinearLayout>
-                </FrameLayout>
-
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- Нижнє депо з 3 вагончиками-складами на вибір -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="128dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_showcase_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:elevation="12dp"
-            android:padding="10dp">
-
-            <LinearLayout
-                android:id="@+id/wagonsPoolContainer"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_showcase_card"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:splitMotionEvents="false" />
+                android:elevation="4dp"
+                android:padding="14dp">
 
-            <LinearLayout
-                android:id="@+id/trainActionRow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/btnReplayTrain"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
-                    android:layout_marginEnd="12dp"
+                <com.reading.pawreading.ui.view.PuppyMascotView
+                    android:id="@+id/ivPuppyHelper"
+                    android:layout_width="@dimen/mascot_helper_size"
+                    android:layout_height="@dimen/mascot_helper_size"
+                    android:layout_gravity="top|start"
                     android:background="@drawable/bg_floating_pill"
                     android:elevation="4dp"
+                    android:importantForAccessibility="no"
+                    android:padding="4dp"
+                    app:srcCompat="@drawable/ic_puppy_mascot" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
                     android:gravity="center"
-                    android:text="🔄"
-                    android:textSize="24sp" />
+                    android:orientation="vertical">
+
+                    <!-- Сцена загаданого предмета/тваринки -->
+                    <FrameLayout
+                        android:id="@+id/characterStage"
+                        android:layout_width="@dimen/train_character_stage_size"
+                        android:layout_height="@dimen/train_character_stage_size"
+                        android:background="@drawable/bg_character_stage">
+
+                        <ImageView
+                            android:id="@+id/ivCharacter"
+                            android:layout_width="@dimen/train_character_img_size"
+                            android:layout_height="@dimen/train_character_img_size"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            app:srcCompat="@drawable/img_fish" />
+
+                        <TextView
+                            android:id="@+id/tvCharacterBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="6dp"
+                            android:background="@drawable/bg_floating_pill"
+                            android:paddingStart="14dp"
+                            android:paddingTop="2dp"
+                            android:paddingEnd="14dp"
+                            android:paddingBottom="2dp"
+                            android:text="@string/who_is_hiding"
+                            android:textColor="@color/text_slate"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+
+                    <!-- Залізнична колія з живим паралакс-пейзажем, клубами пари та потягом -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:clipChildren="false">
+
+                        <com.reading.pawreading.ui.view.TrainLandscapeView
+                            android:id="@+id/trainLandscapeView"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/train_landscape_height"
+                            android:layout_gravity="bottom" />
+
+                        <ImageView
+                            android:id="@+id/ivSteamPuff1"
+                            android:layout_width="42dp"
+                            android:layout_height="28dp"
+                            android:layout_gravity="top|start"
+                            android:layout_marginStart="46dp"
+                            android:alpha="0"
+                            android:importantForAccessibility="no"
+                            app:srcCompat="@drawable/ic_cloud" />
+
+                        <ImageView
+                            android:id="@+id/ivSteamPuff2"
+                            android:layout_width="30dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="top|start"
+                            android:layout_marginStart="64dp"
+                            android:alpha="0"
+                            android:importantForAccessibility="no"
+                            app:srcCompat="@drawable/ic_cloud" />
+
+                        <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="22dp"
+                            android:layout_gravity="bottom"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitXY"
+                            app:srcCompat="@drawable/ic_railway_track" />
+
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clipChildren="false"
+                            android:paddingTop="14dp"
+                            android:paddingBottom="14dp">
+
+                            <LinearLayout
+                                android:id="@+id/trainAssemblyRow"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:orientation="horizontal"
+                                app:layout_constraintBottom_toBottomOf="parent"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintWidth_max="@dimen/train_assembly_max_width">
+
+                                <LinearLayout
+                                    android:id="@+id/locomotiveCard"
+                                    android:layout_width="0dp"
+                                    android:layout_height="@dimen/train_car_height"
+                                    android:layout_weight="1.18"
+                                    android:background="@drawable/bg_locomotive_card"
+                                    android:elevation="6dp"
+                                    android:gravity="center"
+                                    android:orientation="horizontal"
+                                    android:paddingStart="10dp"
+                                    android:paddingEnd="10dp">
+
+                                    <ImageView
+                                        android:layout_width="58dp"
+                                        android:layout_height="58dp"
+                                        android:importantForAccessibility="no"
+                                        app:srcCompat="@drawable/img_train" />
+
+                                    <TextView
+                                        android:id="@+id/tvLocomotiveSyllable"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:text="РИ"
+                                        android:textColor="@color/white"
+                                        android:textSize="@dimen/train_wagon_text_size"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="14dp"
+                                    android:layout_height="10dp"
+                                    android:background="@color/paw_amber_dark" />
+
+                                <TextView
+                                    android:id="@+id/tvWagonSlot"
+                                    android:layout_width="0dp"
+                                    android:layout_height="@dimen/train_car_height"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_slot_empty"
+                                    android:gravity="center"
+                                    android:text="?"
+                                    android:textColor="@color/slot_border"
+                                    android:textSize="@dimen/train_wagon_text_size"
+                                    android:textStyle="bold" />
+
+                            </LinearLayout>
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+                    </FrameLayout>
+
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Нижнє депо з 3 вагончиками-складами на вибір -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/train_depot_height"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_showcase_card"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:elevation="12dp"
+                android:padding="10dp">
+
+                <LinearLayout
+                    android:id="@+id/wagonsPoolContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:splitMotionEvents="false" />
+
+                <LinearLayout
+                    android:id="@+id/trainActionRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btnReplayTrain"
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_floating_pill"
+                        android:elevation="4dp"
+                        android:gravity="center"
+                        android:text="🔄"
+                        android:textSize="24sp" />
+
+                    <TextView
+                        android:id="@+id/btnNextTrain"
+                        android:layout_width="184dp"
+                        android:layout_height="64dp"
+                        android:background="@drawable/bg_btn_primary"
+                        android:elevation="4dp"
+                        android:gravity="center"
+                        android:text="@string/btn_next"
+                        android:textColor="@color/white"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </FrameLayout>
+
+        </LinearLayout>
+
+        <!-- Верхні плаваючі кнопки -->
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/hud_side_margin"
+            android:layout_marginTop="@dimen/hud_top_margin"
+            android:layout_marginEnd="@dimen/hud_side_margin"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/game_content_max_width">
+
+            <ImageButton
+                android:id="@+id/btnHome"
+                android:layout_width="@dimen/hud_btn_size"
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/bg_floating_pill"
+                android:contentDescription="@string/app_name"
+                android:elevation="6dp"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/ic_home" />
+
+            <LinearLayout
+                android:id="@+id/btnListen"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_listen_pill"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_speaker" />
 
                 <TextView
-                    android:id="@+id/btnNextTrain"
-                    android:layout_width="184dp"
-                    android:layout_height="64dp"
-                    android:background="@drawable/bg_btn_primary"
-                    android:elevation="4dp"
-                    android:gravity="center"
-                    android:text="@string/btn_next"
-                    android:textColor="@color/white"
-                    android:textSize="24sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/btn_listen"
+                    android:textColor="@color/text_navy"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/bg_floating_pill"
+                android:elevation="6dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_star" />
+
+                <TextView
+                    android:id="@+id/tvStars"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="0"
+                    android:textColor="@color/paw_amber_dark"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
-
-    </LinearLayout>
-
-    <!-- Верхні плаваючі кнопки -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginEnd="16dp">
-
-        <ImageButton
-            android:id="@+id/btnHome"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:layout_gravity="start|center_vertical"
-            android:background="@drawable/bg_floating_pill"
-            android:contentDescription="@string/app_name"
-            android:elevation="6dp"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            app:srcCompat="@drawable/ic_home" />
-
-        <LinearLayout
-            android:id="@+id/btnListen"
-            android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_listen_pill"
-            android:clickable="true"
-            android:elevation="6dp"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp">
-
-            <ImageView
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_speaker" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="@string/btn_listen"
-                android:textColor="@color/text_navy"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:layout_gravity="end|center_vertical"
-            android:background="@drawable/bg_floating_pill"
-            android:elevation="6dp"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="16dp">
-
-            <ImageView
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_star" />
-
-            <TextView
-                android:id="@+id/tvStars"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="0"
-                android:textColor="@color/paw_amber_dark"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <com.reading.pawreading.ui.view.ConfettiView
         android:id="@+id/confettiView"

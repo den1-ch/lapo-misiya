@@ -159,15 +159,15 @@ flowchart LR
 - [x] **2.2 Адаптивна іконка та підтримка API 24–25 (P0):** *(виконано в `v5.2`, Сесія 2A — кольорова адаптивна іконка Тосі + `<monochrome>` синхронізовано через `shared-assets/svg/`, піднято `minSdk 26`)*
   - Замінити білу лапку в `app/src/main/res/drawable/ic_launcher_foreground.xml` на кольоровий бренд-арт Цуценяти Тосі (ідентичний iPad-іконці) та додати `<monochrome>`-рівень у `mipmap-anydpi-v26/ic_launcher*.xml`.
   - Додати legacy-іконки `mipmap-mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi` (або підняти `minSdk 26`), щоб виключити краш на Android 7.0–7.1.
-- [ ] **2.3 Підтримка планшетів, складних екранів і Edge-to-Edge (P0):**
-  - Прибрати жорсткий `android:screenOrientation="portrait"` з усіх 7 активностей у `AndroidManifest.xml` (Android 16 ігнорує блокування орієнтації на екранах `sw ≥ 600dp`).
-  - Додати адаптивні лейаути (`layout-sw600dp` / `layout-land`) для планшетів і перевірити коректність відображення на 7" та 10" планшетах.
-  - Додати обробку `WindowInsetsCompat` (системні панелі + `displayCutout`) у `BaseChildActivity.java`, щоб HUD не перекривався вирізом камери на Android 15/16.
+- [x] **2.3 Підтримка планшетів, складних екранів і Edge-to-Edge (P0):** *(виконано в `v5.6`, Сесія 2B — прибрано `screenOrientation="portrait"` з усіх 7 активностей, додано `EdgeToEdge.enable` + `WindowInsetsCompat` (`Type.systemBars() | Type.displayCutout()`) у `BaseChildActivity.java`, створено `AdaptiveLayoutHelper.java`, `values*/dimens.xml` (`default`, `land`, `sw600dp`, `sw600dp-land`) та адаптивні макети `layout-land/` / `layout-sw600dp/` для телефонів у landscape і планшетів 7"/10")*
+  - [x] Прибрати жорсткий `android:screenOrientation="portrait"` з усіх 7 активностей у `AndroidManifest.xml` (Android 16 ігнорує блокування орієнтації на екранах `sw ≥ 600dp`).
+  - [x] Додати адаптивні лейаути (`layout-sw600dp` / `layout-land`) для планшетів і перевірити коректність відображення на 7" та 10" планшетах.
+  - [x] Додати обробку `WindowInsetsCompat` (системні панелі + `displayCutout`) у `BaseChildActivity.java`, щоб HUD не перекривався вирізом камери на Android 15/16.
 - [ ] **2.4 Приватність, Батьківський шлюз і чистота ресурсів (P0/P1):**
-  - У `AndroidManifest.xml` встановити `android:allowBackup="false"` (або додати `dataExtractionRules` лише для `paw_reading_progress.xml`).
-  - Видалити невикористовуваний `app/src/main/res/values/font_certs.xml`.
-  - Посилити Батьківський шлюз у `MainActivity.java` (доросла арифметика з числовим вводом, без 4-кнопкового вгадування).
-  - У `ParentDashboardActivity.java` додати: кнопку звуку/mute, опцію **«📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО)»** через системний Android Photo Picker (`PickVisualMedia`, без дозволу `READ_EXTERNAL_STORAGE`, локальне збереження в `filesDir`), номер версії застосунку (прибрати dev-бейдж `v4.9 • Буквар` із `activity_main.xml`), коротку підказку про «Закріплення застосунку (App Pinning)», посилання на `https://read.orbitatomlab.com/privacy.html`, `https://read.orbitatomlab.com/support.html` та `apps@orbitatomlab.com`.
+  - [x] У `AndroidManifest.xml` встановити `android:allowBackup="false"` *(виконано в `v5.6`, Сесія 2B)*.
+  - [x] Видалити невикористовуваний `app/src/main/res/values/font_certs.xml` (разом із `res/font/nunito_bold.xml`) *(виконано в `v5.6`, Сесія 2B)*.
+  - [ ] Посилити Батьківський шлюз у `MainActivity.java` (доросла арифметика з числовим вводом, без 4-кнопкового вгадування).
+  - [ ] У `ParentDashboardActivity.java` додати: кнопку звуку/mute, опцію **«📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО)»** через системний Android Photo Picker (`PickVisualMedia`, без дозволу `READ_EXTERNAL_STORAGE`, локальне збереження в `filesDir`), номер версії застосунку (прибрати dev-бейдж `v4.9 • Буквар` із `activity_main.xml`), коротку підказку про «Закріплення застосунку (App Pinning)», посилання на `https://read.orbitatomlab.com/privacy.html`, `https://read.orbitatomlab.com/support.html` та `apps@orbitatomlab.com`.
 
 ### 5.2 Якість, паритет і зменшення розміру `.aab` (P1)
 - [ ] **2.5 UX-фікси Android:**

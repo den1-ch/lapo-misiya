@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
+import com.reading.pawreading.BuildConfig;
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
@@ -63,6 +64,10 @@ public class MainActivity extends BaseChildActivity {
         pillTimeOfDay = findViewById(R.id.pillTimeOfDay);
         tvMenuStars = findViewById(R.id.tvMenuStars);
         tvMenuStickers = findViewById(R.id.tvMenuStickers);
+        TextView tvAppVersionBadge = findViewById(R.id.tvAppVersionBadge);
+        if (tvAppVersionBadge != null) {
+            tvAppVersionBadge.setText("v" + BuildConfig.VERSION_NAME + " • Буквар");
+        }
 
         ImageView ivMascotBadge = findViewById(R.id.ivMascotBadge);
         ImageButton btnParentGate = findViewById(R.id.btnParentGate);

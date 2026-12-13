@@ -4,9 +4,6 @@
         <item name="colorPrimary">@color/paw_blue</item>
         <item name="colorPrimaryVariant">@color/paw_blue_dark</item>
         <item name="colorSecondary">@color/paw_amber</item>
-        <item name="android:statusBarColor">@color/sky_bg_top</item>
-        <item name="android:navigationBarColor">@color/meadow_bg_bottom</item>
-        <item name="android:windowFullscreen">true</item>
         <item name="android:fontFamily">sans-serif-rounded</item>
         <item name="fontFamily">sans-serif-rounded</item>
     </style>

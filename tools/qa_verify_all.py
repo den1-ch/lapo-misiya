@@ -314,6 +314,41 @@ def verify_svg_regressions() -> None:
     if "keystore.properties" not in gitignore_txt:
         raise RuntimeError("❌ Регресія Фази 2A: keystore.properties має бути додано у .gitignore!")
 
+    # 9. Регресія Фази 2B: знято screenOrientation="portrait", allowBackup="false", видалено font_certs/nunito_bold,
+    #    Edge-to-Edge + WindowInsetsCompat (systemBars | displayCutout) у BaseChildActivity, адаптивні dimens/layout-land/sw600dp
+    manifest_txt = (REPO_ROOT / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
+    if "screenOrientation" in manifest_txt:
+        raise RuntimeError("❌ Регресія Фази 2B: AndroidManifest.xml не повинен містити жорсткий android:screenOrientation!")
+    if 'android:allowBackup="false"' not in manifest_txt:
+        raise RuntimeError('❌ Регресія Фази 2B: AndroidManifest.xml має встановлювати android:allowBackup="false"!')
+    for removed_font in (
+        REPO_ROOT / "app" / "src" / "main" / "res" / "values" / "font_certs.xml",
+        REPO_ROOT / "app" / "src" / "main" / "res" / "font" / "nunito_bold.xml",
+    ):
+        if removed_font.exists():
+            raise RuntimeError(f"❌ Регресія Фази 2B: застарілий GMS font-файл має бути видалений: {removed_font.relative_to(REPO_ROOT)}")
+    base_act_txt = (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "ui" / "BaseChildActivity.java").read_text(encoding="utf-8")
+    for token in ("ViewCompat.setOnApplyWindowInsetsListener", "WindowInsetsCompat.Type.displayCutout()", "EdgeToEdge.enable"):
+        if token not in base_act_txt:
+            raise RuntimeError(f"❌ Регресія Фази 2B: BaseChildActivity.java втратив `{token}`!")
+    android_res = REPO_ROOT / "app" / "src" / "main" / "res"
+    for req_rel in (
+        "values/dimens.xml",
+        "values-land/dimens.xml",
+        "values-sw600dp/dimens.xml",
+        "values-sw600dp-land/dimens.xml",
+        "layout-land/activity_main.xml",
+        "layout-sw600dp/activity_main.xml",
+        "layout-land/activity_syllable_bridge.xml",
+        "layout-land/activity_syllable_train.xml",
+        "layout-land/activity_word_builder.xml",
+    ):
+        if not (android_res / req_rel).exists():
+            raise RuntimeError(f"❌ Регресія Фази 2B: відсутній адаптивний ресурс app/src/main/res/{req_rel}!")
+    for base_layout in sorted((android_res / "layout").glob("activity_*.xml")):
+        if "safeContentContainer" not in base_layout.read_text(encoding="utf-8"):
+            raise RuntimeError(f"❌ Регресія Фази 2B: у {base_layout.name} відсутній @+id/safeContentContainer для Edge-to-Edge!")
+
 
 def verify_version_sync() -> None:
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")

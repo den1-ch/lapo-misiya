@@ -295,6 +295,10 @@ public class BridgeRiverView extends View {
         return (float) Math.sqrt(dx * dx + dy * dy);
     }
 
+    private boolean isCompactHeight(int h) {
+        return h > 0 && h < 500f * getResources().getDisplayMetrics().density;
+    }
+
     public float getStartShoreCenterY() {
         int h = getHeight() > 0 ? getHeight() : 1600;
         return forkMode ? h * 0.56f : h * 0.55f;
@@ -307,12 +311,12 @@ public class BridgeRiverView extends View {
 
     public float getUpperIslandCenterY() {
         int h = getHeight() > 0 ? getHeight() : 1600;
-        return h * 0.42f;
+        return isCompactHeight(h) ? h * 0.36f : h * 0.42f;
     }
 
     public float getLowerIslandCenterY() {
         int h = getHeight() > 0 ? getHeight() : 1600;
-        return h * 0.71f;
+        return isCompactHeight(h) ? h * 0.74f : h * 0.71f;
     }
 
     public float getBridgeLeftX() {
@@ -490,7 +494,8 @@ public class BridgeRiverView extends View {
 
         // 4. Лівий берег старту (піщана облямівка + зелений пагорб)
         float startY = getStartShoreCenterY();
-        tempRect.set(-w * 0.22f, startY - 118f * d, w * 0.29f, h + 40f * d);
+        float shoreTopHalf = Math.min(118f * d, h * 0.25f);
+        tempRect.set(-w * 0.22f, startY - shoreTopHalf, w * 0.29f, h + 40f * d);
         canvas.drawRoundRect(tempRect, 68f * d, 68f * d, sandPaint);
         tempRect.inset(8f * d, 8f * d);
         canvas.drawRoundRect(tempRect, 62f * d, 62f * d, grassPaint);
@@ -498,13 +503,16 @@ public class BridgeRiverView extends View {
         // 5. Правий острів (або 2 острови у режимі розвилки!) + пружний місток
         if (!forkMode) {
             float islandY = getSingleIslandCenterY();
-            drawIsland(canvas, w * 0.69f, islandY - 112f * d, w * 1.18f, islandY + 132f * d, d, true);
+            float singleTop = Math.min(112f * d, h * 0.26f);
+            float singleBot = Math.min(132f * d, h * 0.30f);
+            drawIsland(canvas, w * 0.69f, islandY - singleTop, w * 1.18f, islandY + singleBot, d, true);
             drawStraightBridge(canvas, getBridgeLeftX(), getBridgeRightX(), startY + 26f * d, d);
         } else {
             float upY = getUpperIslandCenterY();
             float lowY = getLowerIslandCenterY();
-            drawIsland(canvas, w * 0.69f, upY - 78f * d, w * 1.18f, upY + 84f * d, d, true);
-            drawIsland(canvas, w * 0.69f, lowY - 78f * d, w * 1.18f, lowY + 84f * d, d, false);
+            float forkHalf = Math.min(78f * d, (lowY - upY) * 0.44f);
+            drawIsland(canvas, w * 0.69f, upY - forkHalf, w * 1.18f, upY + forkHalf, d, true);
+            drawIsland(canvas, w * 0.69f, lowY - forkHalf, w * 1.18f, lowY + forkHalf, d, false);
             drawForkedBridge(
                     canvas,
                     getBridgeLeftX(),

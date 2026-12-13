@@ -105,7 +105,8 @@ public class StickerBookActivity extends BaseChildActivity {
             soundManager.preload(t.getWordAudioResId());
         }
 
-        int columns = 3;
+        int columns = getResources().getInteger(R.integer.sticker_grid_columns);
+        int cardHeightPx = getResources().getDimensionPixelSize(R.dimen.sticker_card_height);
         LinearLayout currentRow = null;
 
         for (int i = 0; i < allWords.size(); i++) {
@@ -127,13 +128,13 @@ public class StickerBookActivity extends BaseChildActivity {
             currentRow.addView(card);
         }
 
-        // Вирівнюємо останній рядок пустими комірками, якщо кількість не кратна 3
+        // Вирівнюємо останній рядок пустими комірками, якщо кількість не кратна кількості колонок
         int remainder = allWords.size() % columns;
         if (remainder != 0 && currentRow != null) {
             for (int pad = 0; pad < columns - remainder; pad++) {
                 View spacer = new View(this);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        0, dpToPx(134), 1f
+                        0, cardHeightPx, 1f
                 );
                 lp.setMarginStart(dpToPx(10));
                 spacer.setLayoutParams(lp);
@@ -143,8 +144,10 @@ public class StickerBookActivity extends BaseChildActivity {
     }
 
     private View createStickerCard(WordTask task, boolean unlocked, boolean addStartMargin) {
+        int cardHeightPx = getResources().getDimensionPixelSize(R.dimen.sticker_card_height);
+        int iconSizePx = getResources().getDimensionPixelSize(R.dimen.sticker_icon_size);
         LinearLayout card = new LinearLayout(this);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dpToPx(138), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, cardHeightPx, 1f);
         if (addStartMargin) {
             lp.setMarginStart(dpToPx(10));
         }
@@ -158,7 +161,7 @@ public class StickerBookActivity extends BaseChildActivity {
         card.setElevation(dpToPx(unlocked ? 5 : 1));
 
         ImageView icon = new ImageView(this);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dpToPx(74), dpToPx(74));
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSizePx, iconSizePx);
         icon.setLayoutParams(iconLp);
         icon.setImageResource(task.getImageResId());
 

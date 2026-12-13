@@ -6,163 +6,170 @@
     android:background="@color/sky_bg_mid"
     android:splitMotionEvents="false">
 
-    <!-- Небесна галявина з 3-шаровим паралаксом, де плавно летять 3D-фольговані кульки -->
     <FrameLayout
-        android:id="@+id/balloonSkyArea"
+        android:id="@+id/safeContentContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginStart="14dp"
-        android:layout_marginTop="74dp"
-        android:layout_marginEnd="14dp"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_sky_scene"
-        android:clipChildren="true"
         android:splitMotionEvents="false">
 
-        <!-- 3-шаровий паралакс-небосхил із променями сонця, монгольф'єрами та плануючими стрічками -->
-        <com.reading.pawreading.ui.view.BalloonSkySceneView
-            android:id="@+id/balloonSkySceneView"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <!-- Хмаринки -->
-        <ImageView
-            android:id="@+id/ivCloudLeft"
-            android:layout_width="86dp"
-            android:layout_height="56dp"
-            android:layout_gravity="top|start"
-            android:layout_marginStart="22dp"
-            android:layout_marginTop="42dp"
-            android:alpha="0.85"
-            android:importantForAccessibility="no"
-            app:srcCompat="@drawable/ic_cloud" />
-
-        <!-- Компактний індикатор серії з 5 кульок до Свята бульбашок -->
-        <LinearLayout
-            android:id="@+id/seriesProgressRow"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_floating_pill"
-            android:elevation="5dp"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp" />
-
-        <ImageView
-            android:id="@+id/ivCloudRight"
-            android:layout_width="104dp"
-            android:layout_height="68dp"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="60dp"
-            android:layout_marginEnd="22dp"
-            android:alpha="0.75"
-            android:importantForAccessibility="no"
-            app:srcCompat="@drawable/ic_cloud" />
-
-        <!-- Контейнер для 3 живих повітряних кульок -->
+        <!-- Небесна галявина з паралаксом, де плавно летять 3D-фольговані кульки -->
         <FrameLayout
-            android:id="@+id/balloonsStage"
+            android:id="@+id/balloonSkyArea"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipChildren="false" />
+            android:layout_marginStart="@dimen/game_content_side_padding"
+            android:layout_marginTop="@dimen/game_content_top_padding"
+            android:layout_marginEnd="@dimen/game_content_side_padding"
+            android:layout_marginBottom="@dimen/game_content_bottom_padding"
+            android:background="@drawable/bg_sky_scene"
+            android:clipChildren="true"
+            android:splitMotionEvents="false">
 
-        <!-- Живий помічник-цуценя Тося внизу -->
-        <com.reading.pawreading.ui.view.PuppyMascotView
-            android:id="@+id/ivPuppyHelper"
-            android:layout_width="78dp"
-            android:layout_height="78dp"
-            android:layout_gravity="bottom|start"
-            android:layout_marginStart="16dp"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/bg_floating_pill"
-            android:elevation="8dp"
-            android:importantForAccessibility="no"
-            android:padding="5dp"
-            app:srcCompat="@drawable/ic_puppy_mascot" />
+            <!-- 3-рівневий паралакс-небосхил із променями сонця, монгольф'єрами та плануючими стрічками -->
+            <com.reading.pawreading.ui.view.BalloonSkySceneView
+                android:id="@+id/balloonSkySceneView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
-    </FrameLayout>
+            <!-- Хмаринки -->
+            <ImageView
+                android:id="@+id/ivCloudLeft"
+                android:layout_width="86dp"
+                android:layout_height="56dp"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="22dp"
+                android:layout_marginTop="42dp"
+                android:alpha="0.85"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_cloud" />
 
-    <!-- Верхні плаваючі кнопки -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginEnd="16dp">
-
-        <ImageButton
-            android:id="@+id/btnHome"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:layout_gravity="start|center_vertical"
-            android:background="@drawable/bg_floating_pill"
-            android:contentDescription="@string/app_name"
-            android:elevation="6dp"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            app:srcCompat="@drawable/ic_home" />
-
-        <!-- Кнопка повтору звуку загаданої кульки -->
-        <LinearLayout
-            android:id="@+id/btnListen"
-            android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_listen_pill"
-            android:clickable="true"
-            android:elevation="6dp"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp">
+            <!-- Компактний індикатор серії з 5 кульок до Свята бульбашок -->
+            <LinearLayout
+                android:id="@+id/seriesProgressRow"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_floating_pill"
+                android:elevation="5dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp" />
 
             <ImageView
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:id="@+id/ivCloudRight"
+                android:layout_width="104dp"
+                android:layout_height="68dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="60dp"
+                android:layout_marginEnd="22dp"
+                android:alpha="0.75"
                 android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_speaker" />
+                app:srcCompat="@drawable/ic_cloud" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="@string/btn_listen"
-                android:textColor="@color/text_navy"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            <!-- Контейнер для 3 живих повітряних кульок -->
+            <FrameLayout
+                android:id="@+id/balloonsStage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipChildren="false" />
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:layout_gravity="end|center_vertical"
-            android:background="@drawable/bg_floating_pill"
-            android:elevation="6dp"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="16dp">
-
-            <ImageView
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+            <!-- Живий помічник-цуценя Тося внизу -->
+            <com.reading.pawreading.ui.view.PuppyMascotView
+                android:id="@+id/ivPuppyHelper"
+                android:layout_width="@dimen/mascot_scene_size"
+                android:layout_height="@dimen/mascot_scene_size"
+                android:layout_gravity="bottom|start"
+                android:layout_marginStart="14dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_floating_pill"
+                android:elevation="8dp"
                 android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_star" />
+                android:padding="5dp"
+                app:srcCompat="@drawable/ic_puppy_mascot" />
 
-            <TextView
-                android:id="@+id/tvStars"
+        </FrameLayout>
+
+        <!-- Верхні плаваючі кнопки -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/hud_side_margin"
+            android:layout_marginTop="@dimen/hud_top_margin"
+            android:layout_marginEnd="@dimen/hud_side_margin">
+
+            <ImageButton
+                android:id="@+id/btnHome"
+                android:layout_width="@dimen/hud_btn_size"
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/bg_floating_pill"
+                android:contentDescription="@string/app_name"
+                android:elevation="6dp"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/ic_home" />
+
+            <!-- Кнопка повтору звуку загаданої кульки -->
+            <LinearLayout
+                android:id="@+id/btnListen"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="0"
-                android:textColor="@color/paw_amber_dark"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_listen_pill"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_speaker" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/btn_listen"
+                    android:textColor="@color/text_navy"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/bg_floating_pill"
+                android:elevation="6dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_star" />
+
+                <TextView
+                    android:id="@+id/tvStars"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="0"
+                    android:textColor="@color/paw_amber_dark"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </FrameLayout>
     </FrameLayout>
 
     <com.reading.pawreading.ui.view.ConfettiView

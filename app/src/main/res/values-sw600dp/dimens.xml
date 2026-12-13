@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Планшети 7" та 10" (sw >= 600dp, portrait за замовчуванням): збільшені дитячі зони дотику -->
+    <dimen name="hud_btn_size">58dp</dimen>
+    <dimen name="hud_top_margin">18dp</dimen>
+    <dimen name="hud_side_margin">24dp</dimen>
+    <dimen name="game_content_top_padding">88dp</dimen>
+    <dimen name="game_content_bottom_padding">22dp</dimen>
+    <dimen name="game_content_side_padding">24dp</dimen>
+    <dimen name="mascot_helper_size">80dp</dimen>
+    <dimen name="mascot_scene_size">88dp</dimen>
+
+    <!-- Головний екран (2 колонки, центрований контейнер) -->
+    <dimen name="main_card_height">132dp</dimen>
+    <dimen name="main_card_icon_box">96dp</dimen>
+    <dimen name="main_card_icon_size">80dp</dimen>
+    <dimen name="main_card_title_size">24sp</dimen>
+    <dimen name="main_card_badge_size">18sp</dimen>
+
+    <!-- Гра 1: Місток складів -->
+    <dimen name="bridge_hud_btn_size">56dp</dimen>
+    <dimen name="bridge_island_size">100dp</dimen>
+    <dimen name="bridge_island_text_size">50sp</dimen>
+    <dimen name="bridge_car_width">198dp</dimen>
+    <dimen name="bridge_car_height">136dp</dimen>
+    <dimen name="bridge_car_sprite_height">120dp</dimen>
+    <dimen name="bridge_cargo_size">88dp</dimen>
+    <dimen name="bridge_cargo_margin_start">10dp</dimen>
+    <dimen name="bridge_wheel_size">40dp</dimen>
+    <dimen name="bridge_wheel_rear_start">28dp</dimen>
+    <dimen name="bridge_wheel_front_start">130dp</dimen>
+    <dimen name="bridge_bubble_margin_top">132dp</dimen>
+    <dimen name="bridge_banner_margin_top">126dp</dimen>
+
+    <!-- Гра 2: Повітряні кульки -->
+    <dimen name="balloon_width">148dp</dimen>
+    <dimen name="balloon_height">186dp</dimen>
+
+    <!-- Гра 3: Складовий потяг -->
+    <dimen name="train_character_stage_size">204dp</dimen>
+    <dimen name="train_character_img_size">156dp</dimen>
+    <dimen name="train_landscape_height">142dp</dimen>
+    <dimen name="train_car_height">120dp</dimen>
+    <dimen name="train_depot_height">140dp</dimen>
+    <dimen name="train_wagon_width">156dp</dimen>
+    <dimen name="train_wagon_height">112dp</dimen>
+    <dimen name="train_wagon_gap">20dp</dimen>
+    <dimen name="train_wagon_text_size">38sp</dimen>
+
+    <!-- Гра 4: Склади слово -->
+    <dimen name="word_character_stage_size">208dp</dimen>
+    <dimen name="word_character_img_size">158dp</dimen>
+    <dimen name="word_pool_height">126dp</dimen>
+    <integer name="word_tile_scale_percent">122</integer>
+    <bool name="word_compact_height">false</bool>
+
+    <!-- Альбом друзів -->
+    <integer name="sticker_grid_columns">4</integer>
+    <dimen name="sticker_card_height">158dp</dimen>
+    <dimen name="sticker_icon_size">88dp</dimen>
+    <dimen name="sticker_scroll_top_padding">92dp</dimen>
+</resources>

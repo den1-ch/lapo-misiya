@@ -18,7 +18,9 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
 
 import com.airbnb.lottie.LottieAnimationView;
 import com.reading.pawreading.R;
@@ -26,6 +28,7 @@ import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.SyllableTask;
+import com.reading.pawreading.ui.util.AdaptiveLayoutHelper;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.BridgeRiverView;
 import com.reading.pawreading.ui.view.BubblePartyOverlayView;
@@ -355,16 +358,29 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         scheduleHintNudge();
     }
 
+    @Override
+    protected void onSafeAreaInsetsChanged(@NonNull Insets insets) {
+        if (playgroundContainer != null && playgroundContainer.getWidth() > 0
+                && !isMerged && activePointerId == MotionEvent.INVALID_POINTER_ID) {
+            positionSceneActors(false);
+        }
+    }
+
     private void positionSceneActors(boolean animateCarPop) {
         int sceneW = Math.max(playgroundContainer.getWidth(), dpToPx(360));
-        int carH = carView.getHeight() > 0 ? carView.getHeight() : dpToPx(104);
-        int islandW = targetIslandView.getWidth() > 0 ? targetIslandView.getWidth() : dpToPx(86);
-        int islandH = targetIslandView.getHeight() > 0 ? targetIslandView.getHeight() : dpToPx(90);
+        int carW = carView.getWidth() > 0 ? carView.getWidth() : getResources().getDimensionPixelSize(R.dimen.bridge_car_width);
+        int carH = carView.getHeight() > 0 ? carView.getHeight() : getResources().getDimensionPixelSize(R.dimen.bridge_car_height);
+        int islandW = targetIslandView.getWidth() > 0 ? targetIslandView.getWidth() : getResources().getDimensionPixelSize(R.dimen.bridge_island_size);
+        int islandH = targetIslandView.getHeight() > 0 ? targetIslandView.getHeight() : getResources().getDimensionPixelSize(R.dimen.bridge_island_size);
 
-        startCarX = dpToPx(14);
+        startCarX = AdaptiveLayoutHelper.computeBridgeStartCarX(
+                bridgeRiverView.getBridgeLeftX(), carW, safeAreaInsets.left, dpToPx(14)
+        );
         startCarY = bridgeRiverView.getStartShoreCenterY() - carH * 0.62f;
 
-        float islandX = sceneW - islandW - dpToPx(20);
+        float islandX = AdaptiveLayoutHelper.computeBridgeIslandX(
+                bridgeRiverView.getBridgeRightX(), sceneW, islandW, safeAreaInsets.right, dpToPx(20), dpToPx(16)
+        );
         targetIslandView.setScaleX(1f);
         targetIslandView.setScaleY(1f);
 

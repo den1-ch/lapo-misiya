@@ -1,12 +1,18 @@
 package com.reading.pawreading.ui;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.annotation.LayoutRes;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -17,7 +23,9 @@ import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.PuppyMascotView;
 
 /**
- * Базова Activity із захистом для 4-річної дитини (Child-proofing) та живою підтримкою маскота Тосі:
+ * Базова Activity із захистом для 4-річної дитини (Child-proofing), підтримкою Edge-to-Edge (Android 15/16)
+ * та живою підтримкою маскота Тосі:
+ * - Edge-to-Edge + коректні WindowInsetsCompat (systemBars | displayCutout) для захисту HUD від вирізу камери
  * - Sticky Immersive Mode (приховує системні панелі навігації від випадкових натискань)
  * - Утримує екран увімкненим під час гри
  * - Автоматично підключає пружинну фізику JuicyTouchHelper до спільних кнопок навігації
@@ -28,9 +36,17 @@ public abstract class BaseChildActivity extends AppCompatActivity {
     @Nullable
     protected PuppyMascotView mascotView;
 
+    @NonNull
+    protected Insets safeAreaInsets = Insets.NONE;
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(
+                this,
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        );
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         enableImmersiveMode();
     }
@@ -38,7 +54,47 @@ public abstract class BaseChildActivity extends AppCompatActivity {
     @Override
     public void setContentView(@LayoutRes int layoutResID) {
         super.setContentView(layoutResID);
+        applyEdgeToEdgeInsets();
         bindCommonChildUi();
+    }
+
+    private void applyEdgeToEdgeInsets() {
+        View target = findViewById(R.id.safeContentContainer);
+        if (target == null) {
+            target = findViewById(android.R.id.content);
+        }
+        if (target == null) {
+            return;
+        }
+
+        final int initialLeft = target.getPaddingLeft();
+        final int initialTop = target.getPaddingTop();
+        final int initialRight = target.getPaddingRight();
+        final int initialBottom = target.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(target, (v, windowInsets) -> {
+            Insets safe = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            v.setPadding(
+                    initialLeft + safe.left,
+                    initialTop + safe.top,
+                    initialRight + safe.right,
+                    initialBottom + safe.bottom
+            );
+            safeAreaInsets = safe;
+            onSafeAreaInsetsChanged(safe);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(target);
+    }
+
+    /**
+     * Хук для екранів із програмним позиціонуванням елементів поверх повноекранної сцени
+     * (зокрема {@link SyllableBridgeActivity}), щоб уникати перекриття вирізом камери та системними панелями.
+     */
+    protected void onSafeAreaInsetsChanged(@NonNull Insets insets) {
+        // За замовчуванням достатньо padding на safeContentContainer
     }
 
     private void bindCommonChildUi() {

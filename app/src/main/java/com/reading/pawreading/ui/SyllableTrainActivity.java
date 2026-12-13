@@ -292,19 +292,24 @@ public class SyllableTrainActivity extends BaseChildActivity {
         currentOptions.clear();
         currentOptions.addAll(task.getShuffledWagons());
 
+        int wagonW = getResources().getDimensionPixelSize(R.dimen.train_wagon_width);
+        int wagonH = getResources().getDimensionPixelSize(R.dimen.train_wagon_height);
+        int wagonGap = getResources().getDimensionPixelSize(R.dimen.train_wagon_gap);
+        float wagonTextPx = getResources().getDimension(R.dimen.train_wagon_text_size);
+
         for (int i = 0; i < currentOptions.size(); i++) {
             SyllableTrainTask.WagonOption option = currentOptions.get(i);
             TextView wagon = new TextView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(118), dpToPx(96));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(wagonW, wagonH);
             if (i > 0) {
-                lp.setMarginStart(dpToPx(14));
+                lp.setMarginStart(wagonGap);
             }
             wagon.setLayoutParams(lp);
             wagon.setBackgroundResource(WAGON_BGS[i % WAGON_BGS.length]);
             wagon.setGravity(Gravity.CENTER);
             wagon.setText(option.getSyllable());
             wagon.setTextColor(Color.WHITE);
-            wagon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f);
+            wagon.setTextSize(TypedValue.COMPLEX_UNIT_PX, wagonTextPx);
             wagon.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
             wagon.setElevation(dpToPx(5));
 

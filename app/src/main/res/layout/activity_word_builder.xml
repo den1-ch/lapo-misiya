@@ -9,317 +9,335 @@
     android:clipToPadding="false"
     android:splitMotionEvents="false">
 
-    <!-- Основна вертикальна колонка гри -->
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/safeContentContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:orientation="vertical"
-        android:paddingStart="14dp"
-        android:paddingTop="74dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="16dp"
         android:splitMotionEvents="false">
 
-        <!-- Перемикач раундів складності (Раунд 1..4) -->
+        <!-- Основна вертикальна колонка гри (обмежена по ширині на планшетах) -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/pillRound1"
-                android:layout_width="56dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_round_pill_active"
-                android:gravity="center"
-                android:text="1 ⭐"
-                android:textColor="@color/white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/pillRound2"
-                android:layout_width="56dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_round_pill_inactive"
-                android:gravity="center"
-                android:text="2 ⭐"
-                android:textColor="@color/text_navy"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/pillRound3"
-                android:layout_width="56dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_round_pill_inactive"
-                android:gravity="center"
-                android:text="3 ⭐"
-                android:textColor="@color/text_navy"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/pillRound4"
-                android:layout_width="54dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_round_pill_inactive"
-                android:gravity="center"
-                android:text="4 ✨"
-                android:textColor="@color/text_navy"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/pillRound5"
-                android:layout_width="54dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_round_pill_inactive"
-                android:gravity="center"
-                android:text="5 🚀"
-                android:textColor="@color/text_navy"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Картка з таємничою тінню персонажа та слотами для слова -->
-        <FrameLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_showcase_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:elevation="4dp"
-            android:padding="14dp">
+            android:orientation="vertical"
+            android:paddingStart="@dimen/game_content_side_padding"
+            android:paddingTop="@dimen/game_content_top_padding"
+            android:paddingEnd="@dimen/game_content_side_padding"
+            android:paddingBottom="@dimen/game_content_bottom_padding"
+            android:splitMotionEvents="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/game_content_max_width">
 
-            <!-- Живий помічник-цуценя Тося у куточку картки -->
-            <com.reading.pawreading.ui.view.PuppyMascotView
-                android:id="@+id/ivPuppyHelper"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
-                android:layout_gravity="top|start"
-                android:background="@drawable/bg_floating_pill"
-                android:elevation="4dp"
-                android:importantForAccessibility="no"
-                android:padding="4dp"
-                app:srcCompat="@drawable/ic_puppy_mascot" />
-
+            <!-- Перемикач раундів складності (Раунд 1..5) -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <!-- Сцена для ілюстрації (спочатку силует-тінь, потім оживає кольорами) -->
-                <FrameLayout
-                    android:id="@+id/characterStage"
-                    android:layout_width="192dp"
-                    android:layout_height="192dp"
-                    android:background="@drawable/bg_character_stage"
-                    android:clipChildren="false">
-
-                    <com.airbnb.lottie.LottieAnimationView
-                        android:id="@+id/lottieWordGlow"
-                        android:layout_width="192dp"
-                        android:layout_height="192dp"
-                        android:layout_gravity="center"
-                        android:visibility="gone"
-                        app:lottie_loop="false"
-                        app:lottie_rawRes="@raw/confetti" />
-
-                    <ImageView
-                        android:id="@+id/ivCharacter"
-                        android:layout_width="144dp"
-                        android:layout_height="144dp"
-                        android:layout_gravity="center"
-                        android:importantForAccessibility="no"
-                        app:srcCompat="@drawable/img_cat" />
-
-                    <TextView
-                        android:id="@+id/tvCharacterBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="bottom|center_horizontal"
-                        android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_floating_pill"
-                        android:paddingStart="16dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="16dp"
-                        android:paddingBottom="3dp"
-                        android:text="@string/who_is_hiding"
-                        android:textColor="@color/text_slate"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-                </FrameLayout>
-
-                <!-- Динамічні слоти під літери слова -->
-                <LinearLayout
-                    android:id="@+id/slotsContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:clipChildren="false"
-                    android:gravity="center"
-                    android:orientation="horizontal" />
-
-                <!-- Ритмічні складові дуги Букваря (напр. МА-МА, РИ-БА, ПО-ЇЗД) -->
-                <com.reading.pawreading.ui.view.SyllableArcsView
-                    android:id="@+id/syllableArcsView"
-                    android:layout_width="match_parent"
-                    android:layout_height="22dp"
-                    android:layout_marginTop="3dp" />
-            </LinearLayout>
-
-        </FrameLayout>
-
-        <!-- Нижня панель із літерами або кнопкою «Далі!» -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="112dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_showcase_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:elevation="12dp"
-            android:padding="10dp">
-
-            <LinearLayout
-                android:id="@+id/lettersPoolContainer"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:splitMotionEvents="false" />
-
-            <LinearLayout
-                android:id="@+id/wordActionRow"
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:visibility="gone">
+                android:layout_marginBottom="10dp"
+                android:gravity="center"
+                android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/btnReplayWord"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
-                    android:layout_marginEnd="12dp"
+                    android:id="@+id/pillRound1"
+                    android:layout_width="56dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_round_pill_active"
+                    android:gravity="center"
+                    android:text="1 ⭐"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/pillRound2"
+                    android:layout_width="56dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_round_pill_inactive"
+                    android:gravity="center"
+                    android:text="2 ⭐"
+                    android:textColor="@color/text_navy"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/pillRound3"
+                    android:layout_width="56dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_round_pill_inactive"
+                    android:gravity="center"
+                    android:text="3 ⭐"
+                    android:textColor="@color/text_navy"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/pillRound4"
+                    android:layout_width="54dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_round_pill_inactive"
+                    android:gravity="center"
+                    android:text="4 ✨"
+                    android:textColor="@color/text_navy"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/pillRound5"
+                    android:layout_width="54dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_round_pill_inactive"
+                    android:gravity="center"
+                    android:text="5 🚀"
+                    android:textColor="@color/text_navy"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Картка з таємничою тінню персонажа та слотами для слова -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_showcase_card"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:elevation="4dp"
+                android:padding="14dp">
+
+                <!-- Живий помічник-цуценя Тося у куточку картки -->
+                <com.reading.pawreading.ui.view.PuppyMascotView
+                    android:id="@+id/ivPuppyHelper"
+                    android:layout_width="@dimen/mascot_helper_size"
+                    android:layout_height="@dimen/mascot_helper_size"
+                    android:layout_gravity="top|start"
                     android:background="@drawable/bg_floating_pill"
                     android:elevation="4dp"
+                    android:importantForAccessibility="no"
+                    android:padding="4dp"
+                    app:srcCompat="@drawable/ic_puppy_mascot" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:gravity="center"
-                    android:text="🔄"
-                    android:textSize="24sp" />
+                    android:orientation="vertical">
+
+                    <!-- Сцена для ілюстрації -->
+                    <FrameLayout
+                        android:id="@+id/characterStage"
+                        android:layout_width="@dimen/word_character_stage_size"
+                        android:layout_height="@dimen/word_character_stage_size"
+                        android:background="@drawable/bg_character_stage"
+                        android:clipChildren="false">
+
+                        <com.airbnb.lottie.LottieAnimationView
+                            android:id="@+id/lottieWordGlow"
+                            android:layout_width="@dimen/word_character_stage_size"
+                            android:layout_height="@dimen/word_character_stage_size"
+                            android:layout_gravity="center"
+                            android:visibility="gone"
+                            app:lottie_loop="false"
+                            app:lottie_rawRes="@raw/confetti" />
+
+                        <ImageView
+                            android:id="@+id/ivCharacter"
+                            android:layout_width="@dimen/word_character_img_size"
+                            android:layout_height="@dimen/word_character_img_size"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            app:srcCompat="@drawable/img_cat" />
+
+                        <TextView
+                            android:id="@+id/tvCharacterBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="8dp"
+                            android:background="@drawable/bg_floating_pill"
+                            android:paddingStart="16dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="16dp"
+                            android:paddingBottom="3dp"
+                            android:text="@string/who_is_hiding"
+                            android:textColor="@color/text_slate"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+
+                    <!-- Динамічні слоти під літери слова -->
+                    <LinearLayout
+                        android:id="@+id/slotsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:clipChildren="false"
+                        android:gravity="center"
+                        android:orientation="horizontal" />
+
+                    <!-- Ритмічні складові дуги Букваря -->
+                    <com.reading.pawreading.ui.view.SyllableArcsView
+                        android:id="@+id/syllableArcsView"
+                        android:layout_width="match_parent"
+                        android:layout_height="22dp"
+                        android:layout_marginTop="3dp" />
+                </LinearLayout>
+
+            </FrameLayout>
+
+            <!-- Нижня панель із літерами або кнопкою «Далі!» -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/word_pool_height"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_showcase_card"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:elevation="12dp"
+                android:padding="10dp">
+
+                <LinearLayout
+                    android:id="@+id/lettersPoolContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:splitMotionEvents="false" />
+
+                <LinearLayout
+                    android:id="@+id/wordActionRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btnReplayWord"
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_floating_pill"
+                        android:elevation="4dp"
+                        android:gravity="center"
+                        android:text="🔄"
+                        android:textSize="24sp" />
+
+                    <TextView
+                        android:id="@+id/btnNextWord"
+                        android:layout_width="184dp"
+                        android:layout_height="64dp"
+                        android:background="@drawable/bg_btn_primary"
+                        android:elevation="4dp"
+                        android:gravity="center"
+                        android:text="@string/btn_next"
+                        android:textColor="@color/white"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+            </FrameLayout>
+
+        </LinearLayout>
+
+        <!-- Верхні компактні плаваючі кнопки (Додому | Послухай | Зірочки) -->
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/hud_side_margin"
+            android:layout_marginTop="@dimen/hud_top_margin"
+            android:layout_marginEnd="@dimen/hud_side_margin"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/game_content_max_width">
+
+            <ImageButton
+                android:id="@+id/btnHome"
+                android:layout_width="@dimen/hud_btn_size"
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/bg_floating_pill"
+                android:contentDescription="@string/app_name"
+                android:elevation="6dp"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/ic_home" />
+
+            <LinearLayout
+                android:id="@+id/btnListen"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_listen_pill"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_speaker" />
 
                 <TextView
-                    android:id="@+id/btnNextWord"
-                    android:layout_width="184dp"
-                    android:layout_height="64dp"
-                    android:background="@drawable/bg_btn_primary"
-                    android:elevation="4dp"
-                    android:gravity="center"
-                    android:text="@string/btn_next"
-                    android:textColor="@color/white"
-                    android:textSize="24sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/btn_listen"
+                    android:textColor="@color/text_navy"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/hud_btn_size"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/bg_floating_pill"
+                android:elevation="6dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_star" />
+
+                <TextView
+                    android:id="@+id/tvStars"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="0"
+                    android:textColor="@color/paw_amber_dark"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </FrameLayout>
-
-    </LinearLayout>
-
-    <!-- Верхні компактні плаваючі кнопки (Додому | Послухай | Зірочки) -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginEnd="16dp">
-
-        <ImageButton
-            android:id="@+id/btnHome"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:layout_gravity="start|center_vertical"
-            android:background="@drawable/bg_floating_pill"
-            android:contentDescription="@string/app_name"
-            android:elevation="6dp"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            app:srcCompat="@drawable/ic_home" />
-
-        <LinearLayout
-            android:id="@+id/btnListen"
-            android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_listen_pill"
-            android:clickable="true"
-            android:elevation="6dp"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp">
-
-            <ImageView
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_speaker" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="@string/btn_listen"
-                android:textColor="@color/text_navy"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:layout_gravity="end|center_vertical"
-            android:background="@drawable/bg_floating_pill"
-            android:elevation="6dp"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="16dp">
-
-            <ImageView
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_star" />
-
-            <TextView
-                android:id="@+id/tvStars"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="0"
-                android:textColor="@color/paw_amber_dark"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Святковий салют конфеті -->
     <com.reading.pawreading.ui.view.ConfettiView

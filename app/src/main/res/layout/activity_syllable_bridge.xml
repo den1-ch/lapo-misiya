@@ -37,224 +37,11 @@
         android:importantForAccessibility="no"
         app:srcCompat="@drawable/ic_cloud" />
 
-    <!-- 3. Верхня компактна панель + Перемикач режимів (1 • Місток / 2 • Острови) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="16dp">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <ImageButton
-                android:id="@+id/btnHome"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_gravity="start|center_vertical"
-                android:background="@drawable/bg_floating_pill"
-                android:contentDescription="@string/app_name"
-                android:elevation="6dp"
-                android:padding="10dp"
-                android:scaleType="fitCenter"
-                app:srcCompat="@drawable/ic_home" />
-
-            <LinearLayout
-                android:id="@+id/btnListen"
-                android:layout_width="wrap_content"
-                android:layout_height="50dp"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_listen_pill"
-                android:clickable="true"
-                android:elevation="6dp"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    app:srcCompat="@drawable/ic_speaker" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="@string/btn_listen"
-                    android:textColor="@color/text_navy"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="50dp"
-                android:layout_gravity="end|center_vertical"
-                android:background="@drawable/bg_floating_pill"
-                android:elevation="6dp"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="15dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    app:srcCompat="@drawable/ic_star" />
-
-                <TextView
-                    android:id="@+id/tvStars"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="0"
-                    android:textColor="@color/paw_amber_dark"
-                    android:textSize="19sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- Перемикач 2 рівнів гри: Прямий місток або Розвилка на 2 голосні -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/pillBridgeMode1"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_round_pill_active"
-                android:elevation="4dp"
-                android:gravity="center"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/bridge_mode_1"
-                android:textColor="@color/white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/pillBridgeMode2"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_round_pill_inactive"
-                android:elevation="4dp"
-                android:gravity="center"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/bridge_mode_2"
-                android:textColor="@color/text_navy"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- 4. Бульбашка тягнення звуку під час їзди: «М-м-м...» -->
-    <TextView
-        android:id="@+id/tvSoundBubble"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="122dp"
-        android:alpha="0"
-        android:background="@drawable/bg_listen_pill"
-        android:elevation="8dp"
-        android:paddingStart="22dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="22dp"
-        android:paddingBottom="8dp"
-        android:text="«М-м-м…»"
-        android:textColor="@color/text_navy"
-        android:textSize="22sp"
-        android:textStyle="bold" />
-
-    <!-- 5. Сонячна плашка результату злиття + картинка слова прямо в небі над островом (БЕЗ темного екрану!) -->
-    <LinearLayout
-        android:id="@+id/mergeResultBanner"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="116dp"
-        android:background="@drawable/bg_modal_card"
-        android:clickable="true"
-        android:elevation="14dp"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="18dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="10dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvWinSyllable"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="МА"
-                android:textColor="@color/paw_blue_dark"
-                android:textSize="42sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvWinSubtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="«М» + «А» = МА"
-                android:textColor="@color/text_slate"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvMergedWordLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="як у слові МАК"
-                android:textColor="@color/paw_emerald_dark"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <FrameLayout
-            android:layout_width="78dp"
-            android:layout_height="78dp"
-            android:layout_marginStart="14dp"
-            android:background="@drawable/bg_sticker_unlocked"
-            android:padding="6dp">
-
-            <ImageView
-                android:id="@+id/ivMergedWordPic"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                app:srcCompat="@drawable/img_poppy" />
-        </FrameLayout>
-    </LinearLayout>
-
-    <!-- 6. Цільовий голосний кубик на острові (Коралово-червоний за Букварем) -->
+    <!-- 3. Цільовий голосний кубик на острові (Коралово-червоний за Букварем) -->
     <LinearLayout
         android:id="@+id/targetIslandView"
-        android:layout_width="86dp"
-        android:layout_height="86dp"
+        android:layout_width="@dimen/bridge_island_size"
+        android:layout_height="@dimen/bridge_island_size"
         android:background="@drawable/bg_vowel_island_dock"
         android:elevation="8dp"
         android:gravity="center"
@@ -266,15 +53,15 @@
             android:layout_height="wrap_content"
             android:text="А"
             android:textColor="@color/white"
-            android:textSize="44sp"
+            android:textSize="@dimen/bridge_island_text_size"
             android:textStyle="bold" />
     </LinearLayout>
 
     <!-- Додатковий голосний кубик на другому острові (активний у режимі «2 • Острови») -->
     <LinearLayout
         android:id="@+id/secondIslandView"
-        android:layout_width="86dp"
-        android:layout_height="86dp"
+        android:layout_width="@dimen/bridge_island_size"
+        android:layout_height="@dimen/bridge_island_size"
         android:background="@drawable/bg_vowel_island_dock"
         android:elevation="8dp"
         android:gravity="center"
@@ -287,62 +74,336 @@
             android:layout_height="wrap_content"
             android:text="О"
             android:textColor="@color/white"
-            android:textSize="44sp"
+            android:textSize="@dimen/bridge_island_text_size"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- 7. Горизонтальний рятувальний пікап цуценяти з обертовими колесами та синім кубиком приголосної -->
+    <!-- 4. Горизонтальний рятувальний пікап цуценяти з обертовими колесами та синім кубиком приголосної -->
     <FrameLayout
         android:id="@+id/carView"
-        android:layout_width="170dp"
-        android:layout_height="116dp"
+        android:layout_width="@dimen/bridge_car_width"
+        android:layout_height="@dimen/bridge_car_height"
         android:clipChildren="false"
         android:elevation="12dp">
 
         <ImageView
             android:id="@+id/ivPuppyCarSprite"
-            android:layout_width="170dp"
-            android:layout_height="102dp"
+            android:layout_width="@dimen/bridge_car_width"
+            android:layout_height="@dimen/bridge_car_sprite_height"
             android:layout_gravity="bottom"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_puppy_pickup" />
 
-        <!-- Синій кубик приголосної в кузові пікапа (розмір 76×76dp та шрифт 44sp - однаковий з голосним кубиком на острові!) -->
+        <!-- Синій кубик приголосної в кузові пікапа -->
         <TextView
             android:id="@+id/tvCarLetter"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
+            android:layout_width="@dimen/bridge_cargo_size"
+            android:layout_height="@dimen/bridge_cargo_size"
             android:layout_gravity="top|start"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/bridge_cargo_margin_start"
             android:layout_marginTop="2dp"
             android:background="@drawable/bg_consonant_cargo_cube"
             android:elevation="4dp"
             android:gravity="center"
             android:text="М"
             android:textColor="@color/white"
-            android:textSize="44sp"
+            android:textSize="@dimen/bridge_island_text_size"
             android:textStyle="bold" />
 
         <!-- Заднє та переднє колеса, які крутяться під час руху пальчика -->
         <ImageView
             android:id="@+id/ivWheelRear"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="@dimen/bridge_wheel_size"
+            android:layout_height="@dimen/bridge_wheel_size"
             android:layout_gravity="bottom|start"
-            android:layout_marginStart="24dp"
+            android:layout_marginStart="@dimen/bridge_wheel_rear_start"
             android:layout_marginBottom="6dp"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_car_wheel" />
 
         <ImageView
             android:id="@+id/ivWheelFront"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="@dimen/bridge_wheel_size"
+            android:layout_height="@dimen/bridge_wheel_size"
             android:layout_gravity="bottom|start"
-            android:layout_marginStart="112dp"
+            android:layout_marginStart="@dimen/bridge_wheel_front_start"
             android:layout_marginBottom="6dp"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_car_wheel" />
+    </FrameLayout>
+
+    <!-- 5. Безпечна зона HUD та елементів керування (захищена від displayCutout і systemBars) -->
+    <FrameLayout
+        android:id="@+id/safeContentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:elevation="13dp">
+
+        <!-- Верхня компактна панель + Перемикач режимів (1 • Місток / 2 • Острови) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/hud_side_margin"
+            android:paddingTop="@dimen/hud_top_margin"
+            android:paddingEnd="@dimen/hud_side_margin">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <ImageButton
+                    android:id="@+id/btnHome"
+                    android:layout_width="@dimen/bridge_hud_btn_size"
+                    android:layout_height="@dimen/bridge_hud_btn_size"
+                    android:layout_gravity="start|center_vertical"
+                    android:background="@drawable/bg_floating_pill"
+                    android:contentDescription="@string/app_name"
+                    android:elevation="6dp"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    app:srcCompat="@drawable/ic_home" />
+
+                <LinearLayout
+                    android:id="@+id/btnListen"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/bridge_hud_btn_size"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_listen_pill"
+                    android:clickable="true"
+                    android:elevation="6dp"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_speaker" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/btn_listen"
+                        android:textColor="@color/text_navy"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/bridge_hud_btn_size"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="@drawable/bg_floating_pill"
+                    android:elevation="6dp"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="15dp">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_star" />
+
+                    <TextView
+                        android:id="@+id/tvStars"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="0"
+                        android:textColor="@color/paw_amber_dark"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Перемикач 2 рівнів гри: Прямий місток або Розвилка на 2 голосні -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/pillBridgeMode1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_round_pill_active"
+                    android:elevation="4dp"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/bridge_mode_1"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/pillBridgeMode2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_round_pill_inactive"
+                    android:elevation="4dp"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/bridge_mode_2"
+                    android:textColor="@color/text_navy"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Бульбашка тягнення звуку під час їзди: «М-м-м...» -->
+        <TextView
+            android:id="@+id/tvSoundBubble"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="@dimen/bridge_bubble_margin_top"
+            android:alpha="0"
+            android:background="@drawable/bg_listen_pill"
+            android:elevation="8dp"
+            android:paddingStart="22dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="8dp"
+            android:text="«М-м-м…»"
+            android:textColor="@color/text_navy"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <!-- Сонячна плашка результату злиття + картинка слова прямо в небі над островом -->
+        <LinearLayout
+            android:id="@+id/mergeResultBanner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="@dimen/bridge_banner_margin_top"
+            android:background="@drawable/bg_modal_card"
+            android:clickable="true"
+            android:elevation="14dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvWinSyllable"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="МА"
+                    android:textColor="@color/paw_blue_dark"
+                    android:textSize="42sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvWinSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="«М» + «А» = МА"
+                    android:textColor="@color/text_slate"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvMergedWordLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="як у слові МАК"
+                    android:textColor="@color/paw_emerald_dark"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="78dp"
+                android:layout_height="78dp"
+                android:layout_marginStart="14dp"
+                android:background="@drawable/bg_sticker_unlocked"
+                android:padding="6dp">
+
+                <ImageView
+                    android:id="@+id/ivMergedWordPic"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/img_poppy" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- Живий помічник-цуценя Тося внизу зліва -->
+        <com.reading.pawreading.ui.view.PuppyMascotView
+            android:id="@+id/ivPuppyHelper"
+            android:layout_width="@dimen/mascot_scene_size"
+            android:layout_height="@dimen/mascot_scene_size"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="@dimen/hud_side_margin"
+            android:layout_marginBottom="@dimen/game_content_bottom_padding"
+            android:background="@drawable/bg_floating_pill"
+            android:elevation="8dp"
+            android:importantForAccessibility="no"
+            android:padding="5dp"
+            app:srcCompat="@drawable/ic_puppy_mascot" />
+
+        <!-- Кнопки переходу внизу справа (не закривають сцену!) -->
+        <LinearLayout
+            android:id="@+id/bottomActionRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="@dimen/hud_side_margin"
+            android:layout_marginBottom="@dimen/game_content_bottom_padding"
+            android:elevation="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/btnReplay"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_floating_pill"
+                android:elevation="4dp"
+                android:gravity="center"
+                android:text="🔄"
+                android:textSize="22sp" />
+
+            <TextView
+                android:id="@+id/btnNextSyllable"
+                android:layout_width="164dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_btn_primary"
+                android:elevation="6dp"
+                android:gravity="center"
+                android:text="@string/btn_next"
+                android:textColor="@color/white"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </FrameLayout>
 
     <!-- Салют іскор над островом -->
@@ -354,57 +415,6 @@
         android:visibility="gone"
         app:lottie_loop="false"
         app:lottie_rawRes="@raw/confetti" />
-
-    <!-- 8. Живий помічник-цуценя Тося внизу зліва -->
-    <com.reading.pawreading.ui.view.PuppyMascotView
-        android:id="@+id/ivPuppyHelper"
-        android:layout_width="76dp"
-        android:layout_height="76dp"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="16dp"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_floating_pill"
-        android:elevation="8dp"
-        android:importantForAccessibility="no"
-        android:padding="5dp"
-        app:srcCompat="@drawable/ic_puppy_mascot" />
-
-    <!-- Кнопки переходу внизу справа (не закривають сцену!) -->
-    <LinearLayout
-        android:id="@+id/bottomActionRow"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="18dp"
-        android:elevation="16dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/btnReplay"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_floating_pill"
-            android:elevation="4dp"
-            android:gravity="center"
-            android:text="🔄"
-            android:textSize="22sp" />
-
-        <TextView
-            android:id="@+id/btnNextSyllable"
-            android:layout_width="164dp"
-            android:layout_height="56dp"
-            android:background="@drawable/bg_btn_primary"
-            android:elevation="6dp"
-            android:gravity="center"
-            android:text="@string/btn_next"
-            android:textColor="@color/white"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-    </LinearLayout>
 
     <!-- Конфеті та Свято бульбашок кожні 5 зірочок -->
     <com.reading.pawreading.ui.view.ConfettiView

@@ -1,7 +1,6 @@
 package com.reading.pawreading;
 
-import android.content.Context;
-
+import com.reading.pawreading.data.KeyValueStore;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.BalloonTask;
@@ -227,9 +226,32 @@ public final class PawReadingJvmTestSuite {
         passedTests++;
     }
 
+    private static final class InMemoryKeyValueStore implements KeyValueStore {
+        private final Map<String, Object> data = new HashMap<>();
+
+        @Override public int getInt(String key, int defaultValue) {
+            Object v = data.get(key);
+            return v instanceof Integer ? (Integer) v : defaultValue;
+        }
+        @Override public void putInt(String key, int value) { data.put(key, value); }
+        @Override public boolean getBoolean(String key, boolean defaultValue) {
+            Object v = data.get(key);
+            return v instanceof Boolean ? (Boolean) v : defaultValue;
+        }
+        @Override public void putBoolean(String key, boolean value) { data.put(key, value); }
+        @Override @SuppressWarnings("unchecked")
+        public Set<String> getStringSet(String key) {
+            Object v = data.get(key);
+            return v instanceof Set ? new HashSet<>((Set<String>) v) : new HashSet<>();
+        }
+        @Override public void putStringSet(String key, Set<String> values) {
+            data.put(key, values == null ? new HashSet<>() : new HashSet<>(values));
+        }
+        @Override public void clear() { data.clear(); }
+    }
+
     private static void testProgressManagerParityStreaksAndLastRoundGuard() {
-        Context ctx = new Context();
-        ProgressManager pm = new ProgressManager(ctx);
+        ProgressManager pm = new ProgressManager(new InMemoryKeyValueStore());
         pm.resetAllProgress();
 
         assertEquals(0, pm.getStars(), "Початкові зірки = 0");
