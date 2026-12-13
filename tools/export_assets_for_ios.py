@@ -134,6 +134,7 @@ def convert_vector_xml_to_svg(root: ET.Element) -> Tuple[str, float, float]:
         stroke_w = attr(child, "strokeWidth")
         line_cap = attr(child, "strokeLineCap")
         line_join = attr(child, "strokeLineJoin")
+        fill_type = attr(child, "fillType")
 
         parts = [f'd="{d}"']
         if fill_raw:
@@ -146,6 +147,8 @@ def convert_vector_xml_to_svg(root: ET.Element) -> Tuple[str, float, float]:
                     parts.append(f'fill-opacity="{f_alpha}"')
         else:
             parts.append('fill="none"')
+        if fill_type and fill_type.lower() == "evenodd":
+            parts.append('fill-rule="evenodd"')
 
         if stroke_raw:
             s_hex, s_alpha = parse_android_color(stroke_raw)
@@ -319,10 +322,13 @@ def sync_svg_to_android_vector(svg_path: Path, out_xml_path: Path) -> bool:
         sw = p.attrib.get("stroke-width")
         cap = p.attrib.get("stroke-linecap")
         join = p.attrib.get("stroke-linejoin")
+        fill_rule = p.attrib.get("fill-rule")
 
         attrs: List[str] = []
         if fill and fill != "none" and not fill.startswith("url("):
             attrs.append(f'android:fillColor="{format_android_color(fill, fill_op)}"')
+        if fill_rule and fill_rule.lower() == "evenodd":
+            attrs.append('android:fillType="evenOdd"')
         if stroke and stroke != "none":
             attrs.append(f'android:strokeColor="{format_android_color(stroke, stroke_op)}"')
             if sw:

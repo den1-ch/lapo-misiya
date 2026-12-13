@@ -66,9 +66,9 @@ flowchart LR
 - [ ] **0.2 Перевірити комерційні права на озвучку TTS (P1):** *(аудит усіх 171 WAV виконано в `v5.1`: 4 процедурні SFX — власний код; `voice_mnihwxtnvekq` (49 кліпів) підтверджено як синтетичний Gemini Voice Design, не voice cloning; 8 залишкових 22050Hz `edge-tts` лупів `snd_*_loop.wav` повністю замінено на 24000Hz `Achird` через `scripts/rebuild_achird_loops.py`; залишилося лише підтвердити/перегенерувати 167 Gemini-кліпів під Paid Tier білінг для комерційного поширення в EEA/UK/CH)*
   - [x] Провести пофайловий аудит усіх 171 WAV, підтвердити статус `voice_mnihwxtnvekq` та прибрати 8 залишків `edge-tts` (`snd_*_loop.wav`).
   - [ ] Підтвердити білінг Google Gemini API (Paid Tier) для комерційного розповсюдження в ЄС/EEA/UK/CH (або перегенерувати 167 кліпів під Paid Tier-ключем).
-- [ ] **0.3 Зафіксувати пошту та ідентифікатор (P0):** *(доставку пошти на `apps@orbitatomlab.com` підтверджено; для `ipad-app/capacitor.config.ts` встановлено `com.orbitatomlab.lapomisiya` у `v4.11`; залишилось оновити `applicationId` у `app/build.gradle` у Фазі 2, п. `2.1`)*
+- [x] **0.3 Зафіксувати пошту та ідентифікатор (P0):** *(виконано: доставку на `apps@orbitatomlab.com` підтверджено; `com.orbitatomlab.lapomisiya` встановлено в `ipad-app/capacitor.config.ts` у `v4.11` та в `app/build.gradle` у `v5.2`)*
   - [x] Перевірити доставку листів на `apps@orbitatomlab.com`.
-  - [ ] Узгодити `com.orbitatomlab.lapomisiya` для `app/build.gradle` (для `ipad-app/capacitor.config.ts` вже встановлено).
+  - [x] Узгодити `com.orbitatomlab.lapomisiya` для `app/build.gradle` та `ipad-app/capacitor.config.ts`.
 
 ---
 
@@ -148,12 +148,12 @@ flowchart LR
 ## 5. Фаза 2 — Google Play Store (Families / Kids) (`~4–6 днів розробки + 14 днів Closed Test`)
 
 ### 5.1 Критичні технічні вимоги Android (P0)
-- [ ] **2.1 Оновлення SDK, `applicationId` та Release Build (`app/build.gradle`):**
+- [x] **2.1 Оновлення SDK, `applicationId` та Release Build (`app/build.gradle`):** *(виконано в `v5.2`, Сесія 2A — `compileSdk/targetSdk 36`, `minSdk 26`, `applicationId "com.orbitatomlab.lapomisiya"`, `signingConfigs.release` через `keystore.properties` / env, `minifyEnabled true` + `shrinkResources true`, `./gradlew assembleRelease bundleRelease` → `app-release.aab` `9.0 МБ`)*
   - Підняти `compileSdk 36` та `targetSdk 36` (Android 16 — обов'язково для Google Play із серпня 2026 року).
   - Змінити `applicationId` на `"com.orbitatomlab.lapomisiya"` (зберегти `namespace 'com.reading.pawreading'` або синхронно оновити при бажанні; достатньо змінити `applicationId` для Play Store).
   - Додати `signingConfigs.release` через змінні середовища / локальний `keystore.properties` (у `.gitignore`!) і створити Upload Keystore (`.jks`) для **Play App Signing** з безпечним резервним копіюванням.
   - Увімкнути `minifyEnabled true` та `shrinkResources true` у `buildTypes.release`, доповнити `app/proguard-rules.pro` правилами збереження кастомних View (`com.reading.pawreading.ui.view.**`), зібрати та перевірити `./gradlew bundleRelease`.
-- [ ] **2.2 Адаптивна іконка та підтримка API 24–25 (P0):**
+- [x] **2.2 Адаптивна іконка та підтримка API 24–25 (P0):** *(виконано в `v5.2`, Сесія 2A — кольорова адаптивна іконка Тосі + `<monochrome>` синхронізовано через `shared-assets/svg/`, піднято `minSdk 26`)*
   - Замінити білу лапку в `app/src/main/res/drawable/ic_launcher_foreground.xml` на кольоровий бренд-арт Цуценяти Тосі (ідентичний iPad-іконці) та додати `<monochrome>`-рівень у `mipmap-anydpi-v26/ic_launcher*.xml`.
   - Додати legacy-іконки `mipmap-mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi` (або підняти `minSdk 26`), щоб виключити краш на Android 7.0–7.1.
 - [ ] **2.3 Підтримка планшетів, складних екранів і Edge-to-Edge (P0):**

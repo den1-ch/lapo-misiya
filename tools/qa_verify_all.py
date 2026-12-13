@@ -287,6 +287,29 @@ def verify_svg_regressions() -> None:
     if "#DC2626" not in fly_svg:
         raise RuntimeError("❌ Регресія bug-20261124-183953: img_fly.svg має мати характерні очі мухи (#DC2626)!")
 
+    # 8. Регресія Фази 2A: Android 16 (API 36), minSdk 26, com.orbitatomlab.lapomisiya, R8 + shrinkResources, адаптивна іконка Тосі + monochrome, keystore.properties у .gitignore
+    gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
+    for token, label in (
+        ("compileSdk 36", "compileSdk 36"),
+        ("targetSdk 36", "targetSdk 36"),
+        ("minSdk 26", "minSdk 26"),
+        ('applicationId "com.orbitatomlab.lapomisiya"', "applicationId com.orbitatomlab.lapomisiya"),
+        ("minifyEnabled true", "minifyEnabled true"),
+        ("shrinkResources true", "shrinkResources true"),
+    ):
+        if token not in gradle_txt:
+            raise RuntimeError(f"❌ Регресія Фази 2A: у app/build.gradle відсутнє `{label}`!")
+    for icon_xml in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        icon_txt = (REPO_ROOT / "app" / "src" / "main" / "res" / "mipmap-anydpi-v26" / icon_xml).read_text(encoding="utf-8")
+        if "<monochrome" not in icon_txt:
+            raise RuntimeError(f"❌ Регресія Фази 2A: у mipmap-anydpi-v26/{icon_xml} відсутній <monochrome> рівень!")
+    fg_txt = (REPO_ROOT / "app" / "src" / "main" / "res" / "drawable" / "ic_launcher_foreground.xml").read_text(encoding="utf-8")
+    if "#FBBF24" not in fg_txt or "#38BDF8" not in fg_txt:
+        raise RuntimeError("❌ Регресія Фази 2A: ic_launcher_foreground.xml має містити кольоровий бренд-арт Цуценяти Тосі!")
+    gitignore_txt = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
+    if "keystore.properties" not in gitignore_txt:
+        raise RuntimeError("❌ Регресія Фази 2A: keystore.properties має бути додано у .gitignore!")
+
 
 def verify_version_sync() -> None:
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")

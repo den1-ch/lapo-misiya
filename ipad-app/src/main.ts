@@ -181,9 +181,9 @@ function bootstrapApp(): void {
   installChildProofSafariGuards();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v5.1';
+  win.__APP_VERSION__ = 'v5.2';
   console.log(
-    '%c🐾 Лапо-Місія v5.1 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v5.2 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 

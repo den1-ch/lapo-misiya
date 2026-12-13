@@ -11,9 +11,10 @@
 local.properties
 app/build/
 
-# Keystore files
+# Keystore files & signing secrets
 *.jks
 *.keystore
+keystore.properties
 
 # iPad PWA & Capacitor generated artifacts (built from shared-assets/)
 ipad-app/node_modules/
