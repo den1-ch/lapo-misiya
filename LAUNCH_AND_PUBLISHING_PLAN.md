@@ -27,10 +27,13 @@
 
 ### Офіційні реквізити «Лапо-Місії» для всіх сторінок і сторів
 - **Офіційний веб-адрес гри (PWA):** `https://read.orbitatomlab.com`
-- **Політика приватності (UK + EN):** `https://read.orbitatomlab.com/privacy.html`
-- **Сторінка підтримки (UK + EN):** `https://read.orbitatomlab.com/support.html`
+- **Політика приватності (UK + EN):** `https://read.orbitatomlab.com/privacy` *(редирект із `/privacy.html`)*
+- **Сторінка підтримки (UK + EN):** `https://read.orbitatomlab.com/support` *(редирект із `/support.html`)*
 - **Контактна пошта підтримки та політики приватності:** `apps@orbitatomlab.com`
 - **Постійний ідентифікатор (`applicationId` / Bundle ID):** `com.orbitatomlab.lapomisiya`
+- **Публічна фіксація дати першого запуску бренду «Лапо-Місія»™ (Wayback Machine, `2026-12-13 UTC`):**
+  - Головна PWA: https://web.archive.org/web/20261213041631/https://read.orbitatomlab.com/
+  - Політика конфіденційності та Copyright/DMCA: https://web.archive.org/web/20261213041811/https://read.orbitatomlab.com/privacy
 
 > **Правило безпеки для Kids Policy (Apple Guideline 1.3 + Google Play Families):**  
 > Усі зовнішні посилання (`/privacy.html`, `/support.html`, `mailto:apps@orbitatomlab.com`, `orbitatomlab.com`, блог та інші ігри студії) розміщуються **виключно всередині «Батьківського куточка» за посиленим Батьківським шлюзом**. На дитячих ігрових екранах — нуль зовнішніх посилань, нуль реклами, нуль трекерів.
