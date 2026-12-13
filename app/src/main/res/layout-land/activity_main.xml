@@ -82,21 +82,6 @@
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvAppVersionBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_floating_pill"
-                        android:paddingStart="8dp"
-                        android:paddingTop="2dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="2dp"
-                        android:text="v5.6 • Буквар"
-                        android:textColor="@color/paw_emerald_dark"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
                         android:id="@+id/pillTimeOfDay"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

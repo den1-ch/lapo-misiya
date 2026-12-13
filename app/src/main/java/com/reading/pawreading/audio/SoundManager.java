@@ -1,7 +1,10 @@
 package com.reading.pawreading.audio;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.SoundPool;
 import android.os.Handler;
 import android.os.Looper;
@@ -60,9 +63,15 @@ public class SoundManager {
         return new AudioStep(0, pauseMs, onStart);
     }
 
+    private static final String PREFS_NAME = "paw_reading_audio";
+    private static final String KEY_MUTED = "sound_muted";
+
     private static SoundManager instance;
 
     private final Context appContext;
+    private final SharedPreferences audioPrefs;
+    private final AudioManager audioManager;
+    private final AudioFocusRequest audioFocusRequest;
     private final SoundPool soundPool;
     private final Handler sequenceHandler = new Handler(Looper.getMainLooper());
 
@@ -76,13 +85,29 @@ public class SoundManager {
     private int activeVoiceStreamId = 0;
     private int sequenceToken = 0;
     private int lastPraiseIndex = -1;
+    private boolean muted;
+    private boolean hasAudioFocus = false;
 
     private SoundManager(Context context) {
         this.appContext = context.getApplicationContext();
+        this.audioPrefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.muted = audioPrefs.getBoolean(KEY_MUTED, false);
+        this.audioManager = (AudioManager) appContext.getSystemService(Context.AUDIO_SERVICE);
 
         AudioAttributes attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+
+        this.audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(attributes)
+                .setOnAudioFocusChangeListener(focusChange -> {
+                    if (focusChange == AudioManager.AUDIOFOCUS_LOSS
+                            || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                        hasAudioFocus = false;
+                        stopAll();
+                    }
+                }, sequenceHandler)
                 .build();
 
         this.soundPool = new SoundPool.Builder()
@@ -94,11 +119,13 @@ public class SoundManager {
             if (status == 0) {
                 loadedSoundIds.add(sampleId);
                 Integer mode = pendingPlayMode.remove(sampleId);
-                if (mode != null) {
+                if (mode != null && !muted) {
                     if (mode == 2) {
+                        ensureAudioFocus();
                         stopLoop();
                         activeLoopStreamId = pool.play(sampleId, 0.88f, 0.88f, 2, -1, 1.0f);
                     } else if (mode == 1) {
+                        ensureAudioFocus();
                         stopActiveVoice();
                         activeVoiceStreamId = pool.play(sampleId, 1.0f, 1.0f, 2, 0, 1.0f);
                     } else {
@@ -126,6 +153,31 @@ public class SoundManager {
             instance = new SoundManager(context);
         }
         return instance;
+    }
+
+    public boolean isMuted() {
+        return muted;
+    }
+
+    public void setMuted(boolean muted) {
+        this.muted = muted;
+        audioPrefs.edit().putBoolean(KEY_MUTED, muted).apply();
+        if (muted) {
+            stopAll();
+        }
+    }
+
+    private void ensureAudioFocus() {
+        if (muted || hasAudioFocus || audioManager == null) return;
+        int result = audioManager.requestAudioFocus(audioFocusRequest);
+        hasAudioFocus = (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+    }
+
+    private void abandonAudioFocus() {
+        if (hasAudioFocus && audioManager != null) {
+            audioManager.abandonAudioFocusRequest(audioFocusRequest);
+            hasAudioFocus = false;
+        }
     }
 
     public void preload(int... rawResIds) {
@@ -196,7 +248,7 @@ public class SoundManager {
      * не перериваючи голосову доріжку чи цикл приголосного звука.
      */
     public void playEffectPitched(int rawResId, float rate, float volume) {
-        if (rawResId == 0) return;
+        if (muted || rawResId == 0) return;
         float safeRate = Math.max(0.5f, Math.min(2.0f, rate));
         float safeVol = Math.max(0.05f, Math.min(1.0f, volume));
         Integer soundId = resToSoundId.get(rawResId);
@@ -238,7 +290,8 @@ public class SoundManager {
     }
 
     private void playVoiceInternal(int rawResId) {
-        if (rawResId == 0) return;
+        if (muted || rawResId == 0) return;
+        ensureAudioFocus();
         stopActiveVoice();
         Integer soundId = resToSoundId.get(rawResId);
         if (soundId == null) {
@@ -312,7 +365,8 @@ public class SoundManager {
         long clipDurationMs = 0L;
         if (current.rawResId != 0) {
             playVoiceInternal(current.rawResId);
-            clipDurationMs = getDurationMs(current.rawResId);
+            long rawMs = getDurationMs(current.rawResId);
+            clipDurationMs = muted ? Math.min(320L, rawMs) : rawMs;
         }
 
         long totalWaitMs = clipDurationMs + current.pauseAfterMs;
@@ -346,7 +400,8 @@ public class SoundManager {
     }
 
     public void playLoop(int rawResId) {
-        if (rawResId == 0) return;
+        if (muted || rawResId == 0) return;
+        ensureAudioFocus();
         cancelSequence();
         stopLoop();
         Integer soundId = resToSoundId.get(rawResId);
@@ -373,5 +428,6 @@ public class SoundManager {
     public void stopAll() {
         cancelSequence();
         stopLoop();
+        abandonAudioFocus();
     }
 }

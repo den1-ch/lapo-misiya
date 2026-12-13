@@ -1,12 +1,15 @@
 package com.reading.pawreading.ui;
 
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ImageView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -19,6 +22,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.data.FamilyPhotoStore;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.PuppyMascotView;
 
@@ -95,6 +99,19 @@ public abstract class BaseChildActivity extends AppCompatActivity {
      */
     protected void onSafeAreaInsetsChanged(@NonNull Insets insets) {
         // За замовчуванням достатньо padding на safeContentContainer
+    }
+
+    /**
+     * Підставляє локальне сімейне фото для ТАТО/МАМА/БАБА/ДІДО, якщо воно збережене у FamilyPhotoStore,
+     * або стандартний векторний drawable у всіх інших випадках.
+     */
+    protected void bindCharacterImage(@NonNull ImageView target, @DrawableRes int defaultDrawableRes) {
+        Bitmap custom = FamilyPhotoStore.getInstance(this).loadBitmapForDrawable(defaultDrawableRes);
+        if (custom != null) {
+            target.setImageBitmap(custom);
+        } else {
+            target.setImageResource(defaultDrawableRes);
+        }
     }
 
     private void bindCommonChildUi() {

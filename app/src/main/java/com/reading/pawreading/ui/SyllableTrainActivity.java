@@ -218,7 +218,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
         ivSteamPuff1.setTranslationY(0f);
         ivSteamPuff2.setAlpha(0f);
         ivSteamPuff2.setTranslationY(0f);
-        ivCharacter.setImageResource(task.getImageResId());
+        bindCharacterImage(ivCharacter, task.getImageResId());
         android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
         cm.setSaturation(0f);
         ivCharacter.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));

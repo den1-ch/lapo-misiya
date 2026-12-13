@@ -349,6 +349,69 @@ def verify_svg_regressions() -> None:
         if "safeContentContainer" not in base_layout.read_text(encoding="utf-8"):
             raise RuntimeError(f"❌ Регресія Фази 2B: у {base_layout.name} відсутній @+id/safeContentContainer для Edge-to-Edge!")
 
+    # 10. Регресія Фази 2C: FamilyPhotoStore (Рівень 1), AdultMathGateDialog (Рівень 4), Android Photo Picker без READ_EXTERNAL_STORAGE,
+    #     Mute/AudioFocus, зовнішні посилання виключно в ParentDashboardActivity, чистий дитячий HUD без tvAppVersionBadge
+    if "READ_EXTERNAL_STORAGE" in manifest_txt or "READ_MEDIA_IMAGES" in manifest_txt:
+        raise RuntimeError("❌ Регресія Фази 2C: AndroidManifest.xml не повинен вимагати READ_EXTERNAL_STORAGE / READ_MEDIA_IMAGES!")
+    java_root = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading"
+    fps_path = java_root / "data" / "FamilyPhotoStore.java"
+    gate_path = java_root / "ui" / "AdultMathGateDialog.java"
+    parent_path = java_root / "ui" / "ParentDashboardActivity.java"
+    main_act_path = java_root / "ui" / "MainActivity.java"
+    for req_file in (fps_path, gate_path, parent_path):
+        if not req_file.exists():
+            raise RuntimeError(f"❌ Регресія Фази 2C: відсутній обов'язковий файл {req_file.relative_to(REPO_ROOT)}!")
+    fps_txt = fps_path.read_text(encoding="utf-8")
+    for token in ("family_photos", "img_dad", "img_mom", "img_grandma", "img_grandpa", "getFilesDir()"):
+        if token not in fps_txt:
+            raise RuntimeError(f"❌ Регресія Фази 2C: FamilyPhotoStore.java втратив `{token}`!")
+    gate_txt = gate_path.read_text(encoding="utf-8")
+    for token in ("generateChallenge", "×", "⌫", "OK"):
+        if token not in gate_txt:
+            raise RuntimeError(f"❌ Регресія Фази 2C: AdultMathGateDialog.java втратив `{token}`!")
+    main_txt = main_act_path.read_text(encoding="utf-8")
+    if "AdultMathGateDialog.show(" not in main_txt or "showParentMathGateDialog" in main_txt:
+        raise RuntimeError("❌ Регресія Фази 2C: MainActivity.java має делегувати Батьківський шлюз у AdultMathGateDialog!")
+    parent_txt = parent_path.read_text(encoding="utf-8")
+    for token in (
+        "ActivityResultContracts.PickVisualMedia",
+        "BuildConfig.VERSION_NAME",
+        "soundManager.setMuted(",
+        "https://read.orbitatomlab.com/privacy",
+        "https://read.orbitatomlab.com/support",
+        "mailto:apps@orbitatomlab.com",
+        "https://orbitatomlab.com",
+    ):
+        if token not in parent_txt:
+            raise RuntimeError(f"❌ Регресія Фази 2C: ParentDashboardActivity.java втратив `{token}`!")
+    for child_act in (
+        "MainActivity.java",
+        "SyllableBridgeActivity.java",
+        "BalloonPopActivity.java",
+        "SyllableTrainActivity.java",
+        "WordBuilderActivity.java",
+        "StickerBookActivity.java",
+    ):
+        c_txt = (java_root / "ui" / child_act).read_text(encoding="utf-8")
+        for forbidden_url in ("http://", "https://", "mailto:"):
+            if forbidden_url in c_txt:
+                raise RuntimeError(f"❌ Регресія Kids Policy (2C): дитячий екран {child_act} містить зовнішнє посилання `{forbidden_url}`!")
+    for photo_act in (
+        "SyllableBridgeActivity.java",
+        "SyllableTrainActivity.java",
+        "WordBuilderActivity.java",
+        "StickerBookActivity.java",
+    ):
+        if "bindCharacterImage(" not in (java_root / "ui" / photo_act).read_text(encoding="utf-8"):
+            raise RuntimeError(f"❌ Регресія Фази 2C: {photo_act} не підключає FamilyPhotoStore через bindCharacterImage(...)!")
+    for main_xml in (
+        android_res / "layout" / "activity_main.xml",
+        android_res / "layout-land" / "activity_main.xml",
+        android_res / "layout-sw600dp" / "activity_main.xml",
+    ):
+        if "tvAppVersionBadge" in main_xml.read_text(encoding="utf-8"):
+            raise RuntimeError(f"❌ Регресія Фази 2C: дитячий HUD {main_xml.relative_to(REPO_ROOT)} не повинен показувати tvAppVersionBadge!")
+
 
 def verify_version_sync() -> None:
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
@@ -357,8 +420,9 @@ def verify_version_sync() -> None:
     ver = m_ver.group(1)
     expected_tag = f"v{ver}"
 
+    parent_act = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "ui" / "ParentDashboardActivity.java"
     checks = [
-        ("app/src/main/res/layout/activity_main.xml", REPO_ROOT / "app" / "src" / "main" / "res" / "layout" / "activity_main.xml", expected_tag),
+        ("app/src/main/java/.../ParentDashboardActivity.java", parent_act, "BuildConfig.VERSION_NAME"),
         ("ipad-app/index.html", IPAD_DIR / "index.html", expected_tag),
         ("ipad-app/package.json", IPAD_DIR / "package.json", f'"version": "{ver}'),
         ("ipad-app/src/main.ts", SRC_DIR / "main.ts", expected_tag),
@@ -372,7 +436,7 @@ def verify_version_sync() -> None:
         raise RuntimeError(
             "❌ Розсинхрон версій між платформами (AGENTS.md Rule 3):\n  " + "\n  ".join(mismatches)
         )
-    print(f"   ✅ Єдина версія `{expected_tag}` синхронізована в усіх 6 місцях Android + iPad!")
+    print(f"   ✅ Єдина версія `{expected_tag}` синхронізована в усіх 6 місцях Android (BuildConfig) + iPad!")
 
 
 def gate_3_build_and_precache() -> None:

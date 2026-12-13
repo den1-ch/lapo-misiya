@@ -265,7 +265,7 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         lottieWordGlow.setVisibility(View.GONE);
         ivCharacter.animate().cancel();
-        ivCharacter.setImageResource(task.getImageResId());
+        bindCharacterImage(ivCharacter, task.getImageResId());
         android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
         cm.setSaturation(0f);
         ivCharacter.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));

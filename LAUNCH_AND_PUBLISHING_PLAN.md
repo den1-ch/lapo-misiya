@@ -163,11 +163,11 @@ flowchart LR
   - [x] Прибрати жорсткий `android:screenOrientation="portrait"` з усіх 7 активностей у `AndroidManifest.xml` (Android 16 ігнорує блокування орієнтації на екранах `sw ≥ 600dp`).
   - [x] Додати адаптивні лейаути (`layout-sw600dp` / `layout-land`) для планшетів і перевірити коректність відображення на 7" та 10" планшетах.
   - [x] Додати обробку `WindowInsetsCompat` (системні панелі + `displayCutout`) у `BaseChildActivity.java`, щоб HUD не перекривався вирізом камери на Android 15/16.
-- [ ] **2.4 Приватність, Батьківський шлюз і чистота ресурсів (P0/P1):**
+- [x] **2.4 Приватність, Батьківський шлюз і чистота ресурсів (P0/P1):** *(виконано в `v5.7`, Сесія 2C — `FamilyPhotoStore.java` у `filesDir/family_photos/` із центр-кропом `256×256` і очищенням EXIF/GPS, `AdultMathGateDialog.java` із дорослою арифметикою та цифровою клавіатурою `0–9, ⌫, OK`, оновлено `ParentDashboardActivity` із Android Photo Picker `PickVisualMedia` без `READ_EXTERNAL_STORAGE`, Mute/Unmute + `AudioFocusRequest` у `SoundManager.java`, підказкою App Pinning, версією `BuildConfig.VERSION_NAME` і 4 зовнішніми посиланнями виключно за шлюзом, підстановкою фото в 4 ігрових Activity та чистим дитячим HUD без dev-бейджа)*
   - [x] У `AndroidManifest.xml` встановити `android:allowBackup="false"` *(виконано в `v5.6`, Сесія 2B)*.
   - [x] Видалити невикористовуваний `app/src/main/res/values/font_certs.xml` (разом із `res/font/nunito_bold.xml`) *(виконано в `v5.6`, Сесія 2B)*.
-  - [ ] Посилити Батьківський шлюз у `MainActivity.java` (доросла арифметика з числовим вводом, без 4-кнопкового вгадування).
-  - [ ] У `ParentDashboardActivity.java` додати: кнопку звуку/mute, опцію **«📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО)»** через системний Android Photo Picker (`PickVisualMedia`, без дозволу `READ_EXTERNAL_STORAGE`, локальне збереження в `filesDir`), номер версії застосунку (прибрати dev-бейдж `v4.9 • Буквар` із `activity_main.xml`), коротку підказку про «Закріплення застосунку (App Pinning)», посилання на `https://read.orbitatomlab.com/privacy.html`, `https://read.orbitatomlab.com/support.html` та `apps@orbitatomlab.com`.
+  - [x] Посилити Батьківський шлюз у `MainActivity.java` → винесено в `AdultMathGateDialog.java` (доросла арифметика з числовим вводом, без 4-кнопкового вгадування).
+  - [x] У `ParentDashboardActivity.java` додати: кнопку звуку/mute, опцію **«📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО)»** через системний Android Photo Picker (`PickVisualMedia`, без дозволу `READ_EXTERNAL_STORAGE`, локальне збереження в `filesDir`), номер версії застосунку (`BuildConfig.VERSION_NAME`; прибрано dev-бейдж із усіх варіантів `activity_main.xml`), коротку підказку про «Закріплення застосунку (App Pinning)», посилання на `https://read.orbitatomlab.com/privacy`, `https://read.orbitatomlab.com/support`, `mailto:apps@orbitatomlab.com` та `https://orbitatomlab.com`.
 
 ### 5.2 Якість, паритет і зменшення розміру `.aab` (P1)
 - [ ] **2.5 UX-фікси Android:**

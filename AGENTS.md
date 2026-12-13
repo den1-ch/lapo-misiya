@@ -30,13 +30,13 @@ python3 tools/build_ipad_pwa.py
 
 ## 3. Mandatory Version Bump on Every User-Facing Update
 
-Whenever shipping code, UI, audio, or artwork changes, increment the version number in **all** of the following locations so the user can visually confirm the new build on both Android and iPad:
+Whenever shipping code, UI, audio, or artwork changes, increment the version number in **all** of the following locations so the user can visually confirm the new build on both Android and iPad (note: child HUD screens stay clean — version is displayed inside the Parent Dashboard):
 
-- `app/build.gradle` (`versionCode` and `versionName`)
-- `app/src/main/res/layout/activity_main.xml` (version badge `android:text`)
+- `app/build.gradle` (`versionCode` and `versionName`; rendered dynamically via `BuildConfig.VERSION_NAME` in `ParentDashboardActivity.java`)
 - `ipad-app/index.html` (`<title>`)
+- `ipad-app/package.json` (`"version"`)
 - `ipad-app/src/main.ts` (`win.__APP_VERSION__` and startup log)
-- `ipad-app/src/screens/ValleyHomeScreen.ts` (`#app-version-badge`)
+- `ipad-app/src/screens/ParentDashboardModal.ts` (`PARENT_DASHBOARD_VERSION`)
 
 ## 4. Cross-Platform Parity (Android Java ↔ iPadOS TypeScript)
 

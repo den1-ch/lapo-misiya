@@ -2,7 +2,8 @@ package com.reading.pawreading.ui;
 
 import android.animation.ObjectAnimator;
 import android.content.Intent;
-import android.graphics.PorterDuff;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -163,14 +164,13 @@ public class StickerBookActivity extends BaseChildActivity {
         ImageView icon = new ImageView(this);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSizePx, iconSizePx);
         icon.setLayoutParams(iconLp);
-        icon.setImageResource(task.getImageResId());
+        bindCharacterImage(icon, task.getImageResId());
 
         if (!unlocked) {
-            icon.setColorFilter(
-                    ContextCompat.getColor(this, R.color.silhouette_shadow),
-                    PorterDuff.Mode.SRC_IN
-            );
-            icon.setAlpha(0.55f);
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation(0f);
+            icon.setColorFilter(new ColorMatrixColorFilter(cm));
+            icon.setAlpha(0.42f);
         }
 
         TextView label = new TextView(this);

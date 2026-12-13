@@ -724,7 +724,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
                 task.getResultSyllable()
         ));
         tvMergedWordLabel.setText(getString(R.string.bridge_word_example_fmt, task.getExampleWord()));
-        ivMergedWordPic.setImageResource(task.getExampleImageRes());
+        bindCharacterImage(ivMergedWordPic, task.getExampleImageRes());
 
         mergeResultBanner.setVisibility(View.VISIBLE);
         mergeResultBanner.setScaleX(0.6f);

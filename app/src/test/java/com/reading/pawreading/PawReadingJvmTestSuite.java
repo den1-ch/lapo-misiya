@@ -1,5 +1,6 @@
 package com.reading.pawreading;
 
+import com.reading.pawreading.data.FamilyPhotoStore;
 import com.reading.pawreading.data.KeyValueStore;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
@@ -9,6 +10,9 @@ import com.reading.pawreading.data.model.SyllableTrainTask;
 import com.reading.pawreading.data.model.WordTask;
 import com.reading.pawreading.ports.FeedbackPorts;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -33,6 +37,7 @@ public final class PawReadingJvmTestSuite {
         testBalloonAndTrainTasksUniqueness();
         testProgressManagerParityStreaksAndLastRoundGuard();
         testFeedbackPortsAndGameSessionRules();
+        testFamilyPhotoStoreKeysGeometryAndLifecycle();
 
         System.out.println("✅ Android Java 17 JVM Tests: " + passedTests + " тест-кейсів успішно пройдено!");
     }
@@ -298,6 +303,61 @@ public final class PawReadingJvmTestSuite {
                 FeedbackPorts.RevivalAnimation.fromId("FLOAT_BUBBLES"),
                 "Розпізнавання RevivalAnimation"
         );
+        passedTests++;
+    }
+
+    private static void testFamilyPhotoStoreKeysGeometryAndLifecycle() {
+        List<FamilyPhotoStore.PortraitSlot> slots = FamilyPhotoStore.getSlots();
+        assertEquals(4, slots.size(), "Рівно 4 сімейних портрети");
+        assertEquals("img_dad", slots.get(0).key, "Слот 1 = img_dad");
+        assertEquals("ТАТО", slots.get(0).word, "Слот 1 слово = ТАТО");
+        assertEquals("img_mom", slots.get(1).key, "Слот 2 = img_mom");
+        assertEquals("img_grandma", slots.get(2).key, "Слот 3 = img_grandma");
+        assertEquals("img_grandpa", slots.get(3).key, "Слот 4 = img_grandpa");
+
+        assertEquals("img_dad", FamilyPhotoStore.keyForDrawableRes(R.drawable.img_dad), "Мапінг R.drawable.img_dad");
+        assertEquals("img_mom", FamilyPhotoStore.keyForDrawableRes(R.drawable.img_mom), "Мапінг R.drawable.img_mom");
+        assertEquals("img_grandma", FamilyPhotoStore.keyForDrawableRes(R.drawable.img_grandma), "Мапінг R.drawable.img_grandma");
+        assertEquals("img_grandpa", FamilyPhotoStore.keyForDrawableRes(R.drawable.img_grandpa), "Мапінг R.drawable.img_grandpa");
+        assertEquals(null, FamilyPhotoStore.keyForDrawableRes(R.drawable.img_cat), "Звичайна тваринка не є сімейним ключем");
+
+        assertTrue(FamilyPhotoStore.isValidKey("img_dad"), "Валідний ключ img_dad");
+        assertTrue(!FamilyPhotoStore.isValidKey(null), "null не є валідним ключем");
+        assertTrue(!FamilyPhotoStore.isValidKey(""), "Порожній рядок не є валідним ключем");
+        assertTrue(!FamilyPhotoStore.isValidKey("img_cat"), "Сторонній ключ відхиляється");
+        assertTrue(!FamilyPhotoStore.isValidKey("../img_dad"), "Захист від path traversal");
+
+        // Перевірка геометрії центр-кропу 256×256 (квадрат, альбом і вертикальний портрет із yFocus=0.42)
+        float[] squareRect = FamilyPhotoStore.computePortraitDrawRect(500, 500);
+        assertTrue(Math.abs((squareRect[2] - squareRect[0]) - 228f) < 0.1f, "Квадрат заповнює inner diameter 228px");
+        float[] portraitRect = FamilyPhotoStore.computePortraitDrawRect(600, 1200);
+        assertTrue(portraitRect[1] < 0f && Math.abs(portraitRect[1]) < Math.abs(portraitRect[3] - 256f),
+                "Вертикальний портрет зміщує фокус вгору до обличчя (yFocus=0.42)");
+
+        try {
+            File tmpDir = Files.createTempDirectory("paw_family_photos_test").toFile();
+            File photosDir = new File(tmpDir, FamilyPhotoStore.PHOTOS_SUBDIR);
+            FamilyPhotoStore store = new FamilyPhotoStore(photosDir);
+            assertEquals(null, store.getPhotoFile("../evil"), "Path traversal повертає null");
+            assertTrue(!store.hasCustomPhoto("img_dad"), "Початково фото відсутнє");
+
+            File dadFile = store.getPhotoFile("img_dad");
+            assertTrue(photosDir.mkdirs() || photosDir.exists(), "Створення локальної папки family_photos");
+            try (FileOutputStream fos = new FileOutputStream(dadFile)) {
+                fos.write(new byte[]{1, 2, 3, 4});
+            }
+            assertTrue(store.hasCustomPhoto("img_dad"), "Збережене фото розпізнається");
+            assertTrue(store.hasCustomPhotoForDrawable(R.drawable.img_dad), "Пошук фото за drawable ID");
+            assertTrue(store.deletePhoto("img_dad"), "Видалення фото в 1 клік");
+            assertTrue(!store.hasCustomPhoto("img_dad"), "Після скидання фото відсутнє");
+
+            //noinspection ResultOfMethodCallIgnored
+            photosDir.delete();
+            //noinspection ResultOfMethodCallIgnored
+            tmpDir.delete();
+        } catch (Exception e) {
+            throw new AssertionError("Помилка локального тесту FamilyPhotoStore: " + e.getMessage(), e);
+        }
         passedTests++;
     }
 }
