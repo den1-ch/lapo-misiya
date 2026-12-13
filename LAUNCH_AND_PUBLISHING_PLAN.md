@@ -121,7 +121,7 @@ flowchart LR
     - `/assets/*`, `/icons/*`: `Cache-Control: public, max-age=31536000, immutable`
     - Глобальні безпекові заголовки: `Content-Security-Policy: frame-ancestors 'self'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` *(без `noindex`, оскільки `read.orbitatomlab.com` запускається публічно одразу)*.
   - Додати `ipad-app/public/robots.txt` (`User-agent: *` + `Allow: /`).
-- [ ] **1.10 Private GitHub + Cloudflare Pages (`Connect to Git`):**
+- [x] **1.10 Private GitHub + Cloudflare Pages (`Connect to Git`):** *(підключено `den1-ch/lapo-misiya` → `lapo-misiya.pages.dev` → `read.orbitatomlab.com` `Active`, `2026-12-12`)*
   - Створити порожній **Private** GitHub-репозиторій у `den1-ch` (напр. `den1-ch/lapo-misiya`, **без** README / `.gitignore` / License → All Rights Reserved) і запушити гілку `main`.
   - У **Cloudflare → Workers & Pages → Create application → Pages (внизу «Looking to deploy Pages? Get started») → Import an existing Git repository** підключити `den1-ch/lapo-misiya`:
     - **Project name:** `lapo-misiya` (`lapo-misiya.pages.dev`)
@@ -131,10 +131,10 @@ flowchart LR
     - **Build output directory:** `ipad-app/dist`
     - **Environment variable:** `NODE_VERSION = 22`
   - У вкладці **Custom domains** додати **`read.orbitatomlab.com`** (Cloudflare автоматично створить CNAME у DNS зони `orbitatomlab.com`).
-- [ ] **1.11 Публічний запуск `read.orbitatomlab.com` (Public Go-Live одразу):**
-  - **`read.orbitatomlab.com` відкритий публічно з першого дня** (Zero Trust Access на продакшн-домен **не** ставимо — `/`, `/privacy.html`, `/support.html` одразу доступні родинам і рецензентам Google Play / App Store).
+- [x] **1.11 Публічний запуск `read.orbitatomlab.com` (Public Go-Live + Сесія 1D `v5.3`):** *(запущено публічно; додано `DomainGuard.ts`, `CDN-Cache-Control: no-store` для `/sw.js`, Copyright/Terms DMCA у `privacy.html` та `support.html`)*
+  - **`read.orbitatomlab.com` відкритий публічно з першого дня** (Zero Trust Access на продакшн-домен **не** ставимо — `/`, `/privacy`, `/support` одразу доступні родинам і рецензентам Google Play / App Store).
   - *(Опційно)* Увімкнути **Preview access** у Pages Settings для preview-гілок `*.lapo-misiya.pages.dev`, щоб тестувати PR/чернетки приватно.
-  - Увімкнути безкоштовний захист зони в Cloudflare (**Bot Fight Mode**, **Block AI Scrapers**, **Hotlink Protection**).
+  - Увімкнути безкоштовний захист зони в Cloudflare (**Browser Cache TTL: Respect Existing Headers**, **Bot Fight Mode**, **Block AI Scrapers**, **WAF Custom Rule** проти утиліт дзеркалювання, **Rate Limit** на `/assets/*`).
   - Оновити версію в усіх 5 місцях (`AGENTS.md` Rule 3), прогнати `python3 tools/qa_verify_all.py --require-tsc` і зробити верифікований `git commit`.
 
 **Критерій готовності Фази 1 (DoD):**

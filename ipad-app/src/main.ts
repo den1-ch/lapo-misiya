@@ -6,6 +6,7 @@
 
 import { SoundManager } from './audio/SoundManager';
 import { ProgressManager } from './data/ProgressManager';
+import { enforceAllowedOrigin } from './engine/DomainGuard';
 import { registerTactileMicroClick } from './engine/JuicySpring';
 import { DEV_QA } from './ports/buildFlags';
 import { QaBridge } from './qa/QaBridge';
@@ -181,11 +182,15 @@ function bootstrapApp(): void {
   installChildProofSafariGuards();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v5.2';
+  win.__APP_VERSION__ = 'v5.3';
   console.log(
-    '%c🐾 Лапо-Місія v5.2 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v5.3 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
+
+  const root = document.getElementById('ipad-stage');
+  if (!root) return;
+  if (!enforceAllowedOrigin(root)) return;
 
   const soundManager = SoundManager.getInstance();
   soundManager.init();
@@ -194,8 +199,6 @@ function bootstrapApp(): void {
   });
 
   const progressManager = ProgressManager.getInstance();
-  const root = document.getElementById('ipad-stage');
-  if (!root) return;
 
   const confetti = new ConfettiOverlay();
   const bubbleParty = new BubblePartyOverlay(confetti);
