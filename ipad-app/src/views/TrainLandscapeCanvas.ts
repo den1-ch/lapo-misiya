@@ -37,6 +37,7 @@ export class TrainLandscapeCanvas {
   private steamPuffs: SteamPuff[] = [];
   private sparks: CouplerSpark[] = [];
   private puffToggle: number = 0;
+  private customTrackBedY: number | null = null;
   private unsubscribe: (() => void) | null = null;
 
   constructor() {
@@ -67,6 +68,12 @@ export class TrainLandscapeCanvas {
 
   boostChug(durationSec: number = 2.4): void {
     this.boostSec = Math.max(this.boostSec, durationSec);
+  }
+
+  setTrackBedY(y: number): void {
+    if (Number.isFinite(y) && y > 60) {
+      this.customTrackBedY = y;
+    }
   }
 
   emitSteamPuff(x: number, y: number): void {
@@ -199,8 +206,8 @@ export class TrainLandscapeCanvas {
       this.drawSunflower(ctx, sx, h * 0.56, 30, t + i);
     }
 
-    // 5. Повна залізнична колія (гравійний насип, дерев'яні шпали та подвійні сталеві рейки)
-    const trackBedY = h * 0.62;
+    // 5. Єдина жива залізнична колія (гравійний насип, дерев'яні шпали та подвійні сталеві рейки)
+    const trackBedY = this.customTrackBedY ?? h * 0.62;
     ctx.fillStyle = 'rgba(120, 53, 15, 0.28)';
     ctx.fillRect(0, trackBedY - 2, w, 24);
 

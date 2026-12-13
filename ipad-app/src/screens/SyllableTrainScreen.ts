@@ -32,6 +32,7 @@ export class SyllableTrainScreen implements AppScreen {
   private charImgEl: HTMLImageElement | null = null;
   private charBadgeEl: HTMLDivElement | null = null;
   private charCardEl: HTMLDivElement | null = null;
+  private trackStageEl: HTMLDivElement | null = null;
   private trainRowEl: HTMLDivElement | null = null;
   private locoBtnEl: HTMLButtonElement | null = null;
   private locoSylEl: HTMLElement | null = null;
@@ -114,22 +115,10 @@ export class SyllableTrainScreen implements AppScreen {
     this.charImgEl = charCard.querySelector('#train-char-img') as HTMLImageElement;
     this.charBadgeEl = charCard.querySelector('#train-char-badge') as HTMLDivElement;
 
-    // 2. Залізнична колія на всю ширину екрана + Локомотив впритул до вагончика
+    // 2. Сцена потяга (єдина жива залізнична колія рендериться в TrainLandscapeCanvas точно під колесами)
     const trackStage = document.createElement('div');
     trackStage.className = 'train-track-stage';
-
-    const trackBar = document.createElement('div');
-    trackBar.id = 'train-fullwidth-track';
-    trackBar.style.position = 'absolute';
-    trackBar.style.left = '0';
-    trackBar.style.right = '0';
-    trackBar.style.width = '100%';
-    trackBar.style.bottom = '8px';
-    trackBar.style.height = '28px';
-    trackBar.style.backgroundImage = 'url("assets/svg/ic_railway_track.svg")';
-    trackBar.style.backgroundRepeat = 'repeat-x';
-    trackBar.style.backgroundSize = 'auto 28px';
-    trackStage.appendChild(trackBar);
+    this.trackStageEl = trackStage;
 
     const trainRow = document.createElement('div');
     trainRow.className = 'train-row';
@@ -243,6 +232,12 @@ export class SyllableTrainScreen implements AppScreen {
     this.bindGlobalPointerMoveUp();
 
     this.unsubscribeLoop = proMotionLoop.subscribe((dt) => {
+      if (this.landscape && this.trackStageEl) {
+        const rect = this.trackStageEl.getBoundingClientRect();
+        if (rect.height > 20) {
+          this.landscape.setTrackBedY(rect.bottom - 32);
+        }
+      }
       this.tick120Hz(dt);
       return true;
     });

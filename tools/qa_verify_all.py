@@ -239,10 +239,13 @@ def verify_svg_regressions() -> None:
     if "imgRetry" not in qa_bridge_code:
         raise RuntimeError("❌ Регресія bug-20261122-160916: QaBridge.ts втратив авто-повтор завантаження IMG!")
 
-    # 4. Перевірка, що TrainLandscapeCanvas.ts малює залізничні шпали та рейки
+    # 4. Перевірка, що TrainLandscapeCanvas.ts малює єдину анімовану колію (без дублюючого div#train-fullwidth-track — bug-20261213-001546)
     canvas_code = (SRC_DIR / "views" / "TrainLandscapeCanvas.ts").read_text(encoding="utf-8")
     if "sleeperStep" not in canvas_code or "trackBedY" not in canvas_code:
         raise RuntimeError("❌ Регресія bug-20261120-181748: TrainLandscapeCanvas.ts втратив малювання шпал/рейок колії!")
+    train_screen_code = (SRC_DIR / "screens" / "SyllableTrainScreen.ts").read_text(encoding="utf-8")
+    if "train-fullwidth-track" in train_screen_code:
+        raise RuntimeError("❌ Регресія bug-20261213-001546: SyllableTrainScreen.ts малює другу статичну колію поверх TrainLandscapeCanvas!")
 
     # 5. Регресія bug-20261122-161642: «Склади слово» на Android та iPad має читати ПО СКЛАДАХ (МА-ЛИ-НА), а не по буквах!
     wb_ts = (SRC_DIR / "screens" / "WordBuilderScreen.ts").read_text(encoding="utf-8")
