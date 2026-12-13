@@ -26,3 +26,7 @@ ipad-app/ios/
 bug-reports/
 __pycache__/
 *.pyc
+.env
+
+# Temporary ffmpeg/processing artifacts for trailer generation (keep shared/, drafts/, final/ tracked)
+media/trailer/.tmp/
