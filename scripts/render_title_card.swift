@@ -123,9 +123,9 @@ drawCenteredText(
     shadowOffsetY: 3
 )
 
-// Subtitle: «Перші кроки до читання  •  3–6 років»
+// Subtitle: «Перші кроки до читання українською»
 drawCenteredText(
-    "Перші кроки до читання  •  3–6 років",
+    "Перші кроки до читання українською",
     font: roundedFont(size: 22, weight: .semibold),
     color: NSColor(calibratedRed: 0.91, green: 0.96, blue: 1.0, alpha: 0.97),
     centerX: cx,

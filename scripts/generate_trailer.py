@@ -55,7 +55,7 @@ TRAILER_ROOT = REPO_ROOT / "media" / "trailer"
 API_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 API_FILES_BASE = "https://generativelanguage.googleapis.com/v1beta"
 
-DEFAULT_VERSION = "v1_47s"
+DEFAULT_VERSION = "v1_53s"
 DEFAULT_VOICE = "Achird"
 
 MUSIC_PROMPT = (
@@ -93,7 +93,7 @@ SCENES: List[SceneSpec] = [
     SceneSpec(
         id=1,
         slug="01_valley",
-        duration_sec=8,
+        duration_sec=9,
         first_frame_rel="media/trailer/shared/keyframes/01_valley.jpg",
         video_prompt=(
             "Use this image as the starting frame. Single continuous unbroken shot, no scene cuts. "
@@ -120,7 +120,7 @@ SCENES: List[SceneSpec] = [
     SceneSpec(
         id=2,
         slug="02_bridge",
-        duration_sec=8,
+        duration_sec=10,
         first_frame_rel="media/trailer/shared/keyframes/02_bridge.jpg",
         video_prompt=(
             "Use this image as the starting frame. Single continuous unbroken shot, no scene cuts. "
@@ -175,7 +175,7 @@ SCENES: List[SceneSpec] = [
     SceneSpec(
         id=4,
         slug="04_train",
-        duration_sec=8,
+        duration_sec=9,
         first_frame_rel="media/trailer/shared/keyframes/04_train.jpg",
         video_prompt=(
             "Use this image as the starting frame. Single continuous unbroken shot, no scene cuts. "
@@ -202,7 +202,7 @@ SCENES: List[SceneSpec] = [
     SceneSpec(
         id=5,
         slug="05_words_album",
-        duration_sec=8,
+        duration_sec=9,
         first_frame_rel="media/trailer/shared/keyframes/05_words_album.jpg",
         video_prompt=(
             "Use this image as the starting frame. Single continuous unbroken shot, no scene cuts. "
@@ -230,7 +230,7 @@ SCENES: List[SceneSpec] = [
     SceneSpec(
         id=6,
         slug="06_outro",
-        duration_sec=8,
+        duration_sec=9,
         first_frame_rel="media/trailer/shared/keyframes/06_outro.jpg",
         video_prompt=(
             "Use this image as the starting frame. Single continuous unbroken shot, no scene cuts. "
@@ -342,6 +342,12 @@ def probe_dimensions(file_path: Path) -> tuple[int, int]:
     return 1280, 720
 
 
+def make_ssl_context() -> ssl.SSLContext:
+    if os.path.exists("/etc/ssl/cert.pem"):
+        return ssl.create_default_context(cafile="/etc/ssl/cert.pem")
+    return ssl.create_default_context()
+
+
 def post_interaction(api_key: str, payload: dict, timeout_sec: int = 360) -> dict:
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
@@ -349,11 +355,12 @@ def post_interaction(api_key: str, payload: dict, timeout_sec: int = 360) -> dic
         data=body,
         headers={
             "x-goog-api-key": api_key,
+            "Api-Revision": "2026-05-20",
             "Content-Type": "application/json",
         },
         method="POST",
     )
-    ctx = ssl.create_default_context()
+    ctx = make_ssl_context()
     try:
         with urllib.request.urlopen(req, timeout=timeout_sec, context=ctx) as resp:
             return json.loads(resp.read().decode("utf-8"))
@@ -406,7 +413,7 @@ def download_file_uri(api_key: str, uri: str, out_path: Path) -> None:
         headers={"x-goog-api-key": api_key},
         method="GET",
     )
-    ctx = ssl.create_default_context()
+    ctx = make_ssl_context()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(req, timeout=240, context=ctx) as resp:
         out_path.write_bytes(resp.read())
