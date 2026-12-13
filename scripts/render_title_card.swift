@@ -3,7 +3,7 @@ import AppKit
 import CoreGraphics
 import Foundation
 
-// Renders a crisp 1280x720 transparent RGBA title card overlay for Scene 06
+// Renders a crisp 1920x1080 transparent RGBA title card overlay for Scene 06
 // positioned strictly inside the verified twilight-sky Safe Area (x: 43%..85%, y: 14%..58%).
 // Usage: swift -module-cache-path /tmp/swift_modcache scripts/render_title_card.swift [output_png_path]
 
@@ -11,8 +11,11 @@ let outPath = CommandLine.arguments.count > 1
     ? CommandLine.arguments[1]
     : "media/trailer/shared/title_card_uk.png"
 
-let width = 1280
-let height = 720
+let logicalWidth = 1280
+let logicalHeight = 720
+let scale: CGFloat = 1.5
+let width = Int(CGFloat(logicalWidth) * scale)   // 1920
+let height = Int(CGFloat(logicalHeight) * scale) // 1080
 
 guard let rep = NSBitmapImageRep(
     bitmapDataPlanes: nil,
@@ -29,6 +32,7 @@ guard let rep = NSBitmapImageRep(
     fputs("Failed to create bitmap image rep\n", stderr)
     exit(1)
 }
+rep.size = NSSize(width: logicalWidth, height: logicalHeight)
 
 NSGraphicsContext.saveGraphicsState()
 guard let nsCtx = NSGraphicsContext(bitmapImageRep: rep) else {
@@ -39,12 +43,12 @@ NSGraphicsContext.current = nsCtx
 let ctx = nsCtx.cgContext
 
 // Native AppKit bottom-left origin keeps NSAttributedString upright and crisp.
-// Helper converts top-down (x, yTop, w, h) into native AppKit CGRect.
+// Helper converts top-down (x, yTop, w, h) in 1280x720 logical space into native AppKit CGRect.
 func topRect(_ x: CGFloat, _ yTop: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
-    return CGRect(x: x, y: CGFloat(height) - yTop - h, width: w, height: h)
+    return CGRect(x: x, y: CGFloat(logicalHeight) - yTop - h, width: w, height: h)
 }
 
-ctx.clear(CGRect(x: 0, y: 0, width: width, height: height))
+ctx.clear(CGRect(x: 0, y: 0, width: logicalWidth, height: logicalHeight))
 
 func roundedFont(size: CGFloat, weight: NSFont.Weight) -> NSFont {
     let base = NSFont.systemFont(ofSize: size, weight: weight)

@@ -572,6 +572,37 @@ def ensure_title_card(lang: str) -> Optional[Path]:
     return None
 
 
+def format_srt_timestamp(sec: float) -> str:
+    ms_total = max(0, int(round(sec * 1000)))
+    hours, rem = divmod(ms_total, 3_600_000)
+    minutes, rem = divmod(rem, 60_000)
+    seconds, millis = divmod(rem, 1000)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d},{millis:03d}"
+
+
+def write_srt_subtitles(
+    out_video_path: Path,
+    cues: List[tuple[float, float, SceneSpec]],
+    langs: Sequence[str] = ("uk", "en"),
+) -> None:
+    stem = out_video_path.stem
+    for suffix in ("_uk", "_en"):
+        if stem.endswith(suffix):
+            stem = stem[: -len(suffix)]
+            break
+    for srt_lang in langs:
+        srt_path = out_video_path.with_name(f"{stem}_{srt_lang}.srt")
+        lines: List[str] = []
+        for idx, (start_s, end_s, scene) in enumerate(cues, start=1):
+            text = scene.subtitles.get(srt_lang) or scene.subtitles.get("uk", "")
+            lines.append(f"{idx}")
+            lines.append(f"{format_srt_timestamp(start_s)} --> {format_srt_timestamp(end_s)}")
+            lines.append(text)
+            lines.append("")
+        srt_path.write_text("\n".join(lines), encoding="utf-8")
+        print(f"[SRT]   Saved: {srt_path}")
+
+
 def assemble_trailer(
     *,
     scenes_dir: Path,
@@ -581,6 +612,7 @@ def assemble_trailer(
     out_video_path: Path,
     lang: str,
     enable_title_card: bool,
+    output_dimensions: Optional[tuple[int, int]] = None,
 ) -> None:
     video_files = [scenes_dir / f"{s.slug}.mp4" for s in SCENES]
     tts_files = [tts_dir / lang / f"{s.slug}.wav" for s in SCENES]
@@ -597,7 +629,8 @@ def assemble_trailer(
         return
 
     actual_durs = [probe_duration_sec(vf) or float(SCENES[i].duration_sec) for i, vf in enumerate(video_files)]
-    out_w, out_h = probe_dimensions(video_files[0])
+    src_w, src_h = probe_dimensions(video_files[0])
+    out_w, out_h = output_dimensions if output_dimensions else (src_w, src_h)
     fade_sec = 0.35
 
     scene_starts: List[float] = []
@@ -660,7 +693,7 @@ def assemble_trailer(
     filter_parts: List[str] = []
     for i in range(len(video_files)):
         filter_parts.append(
-            f"[{i}:v]fps=24,scale={out_w}:{out_h},setsar=1,format=yuv420p,settb=1/24000,setpts=PTS-STARTPTS[sv{i}]"
+            f"[{i}:v]fps=24,scale={out_w}:{out_h}:flags=lanczos,setsar=1,format=yuv420p,settb=1/24000,setpts=PTS-STARTPTS[sv{i}]"
         )
 
     prev_v = "sv0"
@@ -679,7 +712,7 @@ def assemble_trailer(
     if title_card_path and title_card_path.is_file():
         title_fade_in_start = scene_starts[-1] + 0.55
         filter_parts.append(
-            f"[{title_idx}:v]scale={out_w}:{out_h},format=rgba,"
+            f"[{title_idx}:v]scale={out_w}:{out_h}:flags=lanczos,format=rgba,"
             f"fade=t=in:st={title_fade_in_start:.2f}:d=0.65:alpha=1[title_ov]"
         )
         filter_parts.append(
@@ -687,6 +720,7 @@ def assemble_trailer(
         )
 
     voice_labels: List[str] = []
+    subtitle_cues: List[tuple[float, float, SceneSpec]] = []
     for i, item in enumerate(trimmed_items):
         scene: SceneSpec = item["scene"]
         dur = item["duration_sec"]
@@ -696,6 +730,9 @@ def assemble_trailer(
         max_win = max(3.0, eff_win - lead_in - 0.15)
         tempo = min(1.15, dur / max_win) if dur > max_win else 1.0
         delay_ms = round((start_sec + lead_in) * 1000)
+        cue_start = delay_ms / 1000.0
+        cue_end = min(total_video_sec - 0.05, cue_start + (dur / tempo) + 0.25)
+        subtitle_cues.append((cue_start, cue_end, scene))
         tempo_filter = f"atempo={tempo:.3f}," if tempo > 1.02 else ""
         headroom = eff_win - lead_in - (dur / tempo)
         print(
@@ -752,10 +789,11 @@ def assemble_trailer(
         ]
     )
 
-    print(f"[MIX]   Assembling {out_video_path} ({total_video_sec:.2f}s, {fade_sec}s xfade)...", flush=True)
+    print(f"[MIX]   Assembling {out_video_path} ({out_w}x{out_h}, {total_video_sec:.2f}s, {fade_sec}s xfade)...", flush=True)
     subprocess.check_call(args)
     mb = out_video_path.stat().st_size / (1024 * 1024)
     print(f"[MIX]   Done: {out_video_path} ({mb:.2f} MB)")
+    write_srt_subtitles(out_video_path, subtitle_cues, langs=("uk", "en"))
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
@@ -884,7 +922,7 @@ def main(argv: Sequence[str]) -> int:
     if opts.only in ("all", "assemble"):
         for lang in langs:
             out_name = (
-                f"lapo_misiya_{opts.version}_{resolution}_{lang}.mp4"
+                f"lapo_misiya_{opts.version}_1080p_{lang}.mp4"
                 if opts.mode == "final"
                 else f"preview_{lang}.mp4"
             )
@@ -896,6 +934,7 @@ def main(argv: Sequence[str]) -> int:
                 out_video_path=target_dir / out_name,
                 lang=lang,
                 enable_title_card=not opts.no_title_card,
+                output_dimensions=(1920, 1080) if opts.mode == "final" else None,
             )
 
     return 0

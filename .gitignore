@@ -29,5 +29,6 @@ __pycache__/
 *.pyc
 .env
 
-# Temporary ffmpeg/processing artifacts for trailer generation (keep shared/, drafts/, final/ tracked)
+# Temporary and heavy final rendered trailer artifacts (keep scripts, shared/, and small 360p drafts/ tracked)
 media/trailer/.tmp/
+media/trailer/final/
