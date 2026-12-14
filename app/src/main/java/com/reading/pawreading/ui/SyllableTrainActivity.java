@@ -457,6 +457,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
     }
 
     private void onWagonCoupled(TextView wagon, SyllableTrainTask.WagonOption option) {
+        if (isCoupled) return;
         isCoupled = true;
         handler.removeCallbacks(idleHintRunnable);
         wagon.performHapticFeedback(
@@ -481,7 +482,31 @@ public class SyllableTrainActivity extends BaseChildActivity {
         JuicyTouchHelper.bounceJoyfully(tvWagonSlot);
         mascotCelebrate();
 
-        final boolean[] milestoneReached = {false};
+        // Миттєве розкриття персонажа, збереження зірки/наліпки та показ «Далі» (паритет із Web — нуль deadlock при перериванні!)
+        ivCharacter.clearColorFilter();
+        ivCharacter.setAlpha(1f);
+        ivCharacter.animate().scaleX(1.18f).scaleY(1.18f).setDuration(320)
+                .setInterpolator(new OvershootInterpolator(2.0f)).start();
+
+        tvCharacterBadge.setText(task.getFullWord());
+        tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
+        tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
+
+        progressManager.unlockWordSticker(task.getFullWord());
+        progressManager.recordAttemptResult(task.getFullWord(), !hadWrongTryInTask);
+
+        int updatedStars = progressManager.addStar();
+        tvStars.setText(String.valueOf(updatedStars));
+        confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
+        boolean milestoneReached = progressManager.isBubblePartyMilestone(updatedStars);
+
+        wagonsPoolContainer.setVisibility(View.GONE);
+        if (trainActionRow != null) trainActionRow.setVisibility(View.VISIBLE);
+        btnNextTrain.setVisibility(View.VISIBLE);
+        btnNextTrain.setScaleX(0.6f);
+        btnNextTrain.setScaleY(0.6f);
+        btnNextTrain.animate().scaleX(1f).scaleY(1f).setDuration(300)
+                .setInterpolator(new OvershootInterpolator()).start();
 
         List<SoundManager.AudioStep> steps = Arrays.asList(
                 SoundManager.pauseStep(260L, null),
@@ -501,46 +526,13 @@ public class SyllableTrainActivity extends BaseChildActivity {
                     chug.setDuration(460);
                     chug.setInterpolator(new CycleInterpolator(2f));
                     chug.start();
-
-                    ivCharacter.clearColorFilter();
-                    ivCharacter.setAlpha(1f);
-                    ivCharacter.animate()
-                            .scaleX(1.18f).scaleY(1.18f)
-                            .setDuration(320)
-                            .setInterpolator(new OvershootInterpolator(2.0f))
-                            .start();
-
-                    tvCharacterBadge.setText(task.getFullWord());
-                    tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
-                    tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
-
-                    progressManager.unlockWordSticker(task.getFullWord());
-                    progressManager.recordAttemptResult(task.getFullWord(), !hadWrongTryInTask);
-
-                    int updatedStars = progressManager.addStar();
-                    tvStars.setText(String.valueOf(updatedStars));
-                    confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
-                    milestoneReached[0] = progressManager.isBubblePartyMilestone(updatedStars);
-
-                    wagonsPoolContainer.setVisibility(View.GONE);
-                    if (trainActionRow != null) {
-                        trainActionRow.setVisibility(View.VISIBLE);
-                    }
-                    btnNextTrain.setVisibility(View.VISIBLE);
-                    btnNextTrain.setScaleX(0.6f);
-                    btnNextTrain.setScaleY(0.6f);
-                    btnNextTrain.animate()
-                            .scaleX(1f).scaleY(1f)
-                            .setDuration(300)
-                            .setInterpolator(new OvershootInterpolator())
-                            .start();
                 }),
                 SoundManager.step(R.raw.snd_success, 350L),
                 SoundManager.step(soundManager.pickRandomPraiseResId(), 600L)
         );
 
         soundManager.playSequence(steps, () -> {
-            if (!isFinishing() && !isDestroyed() && milestoneReached[0]) {
+            if (!isFinishing() && !isDestroyed() && milestoneReached) {
                 bubblePartyView.startBubbleParty(soundManager);
             }
         });

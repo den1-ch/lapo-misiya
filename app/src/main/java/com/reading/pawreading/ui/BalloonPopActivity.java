@@ -25,6 +25,7 @@ import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.BalloonTask;
+import com.reading.pawreading.ports.FeedbackPorts;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.BalloonSkySceneView;
 import com.reading.pawreading.ui.view.BubblePartyOverlayView;
@@ -89,6 +90,10 @@ public class BalloonPopActivity extends BaseChildActivity {
     private long lastTickMs = 0L;
     private boolean roundSolved = false;
     private boolean flightStarted = false;
+    private boolean isResumedState = false;
+    private boolean pendingResumeLaunch = false;
+    private boolean replacingPrompt = false;
+    private final FeedbackPorts.RoundTransitionGate postPopGate = new FeedbackPorts.RoundTransitionGate();
     private int wrongTapsInRound = 0;
 
     private final Runnable idleHintRunnable = new Runnable() {
@@ -168,14 +173,17 @@ public class BalloonPopActivity extends BaseChildActivity {
     }
 
     private void playTargetPrompt() {
+        if (roundSolved || isFinishing() || isDestroyed()) return;
         mascotListen(1600L);
         BalloonTask task = tasks.get(currentIndex);
-        if (!flightStarted && !roundSolved) {
-            // Захист від софт-локу: якщо дитина натиснула «Послухай» або Тосю до зльоту кульок, зберігаємо запуск!
+        if (!flightStarted) {
+            replacingPrompt = true;
             soundManager.playSequence(
                     Arrays.asList(SoundManager.step(task.getTargetAudioResId(), 150L)),
-                    this::launchBalloonsFlight
+                    this::launchBalloonsFlight,
+                    this::onIntroCancelled
             );
+            replacingPrompt = false;
         } else {
             soundManager.playSound(task.getTargetAudioResId());
         }
@@ -191,13 +199,14 @@ public class BalloonPopActivity extends BaseChildActivity {
     }
 
     private void startBalloonRound(boolean isInitialLaunch) {
-        if (flightAnimator != null) {
-            flightAnimator.cancel();
-        }
+        if (isFinishing() || isDestroyed()) return;
+        if (flightAnimator != null) flightAnimator.cancel();
         balloonsStage.removeAllViews();
         activeBalloons.clear();
         roundSolved = false;
         flightStarted = false;
+        pendingResumeLaunch = false;
+        postPopGate.reset();
         wrongTapsInRound = 0;
 
         BalloonTask task = tasks.get(currentIndex);
@@ -233,31 +242,27 @@ public class BalloonPopActivity extends BaseChildActivity {
         }
 
         // Пояснення Тосі: кульки НЕ злітають, доки Тося не закінчить пояснення та назву складу!
-        if (isInitialLaunch) {
-            mascotListen(5200L);
-            soundManager.playSequence(
-                    Arrays.asList(
-                            SoundManager.pauseStep(260L, null),
-                            SoundManager.step(R.raw.prompt_balloon, 350L),
-                            SoundManager.step(task.getTargetAudioResId(), 150L)
-                    ),
-                    this::launchBalloonsFlight
-            );
-        } else {
-            mascotListen(1600L);
-            soundManager.playSequence(
-                    Arrays.asList(
-                            SoundManager.pauseStep(250L, null),
-                            SoundManager.step(task.getTargetAudioResId(), 150L)
-                    ),
-                    this::launchBalloonsFlight
-            );
+        if (!isResumedState) {
+            pendingResumeLaunch = true;
+            return;
         }
+        mascotListen(isInitialLaunch ? 5200L : 1600L);
+        List<SoundManager.AudioStep> intro = isInitialLaunch
+                ? Arrays.asList(SoundManager.pauseStep(260L, null), SoundManager.step(R.raw.prompt_balloon, 350L), SoundManager.step(task.getTargetAudioResId(), 150L))
+                : Arrays.asList(SoundManager.pauseStep(250L, null), SoundManager.step(task.getTargetAudioResId(), 150L));
+        soundManager.playSequence(intro, this::launchBalloonsFlight, this::onIntroCancelled);
+    }
+
+    private void onIntroCancelled() {
+        if (replacingPrompt || isFinishing() || isDestroyed() || roundSolved || flightStarted) return;
+        if (isResumedState) launchBalloonsFlight();
+        else pendingResumeLaunch = true;
     }
 
     private void launchBalloonsFlight() {
         if (isFinishing() || isDestroyed() || roundSolved || flightStarted) return;
         flightStarted = true;
+        pendingResumeLaunch = false;
 
         int stageH = Math.max(balloonsStage.getHeight(), dpToPx(220));
         int balloonH = getResources().getDimensionPixelSize(R.dimen.balloon_height);
@@ -267,19 +272,13 @@ public class BalloonPopActivity extends BaseChildActivity {
             fb.y = stageH * (0.64f + (i % 2) * 0.16f);
             fb.view.setY(fb.y);
             fb.view.setEnabled(true);
-            fb.view.animate()
-                    .alpha(1f)
-                    .scaleX(1f).scaleY(1f)
-                    .setDuration(360)
-                    .start();
+            fb.view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(360).start();
         }
 
         scheduleIdleHint();
 
         lastTickMs = System.currentTimeMillis();
-        if (flightAnimator != null) {
-            flightAnimator.cancel();
-        }
+        if (flightAnimator != null) flightAnimator.cancel();
         flightAnimator = ValueAnimator.ofFloat(0f, 1f);
         flightAnimator.setDuration(60000L);
         flightAnimator.setRepeatCount(ValueAnimator.INFINITE);
@@ -307,27 +306,19 @@ public class BalloonPopActivity extends BaseChildActivity {
     }
 
     private FloatingBalloon createBalloonView(
-            BalloonTask.BalloonChoice choice,
-            FoilBalloonView.Shape shape,
-            int[] palette,
-            int wPx,
-            int hPx
+            BalloonTask.BalloonChoice choice, FoilBalloonView.Shape shape, int[] palette, int wPx, int hPx
     ) {
         FrameLayout box = new FrameLayout(this);
         box.setLayoutParams(new FrameLayout.LayoutParams(wPx, hPx));
 
         FoilBalloonView foil = new FoilBalloonView(this);
         foil.setLayoutParams(new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-        ));
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         foil.configure(shape, palette[0], palette[1], palette[2]);
 
         TextView tv = new TextView(this);
         FrameLayout.LayoutParams tvLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                (int) (hPx * 0.70f)
-        );
+                FrameLayout.LayoutParams.MATCH_PARENT, (int) (hPx * 0.70f));
         tvLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         tv.setLayoutParams(tvLp);
         tv.setGravity(Gravity.CENTER);
@@ -360,9 +351,7 @@ public class BalloonPopActivity extends BaseChildActivity {
 
         if (choice.isCorrect()) {
             roundSolved = true;
-            if (flightAnimator != null) {
-                flightAnimator.cancel();
-            }
+            if (flightAnimator != null) flightAnimator.cancel();
 
             soundManager.playEffectPitched(R.raw.snd_pop, 1.15f, 0.95f);
 
@@ -373,59 +362,34 @@ public class BalloonPopActivity extends BaseChildActivity {
                 balloonSkySceneView.spawnPopEffect(popCx, popCy, tapped.foilView.getPrimaryColor());
             }
 
-            int[] winLoc = new int[2];
-            int[] confLoc = new int[2];
+            int[] winLoc = new int[2], confLoc = new int[2];
             balloonView.getLocationInWindow(winLoc);
             confettiView.getLocationInWindow(confLoc);
-            float overlayX = winLoc[0] - confLoc[0] + balloonView.getWidth() * 0.5f;
-            float overlayY = winLoc[1] - confLoc[1] + balloonView.getHeight() * 0.36f;
             confettiView.burstAt(
-                    overlayX,
-                    overlayY,
+                    winLoc[0] - confLoc[0] + balloonView.getWidth() * 0.5f,
+                    winLoc[1] - confLoc[1] + balloonView.getHeight() * 0.36f,
                     (currentIndex % 2 == 0) ? ConfettiView.Theme.DANDELION_PUFFS : ConfettiView.Theme.RAINBOW_STARS
             );
 
-            balloonView.animate()
-                    .scaleX(1.48f)
-                    .scaleY(1.48f)
-                    .alpha(0f)
-                    .setDuration(200)
-                    .start();
+            balloonView.animate().scaleX(1.48f).scaleY(1.48f).alpha(0f).setDuration(200).start();
 
             mascotCelebrate();
-            ivPuppyHelper.animate()
-                    .translationY(-dpToPx(20))
-                    .setDuration(150)
-                    .withEndAction(() -> ivPuppyHelper.animate().translationY(0f).setDuration(180).start())
-                    .start();
+            ivPuppyHelper.animate().translationY(-dpToPx(20)).setDuration(150)
+                    .withEndAction(() -> ivPuppyHelper.animate().translationY(0f).setDuration(180).start()).start();
 
             progressManager.recordAttemptResult(choice.getText(), wrongTapsInRound == 0);
             int updatedStars = progressManager.addStar();
             tvStars.setText(String.valueOf(updatedStars));
             updateSeriesProgressDots(updatedStars);
 
-            boolean startParty = progressManager.isBubblePartyMilestone(updatedStars);
+            postPopGate.arm(progressManager.isBubblePartyMilestone(updatedStars));
             List<SoundManager.AudioStep> winSteps = Arrays.asList(
                     SoundManager.pauseStep(120L, null),
                     SoundManager.step(choice.getAudioResId(), 320L),
                     SoundManager.step(R.raw.snd_success, 350L),
                     SoundManager.step(soundManager.pickRandomPraiseResId(), 650L)
             );
-
-            soundManager.playSequence(winSteps, () -> {
-                if (isFinishing() || isDestroyed()) return;
-                if (startParty) {
-                    bubblePartyView.startBubbleParty(soundManager, () ->
-                            handler.postDelayed(() -> {
-                                currentIndex = (currentIndex + 1) % tasks.size();
-                                startBalloonRound(false);
-                            }, 600L)
-                    );
-                } else {
-                    currentIndex = (currentIndex + 1) % tasks.size();
-                    startBalloonRound(false);
-                }
-            });
+            soundManager.playSequence(winSteps, this::finishRoundTransition, this::onWinCancelled);
         } else {
             wrongTapsInRound++;
             mascotEncourage();
@@ -446,15 +410,32 @@ public class BalloonPopActivity extends BaseChildActivity {
                 mascotHint();
                 for (FloatingBalloon fb : activeBalloons) {
                     if (fb.choice.isCorrect()) {
-                        fb.view.animate()
-                                .scaleX(1.18f).scaleY(1.18f)
-                                .setDuration(260)
-                                .setInterpolator(new OvershootInterpolator())
-                                .start();
+                        fb.view.animate().scaleX(1.18f).scaleY(1.18f).setDuration(260)
+                                .setInterpolator(new OvershootInterpolator()).start();
                     }
                 }
             }
         }
+    }
+
+    private void onWinCancelled() {
+        if (!postPopGate.isPending() || isFinishing() || isDestroyed()) return;
+        if (isResumedState) handler.post(this::finishRoundTransition);
+    }
+
+    private void finishRoundTransition() {
+        if (isFinishing() || isDestroyed()) return;
+        postPopGate.consumeAndRun(
+                () -> bubblePartyView.startBubbleParty(soundManager, () -> handler.postDelayed(this::advanceToNextRound, 600L)),
+                this::advanceToNextRound
+        );
+    }
+
+    private void advanceToNextRound() {
+        if (isFinishing() || isDestroyed()) return;
+        if (!isResumedState) { postPopGate.arm(false); return; }
+        currentIndex = (currentIndex + 1) % tasks.size();
+        startBalloonRound(false);
     }
 
     private void updateSeriesProgressDots(int stars) {
@@ -480,11 +461,31 @@ public class BalloonPopActivity extends BaseChildActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        isResumedState = true;
+        if (postPopGate.isPending()) {
+            finishRoundTransition();
+        } else if (pendingResumeLaunch) {
+            pendingResumeLaunch = false;
+            launchBalloonsFlight();
+        } else if (flightAnimator != null && flightAnimator.isPaused()) {
+            lastTickMs = System.currentTimeMillis();
+            flightAnimator.resume();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        isResumedState = false;
+        if (flightAnimator != null && flightAnimator.isRunning()) flightAnimator.pause();
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if (flightAnimator != null) {
-            flightAnimator.cancel();
-        }
+        if (flightAnimator != null) flightAnimator.cancel();
         super.onDestroy();
     }
 }

@@ -51,4 +51,72 @@ public final class FeedbackPorts {
             return !alreadyShown && wrongAttempts >= MISTAKES_BEFORE_SMART_HINT;
         }
     }
+
+    /**
+     * Чистий ідемпотентний трекер колбека скасування активної аудіо-послідовності (Рівень 2).
+     * Гарантує виклик {@code onCancel} рівно один раз при перериванні та нуль викликів після штатного завершення.
+     */
+    public static final class SequenceCancelTracker {
+        private Runnable pendingOnCancel;
+
+        public void arm(Runnable onCancel) {
+            this.pendingOnCancel = onCancel;
+        }
+
+        public void disarm() {
+            this.pendingOnCancel = null;
+        }
+
+        public boolean isArmed() {
+            return pendingOnCancel != null;
+        }
+
+        public void cancelAndNotify() {
+            Runnable cb = pendingOnCancel;
+            pendingOnCancel = null;
+            if (cb != null) {
+                cb.run();
+            }
+        }
+    }
+
+    /**
+     * Ідемпотентний шлюз переходу до наступного раунду після перемоги (Рівень 2).
+     * Запобігає подвійному інкременту раунду та зберігає бонусне «Свято бульбашок» при перериванні аудіо.
+     */
+    public static final class RoundTransitionGate {
+        private boolean pending;
+        private boolean bubblePartyPending;
+
+        public void reset() {
+            pending = false;
+            bubblePartyPending = false;
+        }
+
+        public void arm(boolean withBubbleParty) {
+            pending = true;
+            bubblePartyPending = withBubbleParty;
+        }
+
+        public boolean isPending() {
+            return pending;
+        }
+
+        public boolean hasPendingBubbleParty() {
+            return bubblePartyPending;
+        }
+
+        public boolean consumeAndRun(Runnable onBubbleParty, Runnable onNextRound) {
+            if (!pending) return false;
+            pending = false;
+            boolean startParty = bubblePartyPending;
+            bubblePartyPending = false;
+            if (startParty && onBubbleParty != null) {
+                onBubbleParty.run();
+            } else if (onNextRound != null) {
+                onNextRound.run();
+            }
+            return true;
+        }
+    }
 }

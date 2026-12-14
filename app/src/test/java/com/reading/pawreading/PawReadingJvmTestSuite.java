@@ -37,6 +37,7 @@ public final class PawReadingJvmTestSuite {
         testBalloonAndTrainTasksUniqueness();
         testProgressManagerParityStreaksAndLastRoundGuard();
         testFeedbackPortsAndGameSessionRules();
+        testSequenceCancelTrackerAndRoundTransitionGate();
         testFamilyPhotoStoreKeysGeometryAndLifecycle();
 
         System.out.println("✅ Android Java 17 JVM Tests: " + passedTests + " тест-кейсів успішно пройдено!");
@@ -303,6 +304,58 @@ public final class PawReadingJvmTestSuite {
                 FeedbackPorts.RevivalAnimation.fromId("FLOAT_BUBBLES"),
                 "Розпізнавання RevivalAnimation"
         );
+        passedTests++;
+    }
+
+    private static void testSequenceCancelTrackerAndRoundTransitionGate() {
+        // 1. SequenceCancelTracker: ідемпотентний виклик onCancel при скасуванні, 0 викликів після штатного disarm()
+        FeedbackPorts.SequenceCancelTracker tracker = new FeedbackPorts.SequenceCancelTracker();
+        final int[] cancelCalls = {0};
+        tracker.arm(() -> cancelCalls[0]++);
+        assertTrue(tracker.isArmed(), "Трекер має бути активним після arm()");
+        tracker.cancelAndNotify();
+        tracker.cancelAndNotify();
+        assertEquals(1, cancelCalls[0], "onCancel має викликатися рівно 1 раз при повторному скасуванні");
+        assertTrue(!tracker.isArmed(), "Трекер знімається після cancelAndNotify()");
+
+        tracker.arm(() -> cancelCalls[0]++);
+        tracker.disarm();
+        tracker.cancelAndNotify();
+        assertEquals(1, cancelCalls[0], "Після штатного disarm() onCancel не має викликатися");
+
+        // Перевірка реентрантності: onCancel очищається ДО виклику, щоб переозброєння не загубилося
+        final int[] reentrantCalls = {0};
+        tracker.arm(() -> {
+            reentrantCalls[0]++;
+            tracker.arm(() -> reentrantCalls[0] += 10);
+        });
+        tracker.cancelAndNotify();
+        assertEquals(1, reentrantCalls[0], "Перший onCancel спрацював");
+        assertTrue(tracker.isArmed(), "Новий onCancel, поставлений усередині першого, зберігся");
+        tracker.cancelAndNotify();
+        assertEquals(11, reentrantCalls[0], "Другий onCancel спрацював окремо без нескінченної рекурсії");
+
+        // 2. RoundTransitionGate: захист від подвійного переходу і збереження BubbleParty на кратному 5 зірок
+        FeedbackPorts.RoundTransitionGate gate = new FeedbackPorts.RoundTransitionGate();
+        final int[] nextRoundCalls = {0};
+        final int[] partyCalls = {0};
+        gate.arm(false);
+        assertTrue(gate.isPending() && !gate.hasPendingBubbleParty(), "Шлюз озброєно для звичайного переходу");
+        assertTrue(gate.consumeAndRun(() -> partyCalls[0]++, () -> nextRoundCalls[0]++), "Перший consume спрацьовує");
+        assertTrue(!gate.consumeAndRun(() -> partyCalls[0]++, () -> nextRoundCalls[0]++), "Повторний consume ігнорується");
+        assertEquals(1, nextRoundCalls[0], "Звичайний перехід без подвійного інкременту");
+        assertEquals(0, partyCalls[0], "BubbleParty не запускається без мілстоуна");
+
+        gate.arm(true);
+        assertTrue(gate.hasPendingBubbleParty(), "Шлюз зберігає прапорець BubbleParty після переривання");
+        assertTrue(gate.consumeAndRun(() -> partyCalls[0]++, () -> nextRoundCalls[0]++), "Consume запускає BubbleParty");
+        assertTrue(!gate.consumeAndRun(() -> partyCalls[0]++, () -> nextRoundCalls[0]++), "Повторний consume не дублює BubbleParty");
+        assertEquals(1, partyCalls[0], "BubbleParty не втрачено при перериванні");
+        assertEquals(1, nextRoundCalls[0], "nextRound не дублювався");
+
+        gate.arm(true);
+        gate.reset();
+        assertTrue(!gate.isPending() && !gate.hasPendingBubbleParty(), "reset() повністю очищає шлюз");
         passedTests++;
     }
 

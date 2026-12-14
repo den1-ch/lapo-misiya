@@ -15,6 +15,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
@@ -80,6 +83,9 @@ public final class AdultMathGateDialog {
             @NonNull SoundManager soundManager,
             @NonNull Runnable onUnlocked
     ) {
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
         soundManager.playSound(R.raw.snd_pop);
 
         final Random rng = new Random();
@@ -251,6 +257,24 @@ public final class AdultMathGateDialog {
         JuicyTouchHelper.attach(btnCancel);
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         container.addView(btnCancel);
+
+        if (activity instanceof LifecycleOwner) {
+            final Lifecycle lifecycle = ((LifecycleOwner) activity).getLifecycle();
+            if (lifecycle.getCurrentState() == Lifecycle.State.DESTROYED) {
+                return;
+            }
+            final DefaultLifecycleObserver destroyObserver = new DefaultLifecycleObserver() {
+                @Override
+                public void onDestroy(@NonNull LifecycleOwner owner) {
+                    if (dialog.isShowing()) {
+                        dialog.dismiss();
+                    }
+                    lifecycle.removeObserver(this);
+                }
+            };
+            lifecycle.addObserver(destroyObserver);
+            dialog.setOnDismissListener(d -> lifecycle.removeObserver(destroyObserver));
+        }
 
         dialog.show();
     }

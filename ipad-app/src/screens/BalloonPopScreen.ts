@@ -45,6 +45,9 @@ export class BalloonPopScreen implements AppScreen {
   private slots: ActiveBalloonSlot[] = [];
   private roundLocked: boolean = false;
   private flightStarted: boolean = false;
+  private replacingPrompt: boolean = false;
+  private pendingPostPop: boolean = false;
+  private pendingBubbleParty: boolean = false;
   private isFirstRound: boolean = true;
   private solvedFirstTry: boolean = true;
   private wrongTries: number = 0;
@@ -53,6 +56,7 @@ export class BalloonPopScreen implements AppScreen {
   private phaseSec: number = 0;
 
   private unsubscribeLoop: (() => void) | null = null;
+  private visibilityHandler: (() => void) | null = null;
   private nextRoundTimerId: number | null = null;
   private initRafId: number | null = null;
   private isDestroyed: boolean = false;
@@ -153,6 +157,13 @@ export class BalloonPopScreen implements AppScreen {
       return true;
     });
 
+    this.visibilityHandler = () => {
+      if (!document.hidden && this.pendingPostPop) {
+        this.finishPostPopRound(0);
+      }
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+
     this.initRafId = requestAnimationFrame(() => {
       this.initRafId = null;
       if (this.isDestroyed) return;
@@ -189,6 +200,8 @@ export class BalloonPopScreen implements AppScreen {
 
     this.roundLocked = true; // Заблоковано для натискання до завершення пояснення!
     this.flightStarted = false;
+    this.pendingPostPop = false;
+    this.pendingBubbleParty = false;
     this.solvedFirstTry = true;
     this.wrongTries = 0;
     this.idleSec = 0;
@@ -218,27 +231,21 @@ export class BalloonPopScreen implements AppScreen {
 
   private playTargetPromptAndLaunch(): void {
     const task = this.currentTask();
-    if (this.isFirstRound) {
-      this.isFirstRound = false;
-      this.mascot?.listen(5200);
-      this.ctx.soundManager.playSequence(
-        [
-          SoundManager.pauseStep(250),
-          SoundManager.step('prompt_balloon', 320),
-          SoundManager.step(task.targetAudioId, 150),
-        ],
-        () => this.launchBalloonsFlight()
-      );
-    } else {
-      this.mascot?.listen(1600);
-      this.ctx.soundManager.playSequence(
-        [
-          SoundManager.pauseStep(220),
-          SoundManager.step(task.targetAudioId, 150),
-        ],
-        () => this.launchBalloonsFlight()
-      );
-    }
+    const steps = this.isFirstRound
+      ? [SoundManager.pauseStep(250), SoundManager.step('prompt_balloon', 320), SoundManager.step(task.targetAudioId, 150)]
+      : [SoundManager.pauseStep(220), SoundManager.step(task.targetAudioId, 150)];
+    this.mascot?.listen(this.isFirstRound ? 5200 : 1600);
+    this.isFirstRound = false;
+    this.ctx.soundManager.playSequence(
+      steps,
+      () => this.launchBalloonsFlight(),
+      () => this.onIntroCancelled()
+    );
+  }
+
+  private onIntroCancelled(): void {
+    if (this.replacingPrompt || this.isDestroyed || this.flightStarted) return;
+    this.launchBalloonsFlight();
   }
 
   private launchBalloonsFlight(): void {
@@ -257,15 +264,18 @@ export class BalloonPopScreen implements AppScreen {
   }
 
   private playTargetPrompt(): void {
-    if (this.isDestroyed) return;
+    if (this.isDestroyed || this.pendingPostPop || (this.flightStarted && this.roundLocked)) return;
     const task = this.currentTask();
     this.mascot?.listen(1800);
     if (!this.flightStarted && this.roundLocked) {
       // Якщо дитина натиснула «Послухай» або Тосю під час вступної фрази — зберігаємо колбек запуску кульок!
+      this.replacingPrompt = true;
       this.ctx.soundManager.playSequence(
         [SoundManager.step(task.targetAudioId, 150)],
-        () => this.launchBalloonsFlight()
+        () => this.launchBalloonsFlight(),
+        () => this.onIntroCancelled()
       );
+      this.replacingPrompt = false;
     } else {
       this.ctx.soundManager.playVoice(task.targetAudioId);
     }
@@ -323,6 +333,8 @@ export class BalloonPopScreen implements AppScreen {
     this.refreshSeriesStarsHud();
 
     const isParty = this.ctx.progressManager.isBubblePartyMilestone(totalStars);
+    this.pendingPostPop = true;
+    this.pendingBubbleParty = isParty;
 
     this.ctx.soundManager.playSequence(
       [
@@ -330,17 +342,36 @@ export class BalloonPopScreen implements AppScreen {
         SoundManager.step('snd_success', 110),
         SoundManager.step(this.ctx.soundManager.pickRandomPraiseId(), 0),
       ],
-      () => {
-        if (isParty) {
-          this.ctx.bubbleParty.startParty(() => this.advanceRound());
-        } else {
-          this.nextRoundTimerId = window.setTimeout(() => {
-            this.nextRoundTimerId = null;
-            this.advanceRound();
-          }, 260);
-        }
-      }
+      () => this.finishPostPopRound(260),
+      () => this.onWinCancelled()
     );
+  }
+
+  private onWinCancelled(): void {
+    if (this.isDestroyed || !this.pendingPostPop) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (this.nextRoundTimerId !== null) window.clearTimeout(this.nextRoundTimerId);
+    this.nextRoundTimerId = window.setTimeout(() => {
+      this.nextRoundTimerId = null;
+      this.finishPostPopRound(0);
+    }, 0);
+  }
+
+  private finishPostPopRound(delayMs: number): void {
+    if (this.isDestroyed || !this.pendingPostPop) return;
+    this.pendingPostPop = false;
+    const isParty = this.pendingBubbleParty;
+    this.pendingBubbleParty = false;
+    if (isParty) {
+      this.ctx.bubbleParty.startParty(() => this.advanceRound());
+    } else if (delayMs > 0) {
+      this.nextRoundTimerId = window.setTimeout(() => {
+        this.nextRoundTimerId = null;
+        this.advanceRound();
+      }, delayMs);
+    } else {
+      this.advanceRound();
+    }
   }
 
   private activateSmartHint(): void {
@@ -428,6 +459,10 @@ export class BalloonPopScreen implements AppScreen {
     if (this.unsubscribeLoop) {
       this.unsubscribeLoop();
       this.unsubscribeLoop = null;
+    }
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = null;
     }
     this.mascot?.destroy();
     this.mascot = null;

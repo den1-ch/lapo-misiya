@@ -131,6 +131,7 @@ def gate_2_shared_assets_audit() -> None:
     verify_version_sync()
     verify_audio_regressions()
     verify_svg_regressions()
+    verify_p0_lifecycle_regressions()
     print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV + prebuilt web-audio) та ілюстрації ({len(available_svgs)} SVG) узгоджені між Android, iPad та Linux CI!")
 
 
@@ -411,6 +412,57 @@ def verify_svg_regressions() -> None:
     ):
         if "tvAppVersionBadge" in main_xml.read_text(encoding="utf-8"):
             raise RuntimeError(f"❌ Регресія Фази 2C: дитячий HUD {main_xml.relative_to(REPO_ROOT)} не повинен показувати tvAppVersionBadge!")
+
+
+def verify_p0_lifecycle_regressions() -> None:
+    """Перевіряє наявність і цілісність P0 #1–#3 фіксів життєвого циклу на Android та iPadOS (v5.8)."""
+    java_root = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading"
+
+    # P0 #2: SoundManager.java + SoundManager.ts підтримують 3-аргументний playSequence(..., onCancel) і викликають onCancel у cancelSequence()
+    sm_java = (java_root / "audio" / "SoundManager.java").read_text(encoding="utf-8")
+    for tok in ("Runnable onCancel", "sequenceCancelTracker.cancelAndNotify()", "sequenceCancelTracker.arm(onCancel)", "sequenceCancelTracker.disarm()"):
+        if tok not in sm_java:
+            raise RuntimeError(f"❌ Регресія P0 #2: SoundManager.java втратив `{tok}`!")
+    sm_ts = (SRC_DIR / "audio" / "SoundManager.ts").read_text(encoding="utf-8")
+    for tok in ("onCancel?: (() => void) | null", "activeSequenceOnCancel", "if (onCancel) onCancel();"):
+        if tok not in sm_ts:
+            raise RuntimeError(f"❌ Регресія P0 #2: SoundManager.ts втратив `{tok}`!")
+
+    # P0 #1 + #2: BalloonPopActivity.java — захист post-pop від playTargetPrompt(), onWinCancelled/onIntroCancelled, onResume/onPause
+    bp_java = (java_root / "ui" / "BalloonPopActivity.java").read_text(encoding="utf-8")
+    for tok in ("if (roundSolved || isFinishing() || isDestroyed()) return;", "this::onIntroCancelled", "this::onWinCancelled", "postPopGate.arm(", "postPopGate.consumeAndRun(", "protected void onResume()", "protected void onPause()"):
+        if tok not in bp_java:
+            raise RuntimeError(f"❌ Регресія P0 #1/#2: BalloonPopActivity.java втратив `{tok}`!")
+
+    # P0 #1 + #2: WordBuilderActivity.java — unlockAfterPrompt на onCancel + миттєве відкриття btnNextWord у onAllLettersPlaced() + revealCompletedWord у onCancel
+    wb_java = (java_root / "ui" / "WordBuilderActivity.java").read_text(encoding="utf-8")
+    for tok in ("this::unlockAfterPrompt, this::unlockAfterPrompt", "onAllLettersPlaced()", "revealCompletedWord(task)"):
+        if tok not in wb_java:
+            raise RuntimeError(f"❌ Регресія P0 #1/#2: WordBuilderActivity.java втратив `{tok}`!")
+    idx_next_word_vis = wb_java.find("btnNextWord.setVisibility(View.VISIBLE)")
+    idx_revival_call = wb_java.find("playWordRevivalSequence(task, milestoneReached)")
+    if idx_next_word_vis < 0 or idx_revival_call < 0 or idx_next_word_vis > idx_revival_call:
+        raise RuntimeError("❌ Регресія P0 #1: WordBuilderActivity.java має відкривати btnNextWord ДО запуску playWordRevivalSequence!")
+
+    # P0 #1: SyllableTrainActivity.java — миттєве відкриття btnNextTrain та збереження прогресу ДО soundManager.playSequence(...)
+    tr_java = (java_root / "ui" / "SyllableTrainActivity.java").read_text(encoding="utf-8")
+    idx_coupled = tr_java.find("private void onWagonCoupled(")
+    idx_next_train_vis = tr_java.find("btnNextTrain.setVisibility(View.VISIBLE)", idx_coupled)
+    idx_train_seq = tr_java.find("soundManager.playSequence(steps", idx_coupled)
+    if idx_coupled < 0 or idx_next_train_vis < 0 or idx_train_seq < 0 or idx_next_train_vis > idx_train_seq:
+        raise RuntimeError("❌ Регресія P0 #1: SyllableTrainActivity.java має відкривати btnNextTrain ДО soundManager.playSequence(steps, ...)!")
+
+    # P0 #3: WindowLeaked у AdultMathGateDialog та ParentDashboardActivity
+    gate_java = (java_root / "ui" / "AdultMathGateDialog.java").read_text(encoding="utf-8")
+    for tok in ("DefaultLifecycleObserver", "LifecycleOwner", "dialog.dismiss()", "setOnDismissListener", "removeObserver"):
+        if tok not in gate_java:
+            raise RuntimeError(f"❌ Регресія P0 #3: AdultMathGateDialog.java втратив `{tok}` для запобігання WindowLeaked!")
+    parent_java = (java_root / "ui" / "ParentDashboardActivity.java").read_text(encoding="utf-8")
+    idx_destroy = parent_java.find("protected void onDestroy()")
+    idx_reset_dismiss = parent_java.find("resetConfirmDialog.dismiss()", idx_destroy)
+    idx_super_destroy = parent_java.find("super.onDestroy()", idx_destroy)
+    if idx_destroy < 0 or idx_reset_dismiss < 0 or idx_super_destroy < 0 or idx_reset_dismiss > idx_super_destroy:
+        raise RuntimeError("❌ Регресія P0 #3: ParentDashboardActivity.onDestroy() має викликати resetConfirmDialog.dismiss() ДО super.onDestroy()!")
 
 
 def verify_version_sync() -> None:
@@ -1162,7 +1214,7 @@ if (bridge.roundCompleted !== false || bridge.currentIndex !== bridgeIdxBefore) 
 }
 bridge.destroy();
 
-// 3. Balloon Pop: Test D (intro-interrupt soft-lock) + 0-mistake guard + 2 wrong taps -> hint -> pop
+// 3. Balloon Pop: Test D (intro-interrupt soft-lock + visibilitychange intro + post-pop Listen/Mascot & visibilitychange deadlock + BubbleParty milestone!)
 const balloons = new BalloonPopScreen(appCtx);
 stage.innerHTML = "";
 balloons.mount(stage);
@@ -1170,7 +1222,21 @@ await flushFrames(2); // startRound() запущено, вступна озву�
 if (!balloons.roundLocked || balloons.flightStarted) {
   throw new Error("BalloonPop should lock balloons while intro prompt plays");
 }
-// Перериваємо вступ натисканням «Послухай» — НЕ має зависнути назавжди!
+// P0 #2: visibilitychange(hidden=true) під час інтро має автоматично розблокувати раунд без soft-lock!
+document.hidden = true;
+globalThis.dispatchDocumentEvent("visibilitychange", {});
+if (balloons.roundLocked || !balloons.flightStarted) {
+  throw new Error("Regression P0 #2: BalloonPop soft-locked on visibilitychange(hidden) during intro prompt!");
+}
+document.hidden = false;
+globalThis.dispatchDocumentEvent("visibilitychange", {});
+if (mockAudioCtxInstance) mockAudioCtxInstance.state = "running";
+
+// Перевірка Listen під час інтро на новому раунді:
+balloons.startRound();
+if (!balloons.roundLocked || balloons.flightStarted) {
+  throw new Error("BalloonPop startRound should lock balloons during intro");
+}
 stage.querySelector("#btn-listen").click();
 await advanceClock(2000);
 await flushFrames(4);
@@ -1182,10 +1248,45 @@ const wrongBalloonIdx = balloons.slots.findIndex((s) => !s.choice.isCorrect);
 balloons.onBalloonTapped(wrongBalloonIdx);
 balloons.onBalloonTapped(wrongBalloonIdx);
 if (!balloons.smartHintActive) throw new Error("Balloon smart hint did not activate after 2 wrong taps");
+
+// P0 #1a: Під час post-pop win-послідовності клік по #btn-listen та маскоту НЕ блокує і НЕ подвоює перехід!
+const idxBeforePop1 = balloons.currentIndex;
 const rightBalloonIdx = balloons.slots.findIndex((s) => s.choice.isCorrect);
 balloons.onBalloonTapped(rightBalloonIdx);
-await advanceClock(1800);
+stage.querySelector("#btn-listen").click();
+stage.querySelector(".mascot-canvas-btn").click();
+await advanceClock(2200);
 await flushFrames(4);
+if (balloons.currentIndex !== (idxBeforePop1 + 1) % balloons.tasks.length) {
+  throw new Error("Regression P0 #1: BalloonPop post-pop transition broke or double-incremented after #btn-listen/mascot tap (expected " + ((idxBeforePop1 + 1) % balloons.tasks.length) + ", got " + balloons.currentIndex + ")!");
+}
+await advanceClock(2000);
+await flushFrames(4);
+
+// P0 #1b: visibilitychange(hidden) під час post-pop win-послідовності (на кратному 5 зірок) НЕ губить BubbleParty і НЕ блокує перехід!
+while (pm.getStars() % 5 !== 4) pm.addStar();
+const idxBeforePop2 = balloons.currentIndex;
+const rightBalloonIdx2 = balloons.slots.findIndex((s) => s.choice.isCorrect);
+let partyTriggeredAfterInterrupt = false;
+const origStartParty = bp.startParty.bind(bp);
+bp.startParty = (onFin) => { partyTriggeredAfterInterrupt = true; return origStartParty(onFin); };
+balloons.onBalloonTapped(rightBalloonIdx2);
+document.hidden = true;
+globalThis.dispatchDocumentEvent("visibilitychange", {});
+await advanceClock(400);
+document.hidden = false;
+globalThis.dispatchDocumentEvent("visibilitychange", {});
+if (mockAudioCtxInstance) mockAudioCtxInstance.state = "running";
+if (!partyTriggeredAfterInterrupt) {
+  throw new Error("Regression P0 #1: BalloonPop lost BubbleParty milestone when post-pop was interrupted by visibilitychange(hidden)!");
+}
+bp.stopParty(true);
+bp.startParty = origStartParty;
+await advanceClock(600);
+await flushFrames(4);
+if (balloons.currentIndex !== (idxBeforePop2 + 1) % balloons.tasks.length) {
+  throw new Error("Regression P0 #1: BalloonPop post-pop deadlocked or double-incremented after visibilitychange(hidden) (expected " + ((idxBeforePop2 + 1) % balloons.tasks.length) + ", got " + balloons.currentIndex + ")!");
+}
 balloons.destroy();
 
 // 4. Syllable Train (tight coupling + onerror recovery + NO premature hint -> coupling + replay)
@@ -1215,12 +1316,12 @@ if (train.roundSolved !== false || train.currentIndex !== trainIdxBefore) {
 }
 train.destroy();
 
-// 5. Word Builder across all 5 rounds + Test E (intro-interrupt soft-lock via charCard & filled slot!)
+// 5. Word Builder across all 5 rounds + Test E (intro-interrupt soft-lock via charCard, filled slot, visibilitychange + post-win synthesis interrupt!)
 let capturedWordSeq = null;
 const origPlaySeq = sm.playSequence.bind(sm);
-sm.playSequence = (steps, cb) => {
+sm.playSequence = (steps, cb, onCancel) => {
   capturedWordSeq = steps;
-  return origPlaySeq(steps, cb);
+  return origPlaySeq(steps, cb, onCancel);
 };
 for (let r = 1; r <= LevelRepository.getRoundCount(); r++) {
   const wb = new WordBuilderScreen(appCtx);
@@ -1239,6 +1340,17 @@ for (let r = 1; r <= LevelRepository.getRoundCount(); r++) {
     if (wb.tiles[0].el.style.pointerEvents !== "auto") {
       throw new Error("Regression: WordBuilder tiles remained disabled after charCard intro interrupt!");
     }
+  } else if (r === 3) {
+    // P0 #2: visibilitychange(hidden) під час інтро WordBuilder має розблокувати isPromptPlaying та плитки!
+    if (!wb.isPromptPlaying) throw new Error("WordBuilder round 3 should set isPromptPlaying during intro");
+    document.hidden = true;
+    globalThis.dispatchDocumentEvent("visibilitychange", {});
+    if (wb.isPromptPlaying || wb.tiles[0].el.style.pointerEvents !== "auto") {
+      throw new Error("Regression P0 #2: WordBuilder soft-locked on visibilitychange(hidden) during intro!");
+    }
+    document.hidden = false;
+    globalThis.dispatchDocumentEvent("visibilitychange", {});
+    if (mockAudioCtxInstance) mockAudioCtxInstance.state = "running";
   } else {
     await advanceClock(2500);
   }
@@ -1261,7 +1373,34 @@ for (let r = 1; r <= LevelRepository.getRoundCount(); r++) {
       }
     }
   }
-  await advanceClock(2500);
+  // P0 #1: У раунді 3 перериваємо синтез одразу після складання слова (#btn-listen + visibilitychange),
+  // перевіряючи миттєве розкриття силуету та доступність #btn-word-next!
+  if (r === 3) {
+    stage.querySelector("#btn-listen").click();
+    if (wb.charImgEl.classList.contains("silhouette-mystery")) {
+      throw new Error("Regression P0 #1: WordBuilder silhouette stayed hidden after #btn-listen interrupted synthesis!");
+    }
+    if (!wb.charBadgeEl.classList.contains("revealed")) {
+      throw new Error("Regression P0 #1: WordBuilder badge did not reveal after synthesis interruption!");
+    }
+    if (wb.actionRowEl.style.display !== "flex" || !wb.actionRowEl.querySelector("#btn-word-next")) {
+      throw new Error("Regression P0 #1: WordBuilder #btn-word-next must remain visible after synthesis interruption!");
+    }
+  } else if (r === 4) {
+    document.hidden = true;
+    globalThis.dispatchDocumentEvent("visibilitychange", {});
+    document.hidden = false;
+    globalThis.dispatchDocumentEvent("visibilitychange", {});
+    if (mockAudioCtxInstance) mockAudioCtxInstance.state = "running";
+    if (wb.charImgEl.classList.contains("silhouette-mystery") || !wb.charBadgeEl.classList.contains("revealed")) {
+      throw new Error("Regression P0 #1: WordBuilder silhouette stayed hidden after visibilitychange(hidden) interrupted synthesis!");
+    }
+    if (wb.actionRowEl.style.display !== "flex" || !wb.actionRowEl.querySelector("#btn-word-next")) {
+      throw new Error("Regression P0 #1: WordBuilder #btn-word-next unavailable after visibilitychange(hidden)!");
+    }
+  } else {
+    await advanceClock(2500);
+  }
   if (!capturedWordSeq || capturedWordSeq[0].clipId !== null || capturedWordSeq[0].pauseAfterMs < 400) {
     throw new Error("Regression: WordBuilder must insert clean silence pause before 1st letter synthesis!");
   }

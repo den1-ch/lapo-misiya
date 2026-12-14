@@ -46,12 +46,14 @@ export class WordBuilderScreen implements AppScreen {
   private tiles: LetterTileItem[] = [];
 
   private roundCompleted: boolean = false;
+  private characterRevealed: boolean = false;
   private solvedFirstTry: boolean = true;
   private wrongTries: number = 0;
   private idleSec: number = 0;
   private hintShown: boolean = false;
   private isFirstWordLoad: boolean = true;
   private isPromptPlaying: boolean = false;
+  private replacingPrompt: boolean = false;
   private lastTapMs: number = 0;
 
   private dragState: {
@@ -190,7 +192,10 @@ export class WordBuilderScreen implements AppScreen {
     JuicySpring.attachToAll([homeBtn, listenBtn, replayBtn, nextBtn, mascotBtn], true);
     JuicySpring.attachSubtle(charCard, true);
 
-    homeBtn.addEventListener('click', () => this.ctx.navigate(ScreenId.VALLEY));
+    homeBtn.addEventListener('click', () => {
+      this.roundCompleted = false;
+      this.ctx.navigate(ScreenId.VALLEY);
+    });
     listenBtn.addEventListener('click', () => this.playWordPrompt());
     mascotBtn.addEventListener('click', () => {
       JuicySpring.bounceJoyfully(mascotBtn);
@@ -254,6 +259,7 @@ export class WordBuilderScreen implements AppScreen {
     const chars = Array.from(task.targetWord);
 
     this.roundCompleted = false;
+    this.characterRevealed = false;
     this.solvedFirstTry = true;
     this.wrongTries = 0;
     this.idleSec = 0;
@@ -396,40 +402,29 @@ export class WordBuilderScreen implements AppScreen {
     if (rerenderArcs) this.arcsCanvas?.render();
   }
 
+  private unlockPromptTiles(): void {
+    if (this.replacingPrompt || this.isDestroyed || !this.isPromptPlaying) return;
+    this.isPromptPlaying = false;
+    if (!this.roundCompleted) this.setTilesInteractive(true);
+  }
+
   private playWordPrompt(): void {
     const task = this.currentTask();
+    if (this.roundCompleted) {
+      this.mascot?.listen(1600);
+      this.ctx.soundManager.playVoice(task.wordAudioId);
+      return;
+    }
+    const steps = this.isFirstWordLoad
+      ? [SoundManager.pauseStep(250), SoundManager.step('prompt_word', 360), SoundManager.step(task.wordAudioId, 150)]
+      : [SoundManager.pauseStep(220), SoundManager.step(task.wordAudioId, 150)];
+    this.mascot?.listen(this.isFirstWordLoad ? 5200 : 1600);
+    this.isFirstWordLoad = false;
+    this.replacingPrompt = true;
     this.isPromptPlaying = true;
     this.setTilesInteractive(false);
-
-    if (this.isFirstWordLoad) {
-      this.isFirstWordLoad = false;
-      this.mascot?.listen(5200);
-      this.ctx.soundManager.playSequence(
-        [
-          SoundManager.pauseStep(250),
-          SoundManager.step('prompt_word', 360),
-          SoundManager.step(task.wordAudioId, 150),
-        ],
-        () => {
-          if (this.isDestroyed) return;
-          this.isPromptPlaying = false;
-          this.setTilesInteractive(true);
-        }
-      );
-    } else {
-      this.mascot?.listen(1600);
-      this.ctx.soundManager.playSequence(
-        [
-          SoundManager.pauseStep(220),
-          SoundManager.step(task.wordAudioId, 150),
-        ],
-        () => {
-          if (this.isDestroyed) return;
-          this.isPromptPlaying = false;
-          this.setTilesInteractive(true);
-        }
-      );
-    }
+    this.ctx.soundManager.playSequence(steps, () => this.unlockPromptTiles(), () => this.unlockPromptTiles());
+    this.replacingPrompt = false;
   }
 
   private setTilesInteractive(enabled: boolean): void {
@@ -702,21 +697,23 @@ export class WordBuilderScreen implements AppScreen {
     });
 
     // Фінальне злиття в ціле живе слово + оживлення ілюстрації персонажа!
-    steps.push(
-      SoundManager.stepWithAction(task.wordAudioId, 200, () => {
-        this.slotEls.forEach((el) => el.classList.remove('reading-highlight'));
-        this.arcsCanvas?.updateSlotStates(this.filledFlags, -1, true);
-        this.revealAndAnimateLivingCharacter(task.targetWord);
-      })
-    );
+    steps.push(SoundManager.stepWithAction(task.wordAudioId, 200, () => this.finalizeWordReveal(task.targetWord)));
     steps.push(SoundManager.step('snd_success', 120));
     steps.push(SoundManager.step(this.ctx.soundManager.pickRandomPraiseId(), 0));
 
-    this.ctx.soundManager.playSequence(steps, () => {
-      if (launchBubblePartyAfter) {
-        this.ctx.bubbleParty.startParty();
-      }
-    });
+    this.ctx.soundManager.playSequence(
+      steps,
+      () => { if (!this.isDestroyed && launchBubblePartyAfter) this.ctx.bubbleParty.startParty(); },
+      () => this.finalizeWordReveal(task.targetWord)
+    );
+  }
+
+  private finalizeWordReveal(word: string): void {
+    if (this.isDestroyed || this.characterRevealed || !this.roundCompleted) return;
+    this.characterRevealed = true;
+    this.slotEls.forEach((el) => el.classList.remove('reading-highlight'));
+    this.arcsCanvas?.updateSlotStates(this.filledFlags, -1, true);
+    this.revealAndAnimateLivingCharacter(word);
   }
 
   private revealAndAnimateLivingCharacter(word: string): void {

@@ -69,6 +69,7 @@ public class ParentDashboardActivity extends BaseChildActivity {
     private TextView tvFamilyPhotosStatus;
     private CheckBox[] roundCheckBoxes;
     private String pendingPhotoSlotKey;
+    private AlertDialog resetConfirmDialog;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> photoPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::onPhotoPicked);
@@ -118,18 +119,30 @@ public class ParentDashboardActivity extends BaseChildActivity {
         setupRoundCheckBoxes();
         setupAboutAndExternalLinks(btnPrivacy, btnSupport, btnEmail, btnStudio);
 
-        btnReset.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Скинути прогрес?")
-                .setMessage("Усі зірочки, відкриті наклейки та статистика почнуться спочатку.")
-                .setPositiveButton("Так, скинути", (d, w) -> {
-                    progressManager.resetAllProgress();
-                    for (CheckBox cb : roundCheckBoxes) {
-                        cb.setChecked(true);
-                    }
-                    refreshStatsUI();
-                })
-                .setNegativeButton("Скасувати", null)
-                .show());
+        btnReset.setOnClickListener(v -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (resetConfirmDialog != null && resetConfirmDialog.isShowing()) {
+                resetConfirmDialog.dismiss();
+            }
+            resetConfirmDialog = new AlertDialog.Builder(this)
+                    .setTitle("Скинути прогрес?")
+                    .setMessage("Усі зірочки, відкриті наклейки та статистика почнуться спочатку.")
+                    .setPositiveButton("Так, скинути", (d, w) -> {
+                        progressManager.resetAllProgress();
+                        for (CheckBox cb : roundCheckBoxes) {
+                            cb.setChecked(true);
+                        }
+                        refreshStatsUI();
+                    })
+                    .setNegativeButton("Скасувати", null)
+                    .create();
+            resetConfirmDialog.setOnDismissListener(d -> {
+                if (resetConfirmDialog == d) {
+                    resetConfirmDialog = null;
+                }
+            });
+            resetConfirmDialog.show();
+        });
 
         renderFamilyPhotosGrid();
         refreshStatsUI();
@@ -145,6 +158,12 @@ public class ParentDashboardActivity extends BaseChildActivity {
 
     @Override
     protected void onDestroy() {
+        if (resetConfirmDialog != null) {
+            if (resetConfirmDialog.isShowing()) {
+                resetConfirmDialog.dismiss();
+            }
+            resetConfirmDialog = null;
+        }
         photoExecutor.shutdownNow();
         super.onDestroy();
     }

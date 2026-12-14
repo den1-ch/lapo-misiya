@@ -25,8 +25,8 @@ android {
         applicationId "com.orbitatomlab.lapomisiya"
         minSdk 26
         targetSdk 36
-        versionCode 34
-        versionName "5.7"
+        versionCode 35
+        versionName "5.8"
 
         vectorDrawables.useSupportLibrary = true
     }

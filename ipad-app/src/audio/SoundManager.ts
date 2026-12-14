@@ -38,6 +38,7 @@ export class SoundManager {
   private activeLoopClipId: string | null = null;
   private sequenceToken: number = 0;
   private sequenceTimerId: number | null = null;
+  private activeSequenceOnCancel: (() => void) | null = null;
   private lastPraiseIndex: number = -1;
   private unlocked: boolean = false;
   private muted: boolean = loadMutedPreference();
@@ -346,21 +347,31 @@ export class SoundManager {
       this.sequenceTimerId = null;
     }
     this.stopActiveVoice();
+    const onCancel = this.activeSequenceOnCancel;
+    this.activeSequenceOnCancel = null;
+    if (onCancel) onCancel();
   }
 
   cancelPendingSequences(): void {
     this.cancelSequence();
   }
 
-  playSequence(steps: AudioStep[], onComplete?: (() => void) | null): void {
+  playSequence(steps: AudioStep[], onComplete?: (() => void) | null, onCancel?: (() => void) | null): void {
     this.cancelSequence();
     if (!steps || steps.length === 0) {
       if (onComplete) onComplete();
       return;
     }
 
+    if (this.sequenceTimerId !== null) {
+      window.clearTimeout(this.sequenceTimerId);
+      this.sequenceTimerId = null;
+    }
+    this.pendingUnlockAction = null;
+    this.stopActiveVoice();
     const ctx = this.ensureContext();
-    const token = this.sequenceToken;
+    const token = ++this.sequenceToken;
+    this.activeSequenceOnCancel = onCancel || null;
 
     if (!this.muted && ctx && ctx.state === 'suspended') {
       const queuePending = (): void => {
@@ -399,6 +410,7 @@ export class SoundManager {
     if (token !== this.sequenceToken) return;
     if (index >= steps.length) {
       this.activeVoiceSource = null;
+      this.activeSequenceOnCancel = null;
       if (onComplete) onComplete();
       return;
     }

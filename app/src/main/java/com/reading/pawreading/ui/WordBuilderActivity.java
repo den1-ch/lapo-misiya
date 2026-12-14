@@ -84,7 +84,9 @@ public class WordBuilderActivity extends BaseChildActivity {
     private final List<TextView> tileViews = new ArrayList<>();
     private boolean[] slotFilled;
     private boolean isWordCompleted = false;
+    private boolean isCharacterRevealed = false;
     private boolean isPromptPlaying = false;
+    private boolean replacingPrompt = false;
     private long lastTapTimestamp = 0L;
     private int activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
     private int touchSlop;
@@ -146,6 +148,7 @@ public class WordBuilderActivity extends BaseChildActivity {
             roundPills[i].setVisibility(enabled ? View.VISIBLE : View.GONE);
             JuicyTouchHelper.attach(roundPills[i]);
             roundPills[i].setOnClickListener(v -> {
+                isWordCompleted = false;
                 soundManager.cancelSequence();
                 soundManager.playEffect(R.raw.snd_pop);
                 selectRound(r);
@@ -171,6 +174,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         if (btnReplayWord != null) {
             JuicyTouchHelper.attach(btnReplayWord);
             btnReplayWord.setOnClickListener(v -> {
+                isWordCompleted = false;
                 soundManager.cancelSequence();
                 soundManager.playEffect(R.raw.snd_pop);
                 loadCurrentWord();
@@ -179,10 +183,20 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         JuicyTouchHelper.attach(btnNextWord);
         btnNextWord.setOnClickListener(v -> {
+            isWordCompleted = false;
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
             advanceToNextWord();
         });
+    }
+
+    private void unlockAfterPrompt() {
+        if (replacingPrompt || isFinishing() || isDestroyed() || !isPromptPlaying) return;
+        isPromptPlaying = false;
+        if (!isWordCompleted) {
+            setTilesInteractive(true);
+            resetIdleHintTimer();
+        }
     }
 
     private void playCurrentWordPrompt(View buttonToBounce) {
@@ -190,14 +204,13 @@ public class WordBuilderActivity extends BaseChildActivity {
         mascotListen(1500L);
         WordTask task = roundWords.get(currentWordIndex);
         if (isPromptPlaying) {
-            // Зберігаємо колбек розблокування плиток, якщо дитина натиснула «Послухай» під час вступної фрази
+            replacingPrompt = true;
             soundManager.playSequence(
                     Arrays.asList(SoundManager.step(task.getWordAudioResId(), 150L)),
-                    () -> {
-                        isPromptPlaying = false;
-                        setTilesInteractive(true);
-                    }
+                    this::unlockAfterPrompt,
+                    this::unlockAfterPrompt
             );
+            replacingPrompt = false;
         } else {
             soundManager.playSound(task.getWordAudioResId());
         }
@@ -255,6 +268,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         handler.removeCallbacksAndMessages(null);
         cancelHintAnimation();
         isWordCompleted = false;
+        isCharacterRevealed = false;
         activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
         wrongAttemptsForCurrentSlot = 0;
         totalWrongAttemptsInWord = 0;
@@ -295,36 +309,12 @@ public class WordBuilderActivity extends BaseChildActivity {
         // Пояснення завдання: блокуємо випадковий спам кнопок, поки Тося говорить!
         isPromptPlaying = true;
         setTilesInteractive(false);
-
-        if (isFirstWordLoad) {
-            isFirstWordLoad = false;
-            mascotListen(5200L);
-            soundManager.playSequence(
-                    Arrays.asList(
-                            SoundManager.pauseStep(280L, null),
-                            SoundManager.step(R.raw.prompt_word, 420L),
-                            SoundManager.step(task.getWordAudioResId(), 150L)
-                    ),
-                    () -> {
-                        isPromptPlaying = false;
-                        setTilesInteractive(true);
-                        resetIdleHintTimer();
-                    }
-            );
-        } else {
-            mascotListen(1600L);
-            soundManager.playSequence(
-                    Arrays.asList(
-                            SoundManager.pauseStep(240L, null),
-                            SoundManager.step(task.getWordAudioResId(), 150L)
-                    ),
-                    () -> {
-                        isPromptPlaying = false;
-                        setTilesInteractive(true);
-                        resetIdleHintTimer();
-                    }
-            );
-        }
+        List<SoundManager.AudioStep> intro = isFirstWordLoad
+                ? Arrays.asList(SoundManager.pauseStep(280L, null), SoundManager.step(R.raw.prompt_word, 420L), SoundManager.step(task.getWordAudioResId(), 150L))
+                : Arrays.asList(SoundManager.pauseStep(240L, null), SoundManager.step(task.getWordAudioResId(), 150L));
+        mascotListen(isFirstWordLoad ? 5200L : 1600L);
+        isFirstWordLoad = false;
+        soundManager.playSequence(intro, this::unlockAfterPrompt, this::unlockAfterPrompt);
     }
 
     private void setTilesInteractive(boolean enabled) {
@@ -420,6 +410,7 @@ public class WordBuilderActivity extends BaseChildActivity {
 
             final int idx = i;
             slot.setOnClickListener(v -> {
+                if (isPromptPlaying) return;
                 if (slotFilled != null && idx < slotFilled.length && slotFilled[idx]) {
                     JuicyTouchHelper.bounceJoyfully(v);
                     mascotListen(900L);
@@ -648,9 +639,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         }
 
         if (allDone) {
-            isWordCompleted = true;
-            handler.removeCallbacks(idleHintRunnable);
-            handler.postDelayed(this::playWordRevivalSequence, 320);
+            onAllLettersPlaced();
         } else {
             resetIdleHintTimer();
         }
@@ -677,12 +666,62 @@ public class WordBuilderActivity extends BaseChildActivity {
                 .start();
     }
 
-    private void playWordRevivalSequence() {
+    private void onAllLettersPlaced() {
+        if (isWordCompleted || roundWords.isEmpty()) return;
+        isWordCompleted = true;
+        isPromptPlaying = false;
+        handler.removeCallbacks(idleHintRunnable);
+
         WordTask task = roundWords.get(currentWordIndex);
+        String word = task.getTargetWord();
+        progressManager.unlockWordSticker(word);
+        progressManager.recordAttemptResult(word, totalWrongAttemptsInWord == 0);
+        int updatedStars = progressManager.addStar();
+        tvStars.setText(String.valueOf(updatedStars));
+        boolean milestoneReached = progressManager.isBubblePartyMilestone(updatedStars);
+
+        lettersPoolContainer.setVisibility(View.GONE);
+        if (wordActionRow != null) wordActionRow.setVisibility(View.VISIBLE);
+        btnNextWord.setVisibility(View.VISIBLE);
+        btnNextWord.setScaleX(0.6f);
+        btnNextWord.setScaleY(0.6f);
+        btnNextWord.animate().scaleX(1f).scaleY(1f).setDuration(300)
+                .setInterpolator(new OvershootInterpolator()).start();
+
+        playWordRevivalSequence(task, milestoneReached);
+    }
+
+    private void revealCompletedWord(WordTask task) {
+        if (isCharacterRevealed || !isWordCompleted || isFinishing() || isDestroyed()) return;
+        isCharacterRevealed = true;
+        String word = task.getTargetWord();
+        for (TextView slot : slotViews) {
+            slot.setBackgroundResource(getBukvarTileDrawable(slot.getText().toString()));
+        }
+        if (syllableArcsView != null) syllableArcsView.celebrateAllArcs();
+
+        mascotCelebrate();
+        ivCharacter.clearColorFilter();
+        ivCharacter.setAlpha(1f);
+        playUniqueLivingSceneAnimation(word);
+
+        lottieWordGlow.setVisibility(View.VISIBLE);
+        lottieWordGlow.playAnimation();
+
+        tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
+        tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
+        int streak = progressManager.getCurrentStreak();
+        tvCharacterBadge.setText(progressManager.isStreakMilestone() ? (word + " • 🔥 " + streak + "!") : word);
+
+        confettiView.burstTheme(pickThemeForWord(word));
+        if (progressManager.isStreakMilestone()) confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
+    }
+
+    private void playWordRevivalSequence(WordTask task, boolean milestoneReached) {
         String word = task.getTargetWord();
 
         List<SoundManager.AudioStep> seq = new ArrayList<>();
-        seq.add(SoundManager.pauseStep(260L, null));
+        seq.add(SoundManager.pauseStep(440L, null));
 
         List<LevelRepository.ReadingChunk> chunks = LevelRepository.computeWordReadingChunks(word);
         for (int cIdx = 0; cIdx < chunks.size(); cIdx++) {
@@ -693,21 +732,15 @@ public class WordBuilderActivity extends BaseChildActivity {
                     chunk.audioResId,
                     pauseAfterChunk,
                     () -> {
-                        if (syllableArcsView != null) {
-                            syllableArcsView.highlightLetterIndex(chunk.startIdx);
-                        }
+                        if (syllableArcsView != null) syllableArcsView.highlightLetterIndex(chunk.startIdx);
                         for (int k = 0; k < slotViews.size(); k++) {
                             TextView slot = slotViews.get(k);
                             boolean inChunk = (k >= chunk.startIdx && k <= chunk.endIdx);
                             if (inChunk) {
                                 slot.setBackgroundResource(R.drawable.bg_slot_highlight);
                                 float popScale = "Ї".equals(chunk.text) ? 1.28f : 1.18f;
-                                slot.animate()
-                                        .scaleX(popScale)
-                                        .scaleY(popScale)
-                                        .setDuration(160)
-                                        .withEndAction(() -> slot.animate().scaleX(1f).scaleY(1f).setDuration(160).start())
-                                        .start();
+                                slot.animate().scaleX(popScale).scaleY(popScale).setDuration(160)
+                                        .withEndAction(() -> slot.animate().scaleX(1f).scaleY(1f).setDuration(160).start()).start();
                             } else {
                                 slot.setBackgroundResource(getBukvarTileDrawable(slot.getText().toString()));
                             }
@@ -716,63 +749,15 @@ public class WordBuilderActivity extends BaseChildActivity {
             ));
         }
 
-        final boolean[] milestoneReached = {false};
-
-        seq.add(SoundManager.stepWithAction(task.getWordAudioResId(), 380L, () -> {
-            for (TextView slot : slotViews) {
-                slot.setBackgroundResource(getBukvarTileDrawable(slot.getText().toString()));
-            }
-            if (syllableArcsView != null) {
-                syllableArcsView.celebrateAllArcs();
-            }
-
-            mascotCelebrate();
-            ivCharacter.clearColorFilter();
-            ivCharacter.setAlpha(1f);
-            playUniqueLivingSceneAnimation(word);
-
-            lottieWordGlow.setVisibility(View.VISIBLE);
-            lottieWordGlow.playAnimation();
-
-            tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
-            tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
-
-            progressManager.unlockWordSticker(word);
-            progressManager.recordAttemptResult(word, totalWrongAttemptsInWord == 0);
-            int streak = progressManager.getCurrentStreak();
-            tvCharacterBadge.setText(progressManager.isStreakMilestone() ? (word + " • 🔥 " + streak + "!") : word);
-
-            confettiView.burstTheme(pickThemeForWord(word));
-            if (progressManager.isStreakMilestone()) {
-                confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
-            }
-            int updatedStars = progressManager.addStar();
-            tvStars.setText(String.valueOf(updatedStars));
-            milestoneReached[0] = progressManager.isBubblePartyMilestone(updatedStars);
-
-            lettersPoolContainer.setVisibility(View.GONE);
-            if (wordActionRow != null) {
-                wordActionRow.setVisibility(View.VISIBLE);
-            }
-            btnNextWord.setVisibility(View.VISIBLE);
-            btnNextWord.setScaleX(0.6f);
-            btnNextWord.setScaleY(0.6f);
-            btnNextWord.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(300)
-                    .setInterpolator(new OvershootInterpolator())
-                    .start();
-        }));
-
+        seq.add(SoundManager.stepWithAction(task.getWordAudioResId(), 380L, () -> revealCompletedWord(task)));
         seq.add(SoundManager.step(R.raw.snd_success, 350L));
         seq.add(SoundManager.step(soundManager.pickRandomPraiseResId(), 600L));
 
-        soundManager.playSequence(seq, () -> {
-            if (!isFinishing() && !isDestroyed() && milestoneReached[0]) {
-                bubblePartyView.startBubbleParty(soundManager);
-            }
-        });
+        soundManager.playSequence(
+                seq,
+                () -> { if (!isFinishing() && !isDestroyed() && milestoneReached) bubblePartyView.startBubbleParty(soundManager); },
+                () -> revealCompletedWord(task)
+        );
     }
 
     private ConfettiView.Theme pickThemeForWord(String word) {

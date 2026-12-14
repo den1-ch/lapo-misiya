@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.reading.pawreading.R;
+import com.reading.pawreading.ports.FeedbackPorts;
 
 import java.io.InputStream;
 import java.util.Arrays;
@@ -80,6 +81,8 @@ public class SoundManager {
     private final Set<Integer> loadedSoundIds = new HashSet<>();
     private final Map<Integer, Integer> pendingPlayMode = new HashMap<>(); // 0=effect, 1=voice, 2=loop
     private final Random random = new Random();
+    private final FeedbackPorts.SequenceCancelTracker sequenceCancelTracker =
+            new FeedbackPorts.SequenceCancelTracker();
 
     private int activeLoopStreamId = 0;
     private int activeVoiceStreamId = 0;
@@ -315,12 +318,14 @@ public class SoundManager {
     }
 
     /**
-     * Скасовує будь-яку заплановану аудіо-послідовність та зупиняє поточний голос.
+     * Скасовує будь-яку заплановану аудіо-послідовність, зупиняє поточний голос
+     * та ідемпотентно сповіщає активний {@code onCancel}-колбек.
      */
     public void cancelSequence() {
         sequenceToken++;
         sequenceHandler.removeCallbacksAndMessages(null);
         stopActiveVoice();
+        sequenceCancelTracker.cancelAndNotify();
     }
 
     /**
@@ -329,10 +334,14 @@ public class SoundManager {
      */
     public void playSequence(AudioStep... steps) {
         if (steps == null || steps.length == 0) return;
-        playSequence(Arrays.asList(steps), null);
+        playSequence(Arrays.asList(steps), null, null);
     }
 
     public void playSequence(List<AudioStep> steps, Runnable onComplete) {
+        playSequence(steps, onComplete, null);
+    }
+
+    public void playSequence(List<AudioStep> steps, Runnable onComplete, Runnable onCancel) {
         cancelSequence();
         if (steps == null || steps.isEmpty()) {
             if (onComplete != null) {
@@ -340,7 +349,12 @@ public class SoundManager {
             }
             return;
         }
+        // Захист від реентрантності, якщо попередній onCancel встиг поставити інший крок у чергу
+        sequenceToken++;
+        sequenceHandler.removeCallbacksAndMessages(null);
+        stopActiveVoice();
         final int token = sequenceToken;
+        sequenceCancelTracker.arm(onCancel);
         runSequenceStep(steps, 0, token, onComplete);
     }
 
@@ -350,6 +364,7 @@ public class SoundManager {
         if (token != sequenceToken) return;
         if (index >= steps.size()) {
             activeVoiceStreamId = 0;
+            sequenceCancelTracker.disarm();
             if (onComplete != null) {
                 onComplete.run();
             }
