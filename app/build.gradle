@@ -127,7 +127,7 @@ tasks.register('jacocoTestReport', JacocoReport) {
 
 tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
     group = 'verification'
-    description = 'Перевіряє мінімальні пороги покриття Етапів 1–2B-1 (JVM + Robolectric Activity)'
+    description = 'Перевіряє мінімальні пороги покриття Етапів 1–2B (JVM + Robolectric Activity & Custom Views)'
     dependsOn 'jacocoTestReport'
 
     sourceDirectories.setFrom(files('src/main/java'))
@@ -384,6 +384,53 @@ tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
                 counter = 'BRANCH'
                 value = 'COVEREDRATIO'
                 minimum = 0.40
+            }
+        }
+        rule {
+            element = 'PACKAGE'
+            includes = ['com.reading.pawreading.ui.view']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.78
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = [
+                    'com.reading.pawreading.ui.view.SyllableArcsView',
+                    'com.reading.pawreading.ui.view.BubblePartyOverlayView',
+                    'com.reading.pawreading.ui.view.PuppyMascotView',
+                    'com.reading.pawreading.ui.view.FoilBalloonView',
+                    'com.reading.pawreading.ui.view.ConfettiView',
+                    'com.reading.pawreading.ui.view.JuicyParticleOverlayView',
+                    'com.reading.pawreading.ui.view.BridgeRiverView',
+                    'com.reading.pawreading.ui.view.TrainLandscapeView',
+                    'com.reading.pawreading.ui.view.AdventureValleyMapView'
+            ]
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.view.BalloonSkySceneView']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.60
             }
         }
     }
