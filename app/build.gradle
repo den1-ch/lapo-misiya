@@ -1,5 +1,10 @@
 plugins {
     id 'com.android.application'
+    id 'jacoco'
+}
+
+jacoco {
+    toolVersion = "0.8.14"
 }
 
 def keystorePropsFile = rootProject.file('keystore.properties')
@@ -65,10 +70,138 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests {
+            returnDefaultValues = false
+        }
+    }
+
     // Спільне джерело звуків (shared-assets/res/raw/*.wav) для Android та iPadOS в одному репозиторії
     sourceSets {
         main {
             res.srcDirs = ['src/main/res', '../shared-assets/res']
+        }
+    }
+}
+
+tasks.withType(Test).configureEach {
+    jacoco {
+        includeNoLocationClasses = true
+        excludes = ['jdk.internal.*']
+    }
+}
+
+def jacocoFileExcludes = [
+        '**/R.class',
+        '**/R$*.class',
+        '**/BuildConfig.*',
+        '**/Manifest*.*',
+        '**/*Test*.*'
+]
+
+def jacocoDebugClasses = layout.buildDirectory
+        .dir('intermediates/javac/debug/compileDebugJavaWithJavac/classes')
+        .map { dir -> dir.asFileTree.matching { exclude jacocoFileExcludes } }
+
+def jacocoExecutionData = layout.buildDirectory.file('jacoco/testDebugUnitTest.exec')
+
+tasks.register('jacocoTestReport', JacocoReport) {
+    group = 'verification'
+    description = 'Генерує XML/HTML звіти покриття JaCoCo для debug unit-тестів'
+    dependsOn 'testDebugUnitTest'
+
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/jacocoTestReport/jacocoTestReport.xml')
+        html.outputLocation = layout.buildDirectory.dir('reports/jacoco/jacocoTestReport/html')
+    }
+
+    sourceDirectories.setFrom(files('src/main/java'))
+    classDirectories.setFrom(jacocoDebugClasses)
+    executionData.setFrom(jacocoExecutionData)
+}
+
+tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
+    group = 'verification'
+    description = 'Перевіряє стартові мінімальні пороги покриття Етапу 1 для чистих JVM-класів'
+    dependsOn 'jacocoTestReport'
+
+    sourceDirectories.setFrom(files('src/main/java'))
+    classDirectories.setFrom(jacocoDebugClasses)
+    executionData.setFrom(jacocoExecutionData)
+
+    violationRules {
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.data.LevelRepository']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.data.ProgressManager']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.data.model.*']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+        }
+        rule {
+            element = 'PACKAGE'
+            includes = ['com.reading.pawreading.ports']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.util.AdaptiveLayoutHelper*']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
         }
     }
 }
@@ -86,4 +219,6 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
     implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0'
     implementation 'com.airbnb.android:lottie:6.4.0'
+
+    testImplementation 'junit:junit:4.13.2'
 }
