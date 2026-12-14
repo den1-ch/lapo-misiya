@@ -1,7 +1,7 @@
 # План запуску та публікації «Лапо-Місія» (PawReading)
 
-**Версія плану:** 1.0 (базується на аудиті збірки `v4.9`, commit `c713080`)  
-**Дата:** 2026-12-11  
+**Версія плану:** 1.1 (оновлено до збірки `v5.9` / `versionCode 36`, commit `0ef132e`)  
+**Дата:** 2026-12-14  
 **Цільові платформи:**  
 1. **Фаза 1:** Публічний Web / PWA на **Cloudflare** (`https://read.orbitatomlab.com`)  
 2. **Фаза 2:** **Google Play Store** (категорія Families / Kids, Android Java)  
@@ -210,7 +210,8 @@ flowchart LR
 - [ ] **3.3 Нативна якість (Guideline 4.2 — «не обгортка сайту»):**
   - Підключити `@capacitor/haptics` (легкий тактильний відгук) і `@capacitor/splash-screen` + `LaunchScreen.storyboard` (без білого спалаху на старті).
   - Додати `1024 × 1024 px` RGB AppIcon (без альфа-каналу/прозорості) в `Assets.xcassets`.
-  - Переконатися, що у нативній збірці не відображаються підказки «Додати на Початковий екран» чи статуси браузерного Service Worker.
+  - Переконатися, що у нативній збірці не відображаються підказки «Додати на Початковий екран» чи статуси браузерного Service Worker, а `WelcomeSplashOverlay` не дублює нативний `LaunchScreen`.
+  - **P0 #7 (Kids Review `WKWebView`):** відкривати `https://read.orbitatomlab.com/privacy`, `https://read.orbitatomlab.com/support` та `https://orbitatomlab.com` через `@capacitor/browser` (`SFSafariViewController`) замість відносних `<a href="privacy.html" target="_blank">` у `ParentDashboardModal.ts`.
 
 ### 6.2 TestFlight і подання в App Store Connect
 - [ ] **3.4 Перевірка через TestFlight:**
@@ -232,13 +233,55 @@ flowchart LR
 - [ ] **4.2 Програма Google Play Teacher Approved:**
   - Подати «Лапо-Місію» на експертну оцінку педагогів після виходу в Production (суттєвий буст органічної видимості у вкладці Kids).
 - [ ] **4.3 Оновити документацію репозиторію:**
-  - Оновити `GOOGLE_PLAY_PUBLISHING_GUIDE.md` (12 тестерів, API 36, Families Policy), `SOUNDS_GUIDE.md` та прибрати локальний шлях `/Users/denysch/...` у `scripts/generate_achird_v4_voice.py`.
+  - Оновити `PROJECT_SYNC_TRACKER.md` (синхронізувати з `v5.x` / 60 слів / 170 WAV), `GOOGLE_PLAY_PUBLISHING_GUIDE.md` (12 тестерів, API 36, Families Policy), `SOUNDS_GUIDE.md` та прибрати локальний шлях `/Users/denysch/...` у `scripts/generate_achird_v4_voice.py`.
 - [ ] **4.4 Запустити спільний блог на `orbitatomlab.com/blog`:**
   - Опублікувати анонс запуску «Лапо-Місії» та дорожню карту оновлень усіх трьох ігор (`Orbit & Atom`, `Лапо-Місія`, `Шаоліньський Бомбардир`).
 
 ---
 
-## 8. Зведена оцінка трудовитрат
+## 8. Трекер тестування, покриття та QA-готовності до сторів
+
+> Єдиний чекліст за результатами технічного аудиту тестування (`v5.7` → `v5.9`), узгоджений із 4-рівневою моделлю `Рівень 4 → 3 → 2 → 1` та `Session Size Budget` (`.agent/rules/architecture-and-policy.md`).
+
+### 8.1 Критичні ризики перед сторами (P0 / P1)
+
+- [x] **P0 #1 — Post-win deadlocks («Кульки», «Склади слово», «Потяг», Android + Web):** усунуто в `v5.8` (`719d536`) через `SequenceCancelTracker`, `RoundTransitionGate` та миттєву фіналізацію перемоги.
+- [x] **P0 #2 — Intro soft-locks при `onPause()` / `AUDIOFOCUS_LOSS_TRANSIENT` / `visibilitychange`:** усунуто в `v5.8` (`719d536`) через `onCancel` у `SoundManager` (Android + Web).
+- [x] **P0 #3 — `WindowLeaked` на повороті екрана (`AdultMathGateDialog`, діалог скидання `ParentDashboardActivity`):** усунуто в `v5.8` (`719d536`) через `DefaultLifecycleObserver` і безпечний `dismiss()` в `onDestroy()`.
+- [x] **P0 #6 — Фальшиво-зелений `./gradlew testDebugUnitTest` (`0 tests`):** усунуто в Сесії 1A (`4d8535e`) + розширено в Сесіях 2A / 2B-1 / 2B-2 (`4a3ac18`, `3ec640c`, `6d9b1db`) — 18 JUnit/Robolectric тестових файлів із жорсткими порогами JaCoCo `0.8.14`.
+- [ ] **P0 #5 — Офлайн-краш `sw.js` на Cloudflare Pages (`redirected: true` від `308` на `*.html` + `/privacy`):** потребує санітизації кешування у `ipad-app/public/sw.js` та runtime-тестів `ServiceWorker.test.ts` *(Сесія 2C — пріоритет №1 для живого `read.orbitatomlab.com`)*.
+- [ ] **P0 #4 — Захист `FamilyPhotoStore.java` від OOM / втрати фото при збої I/O:** додати `catch (Throwable)` у `savePhotoFromUri()`, безпечний atomic swap без видалення старого файлу ДО успішного `renameTo()`, `medallion.recycle()` при збої та винести `loadBitmap()` з Main Thread у `ParentDashboardActivity` *(Сесія 3A)*.
+- [ ] **P0 #7 — Capacitor iOS Kids Review (`target="_blank"` на відносні `*.html` + подвійний splash):** реалізувати в межах Фази 3 (`3.3`) разом із `npx cap add ios`.
+- [ ] **P1 #8 — Нескінченний `postInvalidateOnAnimation()` у 5 Android Custom Views (блокер Espresso):** додати `ValueAnimator.areAnimatorsEnabled()` в `AdventureValleyMapView`, `PuppyMascotView`, `BalloonSkySceneView`, `FoilBalloonView`, `TrainLandscapeView` *(Сесія 3A/3B)*.
+- [ ] **P1 #9 — Поворот екрана та подвійний клік на Android:** `isLaunching` у `MainActivity` виконано в `v5.9` (`0ef132e`); залишився `onSaveInstanceState` для збереження раунду/індексу в 5 ігрових Activity *(Сесія 3A)*.
+- [ ] **P1 #10 — Сліпа зона CSS/layout Web, мок `audio-manifest.json`, `DomainGuard` (`0%`) та Accessibility `btnHome`:** `btnHome` `contentDescription` виконано в `v5.9` (`0ef132e`); решта закривається у Сесіях `1B`, `1C`, `3C`.
+
+### 8.2 Чекліст QA-сесій (`Етапи 1–3`, формат `🟢 Green Zone`)
+
+- [x] **Hotfix P0 #1–#3 (`719d536`, `v5.8`):** Android + Web lifecycle deadlocks, intro soft-lock та `WindowLeaked`.
+- [x] **Сесія 1A (`4d8535e`):** Android JUnit 4 + JaCoCo `0.8.14` + декомпозиція чистих JVM-тестів (`LevelRepository`, `ProgressManager`, `FamilyPhotoStoreJvm`, `PureUtilsAndPorts`, `AdultMathGateMath`) зі збереженням `< 1 с` `tools/run_android_jvm_tests.py`.
+- [x] **Сесія 2A (`4a3ac18`):** Android Robolectric `4.18.1` для `FamilyPhotoStore`, `ProgressManager` (`SharedPreferencesStore`), `SoundManager` (`AudioFocus`/Mute/Sequencer) та `AdultMathGateDialog`.
+- [x] **Сесія 2B-1 (`3ec640c`):** Android Robolectric `4.18.1` для всіх 7 Activity (життєвий цикл, повороти, P0-регресії).
+- [x] **Сесія 2B-2 (`6d9b1db`):** Android Robolectric `4.18.1` (нативна графіка) для всіх 10 Custom Views.
+- [ ] **Сесія 1B (Web Vitest `3.2+` + `@vitest/coverage-v8` + `happy-dom`):** чесний V8 line/branch coverage за `~1.2 с`; тести `DomainGuard.ts`, `DataLayer` (`QuotaExceededError`, битий JSON), `AudioAndEngine` (реальний плоский `audio-manifest.json`), `ParentDashboardModal` (`keydown`, 2-кроковий Reset).
+- [ ] **Сесія 2C (Web Service Worker P0 #5):** фікс `ipad-app/public/sw.js` (санітизація `redirected: true` для Cloudflare `308`, офлайн-мапінг `/privacy` ↔ `/privacy.html`, `/support` ↔ `/support.html`) + runtime-тести `ServiceWorker.test.ts` (перевіривши фактичні HTTP-статуси `read.orbitatomlab.com`).
+- [ ] **Сесія 1C (Швидкість QA `< 4 с` + Linux CI + Kids Policy TS):** розділити `tools/qa_verify_all.py` на `--fast` (`< 4 с`) і `--full`, прибрати хардкод `NODE_BIN`/`JSC_BIN`, додати `.github/workflows/ci.yml` (Node 22 + Temurin JDK 21), Kids Policy скан для TS та фільтр свіжості `ipad-session.jsonl`.
+- [ ] **Сесія 3A (Android Hardening):** закрити P0 #4 (`FamilyPhotoStore` OOM/atomic rename/`recycle()` + фон для `loadBitmap()`), P1 #8 (`ValueAnimator.areAnimatorsEnabled()` у 5 View) і P1 #9 (`onSaveInstanceState` у 5 ігрових Activity) з Robolectric-регресіями.
+- [ ] **Сесія 3B (Android Instrumented Espresso + R8 Smoke):** `app/src/androidTest/` для 7 Activity у portrait + landscape + tablet (`sw600dp`), перевірка `WindowInsets`/`displayCutout`, Gradle Managed Devices (`pixel6Api35`, `pixelTabletApi36`) + димовий прогін мініфікованого `app-release.aab`.
+- [ ] **Сесія 3C (Real Browser Playwright E2E):** ізольований `e2e-playwright/` (`webkit` + `chromium` проти прод Vite `ipad-app/dist/` — 7 реальних viewport-ів CSS, справжній офлайн `sw.js`, Canvas-кроп «Сімейних фото», Батьківський шлюз).
+
+### 8.3 Пороги покриття (KPI) за 4-рівневою архітектурою
+
+| Рівень архітектури | Android Java 17 (JaCoCo `0.8.14` — фактичний гейт у `app/build.gradle`) | Web / iPadOS TS (Vitest V8 — ціль Етапів 1B–2C) |
+|---|---|---|
+| **Рівень 1 — Data & Content** (`data/`) | ✅ **Активний гейт:** `LevelRepository` ≥90%/85%, `ProgressManager` ≥95%/95%, `FamilyPhotoStore` ≥80%/70%, моделі ≥95%/90% | 🎯 **Ціль:** ≥ 92% line / ≥ 82% branch *(ще не підключено)* |
+| **Рівень 2 — Ports, Engine, Audio & Utils** (`ports/`, `engine/`, `audio/`, `ui/util/`) | ✅ **Активний гейт:** `ports` ≥90%/95%, `SoundManager` ≥85%/75%, `AdaptiveLayoutHelper` ≥95%/95% | 🎯 **Ціль:** ≥ 90% line / ≥ 80% branch *(включно з `DomainGuard`)* |
+| **Рівень 3 — Views** (`ui/view/`, `views/`) | ✅ **Активний гейт:** пакет `ui.view` ≥90%/78% (усі 10 View ≥85–90% line) | 🎯 **Ціль:** ≥ 60% line (DOM-вью ≥ 80%; Canvas — Playwright visual/smoke) |
+| **Рівень 4 — Screens / Activities & `sw.js`** (`ui/`, `screens/`, `sw.js`) | ✅ **Активний гейт:** `AdultMathGateDialog` ≥85%/75%, `BaseChildActivity` ≥80%, 7 Activity ≥70–90% line | 🎯 **Ціль:** ≥ 70% line (`sw.js` & `ParentDashboardModal` ≥ 85%, `ScreenRouter` ≥ 90%) |
+
+---
+
+## 9. Зведена оцінка трудовитрат
 
 | Фаза | Орієнтовний час розробки | Зовнішнє очікування |
 |---|---|---|
