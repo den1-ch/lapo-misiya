@@ -1,5 +1,6 @@
 package com.reading.pawreading.ui.view;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -250,7 +251,7 @@ public class AdventureValleyMapView extends View {
             drawButterflies(canvas, w, h, d, t);
         }
 
-        if (isShown()) {
+        if (isShown() && ValueAnimator.areAnimatorsEnabled()) {
             postInvalidateOnAnimation();
         }
     }

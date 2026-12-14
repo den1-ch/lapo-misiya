@@ -23,6 +23,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -146,10 +149,23 @@ public final class FamilyPhotoStore {
         return key != null && hasCustomPhoto(key);
     }
 
-    public synchronized Bitmap loadBitmap(String key) {
+    /**
+     * Повертає кешований у пам’яті Bitmap без дискового I/O (безпечно для Main Thread).
+     */
+    public synchronized Bitmap getCachedBitmap(String key) {
         if (!isValidKey(key)) return null;
         Bitmap cached = bitmapCache.get(key);
-        if (cached != null && !cached.isRecycled()) {
+        if (cached != null && cached.isRecycled()) {
+            bitmapCache.remove(key);
+            return null;
+        }
+        return cached;
+    }
+
+    public synchronized Bitmap loadBitmap(String key) {
+        if (!isValidKey(key)) return null;
+        Bitmap cached = getCachedBitmap(key);
+        if (cached != null) {
             return cached;
         }
         File file = getPhotoFile(key);
@@ -178,24 +194,30 @@ public final class FamilyPhotoStore {
             return false;
         }
         Bitmap source = null;
+        Bitmap medallion = null;
+        boolean committed = false;
         try {
             source = decodeScaledSource(context.getContentResolver(), sourceUri);
             if (source == null || source.getWidth() <= 0 || source.getHeight() <= 0) {
                 return false;
             }
-            Bitmap medallion = renderCircularMedallion(source);
+            medallion = renderCircularMedallion(source);
             if (!writePngAtomically(key, medallion)) {
                 return false;
             }
             synchronized (this) {
                 bitmapCache.put(key, medallion);
             }
+            committed = true;
             return true;
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
             return false;
         } finally {
             if (source != null && !source.isRecycled()) {
                 source.recycle();
+            }
+            if (!committed && medallion != null && !medallion.isRecycled()) {
+                medallion.recycle();
             }
         }
     }
@@ -220,18 +242,33 @@ public final class FamilyPhotoStore {
         File target = getPhotoFile(key);
         if (target == null) return false;
         File temp = new File(photosDir, key + ".png.tmp");
-        try (FileOutputStream fos = new FileOutputStream(temp)) {
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)) return false;
-            fos.flush();
-        } catch (IOException e) {
-            temp.delete();
+        boolean moved = false;
+        try {
+            try (FileOutputStream fos = new FileOutputStream(temp)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)) {
+                    return false;
+                }
+                fos.flush();
+            }
+            moveTempToTarget(temp.toPath(), target.toPath());
+            moved = true;
+            return true;
+        } catch (IOException ignored) {
             return false;
+        } finally {
+            if (!moved && temp.isFile()) {
+                //noinspection ResultOfMethodCallIgnored
+                temp.delete();
+            }
         }
-        if ((target.exists() && !target.delete()) || !temp.renameTo(target)) {
-            temp.delete();
-            return false;
+    }
+
+    static void moveTempToTarget(java.nio.file.Path temp, java.nio.file.Path target) throws IOException {
+        try {
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException | UnsupportedOperationException ignored) {
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
         }
-        return true;
     }
 
     private static Bitmap decodeScaledSource(ContentResolver resolver, Uri uri) throws IOException {

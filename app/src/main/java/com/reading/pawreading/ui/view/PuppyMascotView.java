@@ -1,5 +1,6 @@
 package com.reading.pawreading.ui.view;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -143,7 +144,7 @@ public class PuppyMascotView extends AppCompatImageView {
 
         canvas.restore();
 
-        if (isShown()) {
+        if (isShown() && ValueAnimator.areAnimatorsEnabled()) {
             postInvalidateOnAnimation();
         }
     }

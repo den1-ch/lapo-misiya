@@ -1,5 +1,6 @@
 package com.reading.pawreading.ui.view;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -189,7 +190,7 @@ public class TrainLandscapeView extends View {
         // 4. Кольорові хмаринки пари та золоті іскри магнітної зчіпки
         stepAndDrawSteamAndSparks(canvas, d, dt);
 
-        if (isShown()) {
+        if (isShown() && ValueAnimator.areAnimatorsEnabled()) {
             postInvalidateOnAnimation();
         }
     }

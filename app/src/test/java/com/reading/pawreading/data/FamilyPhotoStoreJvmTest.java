@@ -177,6 +177,8 @@ public class FamilyPhotoStoreJvmTest {
         assertFalse(store.hasCustomPhotoForDrawable(R.drawable.img_mom));
 
         // Захисні перевірки раннього виходу без звернення до Android BitmapFactory/ContentResolver
+        assertNull(store.getCachedBitmap("../evil"));
+        assertNull(store.getCachedBitmap("img_dad"));
         assertNull(store.loadBitmap("../evil"));
         assertNull(store.loadBitmap("img_dad"));
         assertNull(store.loadBitmapForDrawable(R.drawable.img_cat));

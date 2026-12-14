@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Захищений Батьківський куточок (відкривається виключно через AdultMathGateDialog):
@@ -69,6 +70,7 @@ public class ParentDashboardActivity extends BaseChildActivity {
     private TextView tvFamilyPhotosStatus;
     private CheckBox[] roundCheckBoxes;
     private String pendingPhotoSlotKey;
+    private int photoGridGeneration;
     private AlertDialog resetConfirmDialog;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> photoPickerLauncher =
@@ -229,6 +231,7 @@ public class ParentDashboardActivity extends BaseChildActivity {
     }
 
     private void renderFamilyPhotosGrid() {
+        final int generation = ++photoGridGeneration;
         familyPhotosContainer.removeAllViews();
         List<FamilyPhotoStore.PortraitSlot> slots = FamilyPhotoStore.getSlots();
         Typeface roundedBold = Typeface.create("sans-serif-rounded", Typeface.BOLD);
@@ -246,16 +249,16 @@ public class ParentDashboardActivity extends BaseChildActivity {
                 familyPhotosContainer.addView(currentRow);
             }
             if (currentRow != null) {
-                currentRow.addView(createPortraitCard(slots.get(i), i % 2 == 1, roundedBold));
+                currentRow.addView(createPortraitCard(slots.get(i), i % 2 == 1, roundedBold, generation));
             }
         }
     }
 
     private View createPortraitCard(
-            FamilyPhotoStore.PortraitSlot slot, boolean addStartMargin, Typeface roundedBold
+            FamilyPhotoStore.PortraitSlot slot, boolean addStartMargin, Typeface roundedBold, int generation
     ) {
-        Bitmap custom = familyPhotoStore.loadBitmap(slot.key);
-        boolean hasCustom = custom != null;
+        boolean hasCustom = familyPhotoStore.hasCustomPhoto(slot.key);
+        Bitmap cached = hasCustom ? familyPhotoStore.getCachedBitmap(slot.key) : null;
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -272,10 +275,15 @@ public class ParentDashboardActivity extends BaseChildActivity {
         preview.setLayoutParams(new LinearLayout.LayoutParams(dp(68), dp(68)));
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setContentDescription(slot.label);
-        if (hasCustom) {
-            preview.setImageBitmap(custom);
+        final String previewTag = slot.key + "#" + generation;
+        preview.setTag(previewTag);
+        if (cached != null) {
+            preview.setImageBitmap(cached);
         } else {
             preview.setImageResource(slot.defaultDrawableRes);
+            if (hasCustom) {
+                loadPortraitAsync(slot, preview, previewTag, generation);
+            }
         }
         card.addView(preview);
 
@@ -348,15 +356,32 @@ public class ParentDashboardActivity extends BaseChildActivity {
                 .build());
     }
 
+    private void loadPortraitAsync(
+            FamilyPhotoStore.PortraitSlot slot, ImageView preview, String expectedTag, int generation
+    ) {
+        submitPhotoTask(() -> {
+            Bitmap decoded = familyPhotoStore.loadBitmap(slot.key);
+            if (decoded == null || decoded.isRecycled()) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (generation != photoGridGeneration || !expectedTag.equals(preview.getTag())) return;
+                if (!decoded.isRecycled()) {
+                    preview.setImageBitmap(decoded);
+                }
+            });
+        });
+    }
+
     private void onPhotoPicked(Uri uri) {
         final String slotKey = pendingPhotoSlotKey;
         pendingPhotoSlotKey = null;
-        if (uri == null || !FamilyPhotoStore.isValidKey(slotKey)) {
+        if (uri == null || !FamilyPhotoStore.isValidKey(slotKey)
+                || isFinishing() || isDestroyed() || photoExecutor.isShutdown()) {
             return;
         }
         final String word = findWordForSlot(slotKey);
         setFamilyStatus("Обробка портрета «" + word + "»…", false);
-        photoExecutor.execute(() -> {
+        submitPhotoTask(() -> {
             boolean saved = familyPhotoStore.savePhotoFromUri(getApplicationContext(), slotKey, uri);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
@@ -370,6 +395,17 @@ public class ParentDashboardActivity extends BaseChildActivity {
                 }
             });
         });
+    }
+
+    private void submitPhotoTask(Runnable task) {
+        if (isFinishing() || isDestroyed() || photoExecutor.isShutdown()) {
+            return;
+        }
+        try {
+            photoExecutor.execute(task);
+        } catch (RejectedExecutionException ignored) {
+            // Захист від гонки між відправкою фонового завдання та onDestroy()
+        }
     }
 
     private String findWordForSlot(String key) {

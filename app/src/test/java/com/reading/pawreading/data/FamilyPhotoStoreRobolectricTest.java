@@ -1,6 +1,8 @@
 package com.reading.pawreading.data;
 
+import android.content.ContentResolver;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -27,6 +29,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -201,6 +204,98 @@ public class FamilyPhotoStoreRobolectricTest {
     }
 
     @Test
+    public void getCachedBitmapReadsOnlyMemoryCacheAndEvictsRecycledBitmaps() throws IOException {
+        assertNull(store.getCachedBitmap("../evil"));
+        assertNull(store.getCachedBitmap(FamilyPhotoStore.KEY_DAD));
+
+        File src = writeTempImage("cache_mom.png", makePngBytes(300, 300));
+        assertTrue(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_MOM, Uri.fromFile(src)));
+        Bitmap warm = store.getCachedBitmap(FamilyPhotoStore.KEY_MOM);
+        assertNotNull("Після збереження фото одразу доступне у getCachedBitmap()", warm);
+        assertSame(warm, store.loadBitmap(FamilyPhotoStore.KEY_MOM));
+
+        // Холодний екземпляр: файл є на диску, але getCachedBitmap() не виконує дисковий I/O
+        FamilyPhotoStore coldStore = new FamilyPhotoStore(photosDir);
+        assertTrue(coldStore.hasCustomPhoto(FamilyPhotoStore.KEY_MOM));
+        assertNull("getCachedBitmap() не повинен декодувати з диска",
+                coldStore.getCachedBitmap(FamilyPhotoStore.KEY_MOM));
+
+        Bitmap decoded = coldStore.loadBitmap(FamilyPhotoStore.KEY_MOM);
+        assertNotNull(decoded);
+        assertSame(decoded, coldStore.getCachedBitmap(FamilyPhotoStore.KEY_MOM));
+
+        // Утилізований Bitmap автоматично витісняється без дискового читання
+        decoded.recycle();
+        assertNull(coldStore.getCachedBitmap(FamilyPhotoStore.KEY_MOM));
+    }
+
+    @Test
+    public void savePhotoFromUriPreservesExistingFileOnFailuresAndCatchesOutOfMemoryError() throws IOException {
+        File firstSrc = writeTempImage("first_dad.png", makePngBytes(260, 260));
+        File secondSrc = writeTempImage("second_dad.png", makePngBytes(360, 260));
+        assertTrue(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_DAD, Uri.fromFile(firstSrc)));
+
+        File target = store.getPhotoFile(FamilyPhotoStore.KEY_DAD);
+        assertNotNull(target);
+        byte[] originalBytes = Files.readAllBytes(target.toPath());
+        Bitmap originalCached = store.getCachedBitmap(FamilyPhotoStore.KEY_DAD);
+        assertNotNull(originalCached);
+
+        // 1. Збій декодування (биті байти) не пошкоджує попереднє фото
+        File corrupt = writeTempImage("bad_overwrite.jpg", "broken-image".getBytes(StandardCharsets.UTF_8));
+        assertFalse(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_DAD, Uri.fromFile(corrupt)));
+        assertTrue("Попередній файл має лишитися ідентичним після збою декодування",
+                Arrays.equals(originalBytes, Files.readAllBytes(target.toPath())));
+        assertSame(originalCached, store.getCachedBitmap(FamilyPhotoStore.KEY_DAD));
+
+        // 2. OutOfMemoryError (Throwable) перехоплюється без крашу, попереднє фото не втрачається
+        Context oomContext = new ContextWrapper(appContext) {
+            @Override
+            public ContentResolver getContentResolver() {
+                throw new OutOfMemoryError("simulated OOM during decode");
+            }
+        };
+        assertFalse(store.savePhotoFromUri(oomContext, FamilyPhotoStore.KEY_DAD, Uri.fromFile(secondSrc)));
+        assertTrue("Попередній файл має лишитися ідентичним після OutOfMemoryError",
+                Arrays.equals(originalBytes, Files.readAllBytes(target.toPath())));
+        assertSame(originalCached, store.getCachedBitmap(FamilyPhotoStore.KEY_DAD));
+
+        // 3. Збій запису .png.tmp (шлях temp зайнятий непорожньою директорією) зберігає попередній target
+        File blockingTempDir = new File(photosDir, FamilyPhotoStore.KEY_DAD + ".png.tmp");
+        assertTrue(blockingTempDir.mkdirs());
+        File sentinel = new File(blockingTempDir, "lock.txt");
+        assertTrue(sentinel.createNewFile());
+        try {
+            assertFalse(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_DAD, Uri.fromFile(secondSrc)));
+            assertTrue("Попередній файл не повинен видалятися при збої запису temp",
+                    Arrays.equals(originalBytes, Files.readAllBytes(target.toPath())));
+            assertSame(originalCached, store.getCachedBitmap(FamilyPhotoStore.KEY_DAD));
+        } finally {
+            deleteRecursively(blockingTempDir);
+        }
+
+        // 4. Збій Files.move (target зайнято непорожньою директорією): temp очищається, target не чіпається
+        File grandmaDirTarget = store.getPhotoFile(FamilyPhotoStore.KEY_GRANDMA);
+        assertNotNull(grandmaDirTarget);
+        assertTrue(grandmaDirTarget.mkdirs());
+        File keepFile = new File(grandmaDirTarget, "keep.txt");
+        assertTrue(keepFile.createNewFile());
+        try {
+            assertFalse(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_GRANDMA, Uri.fromFile(secondSrc)));
+            assertFalse("Тимчасовий .png.tmp має видалятися при збої Files.move",
+                    new File(photosDir, FamilyPhotoStore.KEY_GRANDMA + ".png.tmp").exists());
+            assertTrue("Наявний target залишається неушкодженим при збої Files.move", keepFile.isFile());
+        } finally {
+            deleteRecursively(grandmaDirTarget);
+        }
+
+        // 5. Після усунення перешкоди нове фото успішно замінює попереднє через atomic move
+        assertTrue(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_DAD, Uri.fromFile(secondSrc)));
+        assertPngHeaderWithoutExif(Files.readAllBytes(target.toPath()));
+        assertFalse(new File(photosDir, FamilyPhotoStore.KEY_DAD + ".png.tmp").exists());
+    }
+
+    @Test
     @Config(sdk = 27)
     public void legacyApi27DecodeHandlesDownsamplingAllExifOrientationsAndFallback() throws IOException {
         // Велике фото (1200×800 > 1024px) перевіряє цикл inSampleSize *= 2
@@ -238,11 +333,18 @@ public class FamilyPhotoStoreRobolectricTest {
             assertNotEquals("Пікселі в центрі не порожні", 0, out.getPixel(128, 128));
         }
 
-        // PNG без EXIF-тегів (гілка нормальної орієнтації) + неіснуючий файл на API 27
+        // PNG без EXIF-тегів (гілка нормальної орієнтації) + неіснуючий файл + захист від OOM на API 27
         File plainPng = writeTempImage("legacy_plain.png", makePngBytes(240, 240));
         assertTrue(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_GRANDMA, Uri.fromFile(plainPng)));
         assertFalse(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_GRANDMA,
                 Uri.fromFile(new File(tmpRoot, "does_not_exist.jpg"))));
+        Context oomApi27Context = new ContextWrapper(appContext) {
+            @Override
+            public ContentResolver getContentResolver() {
+                throw new OutOfMemoryError("simulated API 27 OOM");
+            }
+        };
+        assertFalse(store.savePhotoFromUri(oomApi27Context, FamilyPhotoStore.KEY_GRANDMA, Uri.fromFile(plainPng)));
     }
 
     private File writeTempImage(String name, byte[] bytes) throws IOException {

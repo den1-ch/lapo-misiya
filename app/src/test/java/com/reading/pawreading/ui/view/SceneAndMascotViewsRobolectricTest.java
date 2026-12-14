@@ -27,10 +27,12 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -79,6 +81,7 @@ public class SceneAndMascotViewsRobolectricTest {
 
     @After
     public void tearDown() {
+        setAnimatorDurationScale(1.0f);
         if (controller != null && !host.isDestroyed()) {
             controller.pause().stop().destroy();
         }
@@ -258,6 +261,94 @@ public class SceneAndMascotViewsRobolectricTest {
         drawToBitmap(sky, 720, 1200);
 
         host.root.removeView(sky);
+    }
+
+    @Test
+    public void allFiveAnimatedViewsRespectAreAnimatorsEnabledAndStopLoopingWhenDisabled() {
+        AtomicInteger valleyPosts = new AtomicInteger();
+        AdventureValleyMapView map = new AdventureValleyMapView(host) {
+            @Override
+            public void postInvalidateOnAnimation() {
+                valleyPosts.incrementAndGet();
+                super.postInvalidateOnAnimation();
+            }
+        };
+
+        AtomicInteger mascotPosts = new AtomicInteger();
+        PuppyMascotView mascot = new PuppyMascotView(host) {
+            @Override
+            public void postInvalidateOnAnimation() {
+                mascotPosts.incrementAndGet();
+                super.postInvalidateOnAnimation();
+            }
+        };
+
+        AtomicInteger skyPosts = new AtomicInteger();
+        BalloonSkySceneView sky = new BalloonSkySceneView(host) {
+            @Override
+            public void postInvalidateOnAnimation() {
+                skyPosts.incrementAndGet();
+                super.postInvalidateOnAnimation();
+            }
+        };
+
+        AtomicInteger balloonPosts = new AtomicInteger();
+        FoilBalloonView balloon = new FoilBalloonView(host) {
+            @Override
+            public void postInvalidateOnAnimation() {
+                balloonPosts.incrementAndGet();
+                super.postInvalidateOnAnimation();
+            }
+        };
+
+        AtomicInteger trainPosts = new AtomicInteger();
+        TrainLandscapeView train = new TrainLandscapeView(host) {
+            @Override
+            public void postInvalidateOnAnimation() {
+                trainPosts.incrementAndGet();
+                super.postInvalidateOnAnimation();
+            }
+        };
+
+        View[] views = {map, mascot, sky, balloon, train};
+        AtomicInteger[] counters = {valleyPosts, mascotPosts, skyPosts, balloonPosts, trainPosts};
+        for (View view : views) {
+            host.root.addView(view);
+            measureAndLayout(view, 360, 260);
+        }
+
+        try {
+            // 1. З увімкненими анімаціями (durationScale = 1.0f) усі 5 View рендеряться і планують кадр
+            setAnimatorDurationScale(1.0f);
+            assertTrue(ValueAnimator.areAnimatorsEnabled());
+            for (int i = 0; i < views.length; i++) {
+                counters[i].set(0);
+                drawToBitmap(views[i], 360, 260);
+                assertEquals("При ввімкнених анімаціях View має планувати наступний кадр",
+                        1, counters[i].get());
+            }
+
+            // 2. При вимкнених анімаціях (Espresso / «Прибрати анімації») рендер без зациклення
+            setAnimatorDurationScale(0.0f);
+            assertFalse(ValueAnimator.areAnimatorsEnabled());
+            for (int i = 0; i < views.length; i++) {
+                counters[i].set(0);
+                drawToBitmap(views[i], 360, 260);
+                assertEquals("При вимкнених анімаціях View не повинен викликати postInvalidateOnAnimation()",
+                        0, counters[i].get());
+            }
+        } finally {
+            setAnimatorDurationScale(1.0f);
+            for (View view : views) {
+                host.root.removeView(view);
+            }
+        }
+    }
+
+    private static void setAnimatorDurationScale(float scale) {
+        ReflectionHelpers.callStaticMethod(
+                ValueAnimator.class, "setDurationScale", ClassParameter.from(float.class, scale)
+        );
     }
 
     private static void tapAt(View view, float x, float y) {

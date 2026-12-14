@@ -1,5 +1,6 @@
 package com.reading.pawreading.ui.view;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -171,7 +172,7 @@ public class FoilBalloonView extends View {
         canvas.drawCircle(rx * 0.28f, 0f, 3.2f * d, shinePaint);
         canvas.restore();
 
-        if (isShown()) {
+        if (isShown() && ValueAnimator.areAnimatorsEnabled()) {
             postInvalidateOnAnimation();
         }
     }

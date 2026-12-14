@@ -1,5 +1,6 @@
 package com.reading.pawreading.ui.view;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -166,7 +167,7 @@ public class BalloonSkySceneView extends View {
         // 5. Оновлення та малювання Sparkle Puff та плануючих стрічок (Float Strings)
         stepAndDrawPopEffects(canvas, h, d, dt);
 
-        if (isShown()) {
+        if (isShown() && ValueAnimator.areAnimatorsEnabled()) {
             postInvalidateOnAnimation();
         }
     }

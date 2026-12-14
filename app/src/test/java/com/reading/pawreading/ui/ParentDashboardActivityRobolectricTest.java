@@ -4,8 +4,16 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
+import android.net.Uri;
 import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.CheckBox;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -15,6 +23,7 @@ import androidx.test.core.app.ApplicationProvider;
 import com.reading.pawreading.BuildConfig;
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.data.FamilyPhotoStore;
 import com.reading.pawreading.data.ProgressManager;
 
 import org.junit.After;
@@ -25,17 +34,32 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.AbstractExecutorService;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -47,6 +71,7 @@ import static org.robolectric.Shadows.shadowOf;
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ParentDashboardActivityRobolectricTest {
 
     private Context appContext;
@@ -57,6 +82,7 @@ public class ParentDashboardActivityRobolectricTest {
     public void setUp() {
         UiTestSupport.resetGlobalTestState();
         appContext = ApplicationProvider.getApplicationContext();
+        FamilyPhotoStore.getInstance(appContext).deleteAllPhotos();
         mainLooper = shadowOf(Looper.getMainLooper());
     }
 
@@ -64,6 +90,9 @@ public class ParentDashboardActivityRobolectricTest {
     public void tearDown() {
         UiTestSupport.destroyQuietly(controller);
         controller = null;
+        if (appContext != null) {
+            FamilyPhotoStore.getInstance(appContext).deleteAllPhotos();
+        }
         UiTestSupport.resetGlobalTestState();
     }
 
@@ -193,6 +222,181 @@ public class ParentDashboardActivityRobolectricTest {
 
         activity.findViewById(R.id.btnHome).performClick();
         assertTrue(activity.isFinishing());
+    }
+
+    @Test
+    public void coldCustomPhotoLoadsAsynchronouslyAndStaleCallbackDoesNotOverwriteReset() throws Exception {
+        File tmpDir = Files.createTempDirectory("paw_parent_async_test").toFile();
+        try {
+            File samplePng = writeSamplePng(tmpDir, "dad.png");
+            FamilyPhotoStore seedStore = FamilyPhotoStore.getInstance(appContext);
+            assertTrue(seedStore.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_DAD, Uri.fromFile(samplePng)));
+
+            // Скидаємо singleton, щоб імітувати холодний запуск із фото на диску, але порожнім RAM-кешем
+            ReflectionHelpers.callStaticMethod(FamilyPhotoStore.class, "resetInstanceForTesting");
+            FamilyPhotoStore coldStore = FamilyPhotoStore.getInstance(appContext);
+            assertTrue(coldStore.hasCustomPhoto(FamilyPhotoStore.KEY_DAD));
+            assertNull("На старті фото ще не декодовано в кеш", coldStore.getCachedBitmap(FamilyPhotoStore.KEY_DAD));
+
+            ParentDashboardActivity activity = launchActivity();
+            ExecutorService photoExecutor = ReflectionHelpers.getField(activity, "photoExecutor");
+            awaitPhotoExecutor(photoExecutor);
+            mainLooper.idle();
+
+            LinearLayout grid = activity.findViewById(R.id.familyPhotosContainer);
+            ImageView dadPreview = findImageViewByContentDescription(grid, "Тато");
+            assertNotNull(dadPreview);
+            assertTrue("Після фонового декодування ImageView має показати BitmapDrawable",
+                    dadPreview.getDrawable() instanceof BitmapDrawable);
+            Bitmap expectedBitmap = coldStore.getCachedBitmap(FamilyPhotoStore.KEY_DAD);
+            assertNotNull(expectedBitmap);
+            assertSame(expectedBitmap, ((BitmapDrawable) dadPreview.getDrawable()).getBitmap());
+
+            // Тест гонки поколінь: блокуємо photoExecutor, запускаємо холодний рендер, але тиснемо «↩ Скинути»
+            Map<?, ?> cache = ReflectionHelpers.getField(coldStore, "bitmapCache");
+            cache.clear();
+            CountDownLatch gate = new CountDownLatch(1);
+            photoExecutor.execute(() -> {
+                try {
+                    gate.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+
+            ReflectionHelpers.callInstanceMethod(activity, "renderFamilyPhotosGrid");
+            ImageView placeholderPreview = findImageViewByContentDescription(grid, "Тато");
+            assertNotNull(placeholderPreview);
+            assertFalse("Поки фото декодується у фоні, показується плейсхолдер-ілюстрація",
+                    placeholderPreview.getDrawable() instanceof BitmapDrawable);
+
+            TextView btnResetSlot = UiTestSupport.findFirstTextViewWithText(grid, "↩ Скинути", false);
+            assertNotNull(btnResetSlot);
+            btnResetSlot.performClick();
+
+            gate.countDown();
+            awaitPhotoExecutor(photoExecutor);
+            mainLooper.idle();
+
+            assertFalse(coldStore.hasCustomPhoto(FamilyPhotoStore.KEY_DAD));
+            ImageView resetPreview = findImageViewByContentDescription(grid, "Тато");
+            assertNotNull(resetPreview);
+            assertFalse("Застарілий фоновий колбек не повинен перезаписувати скинутий портрет",
+                    resetPreview.getDrawable() instanceof BitmapDrawable);
+        } finally {
+            deleteRecursively(tmpDir);
+        }
+    }
+
+    @Test
+    public void onPhotoPickedSavesPhotoHandlesErrorsAndStaysSafeAfterShutdownOrRejection() throws Exception {
+        File tmpDir = Files.createTempDirectory("paw_parent_pick_test").toFile();
+        try {
+            File validPng = writeSamplePng(tmpDir, "mom_pick.png");
+            File badFile = new File(tmpDir, "corrupt.jpg");
+            Files.write(badFile.toPath(), "not-a-valid-image".getBytes(StandardCharsets.UTF_8));
+
+            ParentDashboardActivity activity = launchActivity();
+            ExecutorService photoExecutor = ReflectionHelpers.getField(activity, "photoExecutor");
+            TextView tvStatus = activity.findViewById(R.id.tvFamilyPhotosStatus);
+
+            // 1. Успішне збереження нового фото у фоні
+            ReflectionHelpers.setField(activity, "pendingPhotoSlotKey", FamilyPhotoStore.KEY_MOM);
+            ReflectionHelpers.callInstanceMethod(activity, "onPhotoPicked",
+                    ClassParameter.from(Uri.class, Uri.fromFile(validPng)));
+            awaitPhotoExecutor(photoExecutor);
+            mainLooper.idle();
+
+            assertTrue(FamilyPhotoStore.getInstance(appContext).hasCustomPhoto(FamilyPhotoStore.KEY_MOM));
+            assertTrue(tvStatus.getText().toString().contains("МАМА"));
+
+            // 2. Помилка обробки пошкодженого зображення
+            ReflectionHelpers.setField(activity, "pendingPhotoSlotKey", FamilyPhotoStore.KEY_GRANDMA);
+            ReflectionHelpers.callInstanceMethod(activity, "onPhotoPicked",
+                    ClassParameter.from(Uri.class, Uri.fromFile(badFile)));
+            awaitPhotoExecutor(photoExecutor);
+            mainLooper.idle();
+
+            assertFalse(FamilyPhotoStore.getInstance(appContext).hasCustomPhoto(FamilyPhotoStore.KEY_GRANDMA));
+            assertTrue(tvStatus.getText().toString().contains("Не вдалося обробити"));
+
+            // 3. null Uri ігнорується безпечно
+            ReflectionHelpers.setField(activity, "pendingPhotoSlotKey", FamilyPhotoStore.KEY_DAD);
+            ReflectionHelpers.callInstanceMethod(activity, "onPhotoPicked",
+                    ClassParameter.from(Uri.class, null));
+
+            // 4. Після shutdownNow() ні onPhotoPicked(), ні фонове декодування не кидають RejectedExecutionException
+            photoExecutor.shutdownNow();
+            assertTrue(photoExecutor.isShutdown());
+
+            ReflectionHelpers.setField(activity, "pendingPhotoSlotKey", FamilyPhotoStore.KEY_GRANDPA);
+            ReflectionHelpers.callInstanceMethod(activity, "onPhotoPicked",
+                    ClassParameter.from(Uri.class, Uri.fromFile(validPng)));
+
+            Map<?, ?> cache = ReflectionHelpers.getField(FamilyPhotoStore.getInstance(appContext), "bitmapCache");
+            cache.clear();
+            ReflectionHelpers.callInstanceMethod(activity, "renderFamilyPhotosGrid");
+
+            // 5. Гонка, коли execute() кидає RejectedExecutionException при ще не виставленому isShutdown()
+            ExecutorService rejectingExecutor = new AbstractExecutorService() {
+                @Override public void shutdown() {}
+                @Override public List<Runnable> shutdownNow() { return Collections.emptyList(); }
+                @Override public boolean isShutdown() { return false; }
+                @Override public boolean isTerminated() { return false; }
+                @Override public boolean awaitTermination(long timeout, TimeUnit unit) { return true; }
+                @Override public void execute(Runnable command) {
+                    throw new RejectedExecutionException("simulated race with onDestroy");
+                }
+            };
+            ReflectionHelpers.setField(activity, "photoExecutor", rejectingExecutor);
+            ReflectionHelpers.callInstanceMethod(activity, "submitPhotoTask",
+                    ClassParameter.from(Runnable.class, () -> {}));
+        } finally {
+            deleteRecursively(tmpDir);
+        }
+    }
+
+    private static void awaitPhotoExecutor(ExecutorService executor) throws Exception {
+        executor.submit(() -> {}).get(5, TimeUnit.SECONDS);
+    }
+
+    private static File writeSamplePng(File dir, String name) throws IOException {
+        Bitmap bmp = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        c.drawColor(Color.rgb(56, 189, 248));
+        File out = new File(dir, name);
+        try (FileOutputStream fos = new FileOutputStream(out)) {
+            assertTrue(bmp.compress(Bitmap.CompressFormat.PNG, 100, fos));
+        } finally {
+            bmp.recycle();
+        }
+        return out;
+    }
+
+    private static ImageView findImageViewByContentDescription(View root, String desc) {
+        if (root instanceof ImageView && desc.equals(String.valueOf(root.getContentDescription()))) {
+            return (ImageView) root;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                ImageView found = findImageViewByContentDescription(vg.getChildAt(i), desc);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void deleteRecursively(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteRecursively(child);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
     }
 
     private void assertExternalLinkIntent(
