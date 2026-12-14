@@ -1,6 +1,6 @@
 {
   "name": "pawreading-ipad-pwa",
-  "version": "5.8.0",
+  "version": "5.9.0",
   "private": true,
   "description": "Лапо-Місія (Цуценя Тося) — українська офлайн-гра для навчання читання (Web PWA + Capacitor iOS)",
   "type": "module",

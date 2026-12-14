@@ -107,14 +107,24 @@ public class MainAndStickerBookRobolectricTest {
                 shadowOf(activity).getNextStartedActivity());
         gateDialog.dismiss();
 
-        // Навігація по картці гри «Повітряні кульки» (відкладений запуск через 130 мс)
+        // Навігація по картці гри «Повітряні кульки» + захист від подвійного кліку (isLaunching)
         activity.findViewById(R.id.cardBalloons).performClick();
+        activity.findViewById(R.id.cardWords).performClick();
         mainLooper.idleFor(Duration.ofMillis(160L));
         Intent launched = shadowOf(activity).getNextStartedActivity();
         assertNotNull(launched);
         assertEquals(BalloonPopActivity.class.getName(), launched.getComponent().getClassName());
+        assertNull("Повторний швидкий клік не повинен запускати другу Activity",
+                shadowOf(activity).getNextStartedActivity());
 
+        // Після повернення (onResume) захист isLaunching скидається і запуск іншої гри працює
         mainController.pause().resume();
+        activity.findViewById(R.id.cardWords).performClick();
+        mainLooper.idleFor(Duration.ofMillis(160L));
+        Intent secondLaunch = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(secondLaunch);
+        assertEquals(WordBuilderActivity.class.getName(), secondLaunch.getComponent().getClassName());
+
         mainController.pause().stop().destroy();
     }
 
@@ -195,7 +205,9 @@ public class MainAndStickerBookRobolectricTest {
                 UiTestSupport.findFirstTextViewWithText(rows, "МАМА", false));
 
         activity.findViewById(R.id.btnListen).performClick();
-        activity.findViewById(R.id.btnHome).performClick();
+        View btnHome = activity.findViewById(R.id.btnHome);
+        assertEquals(activity.getString(R.string.btn_home_desc), btnHome.getContentDescription());
+        btnHome.performClick();
         Intent next = shadowOf(activity).getNextStartedActivity();
         assertNotNull(next);
         assertEquals(MainActivity.class.getName(), next.getComponent().getClassName());

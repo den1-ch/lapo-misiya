@@ -36,6 +36,7 @@ public class MainActivity extends BaseChildActivity {
     private ProgressManager progressManager;
     private SoundManager soundManager;
     private int totalStickersCount;
+    private boolean isLaunching = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -123,15 +124,24 @@ public class MainActivity extends BaseChildActivity {
     }
 
     private void animateCardLaunch(View card, Class<?> targetActivity) {
+        if (isLaunching || isFinishing() || isDestroyed()) return;
+        isLaunching = true;
         soundManager.playSound(R.raw.snd_pop);
         mascotCelebrate();
         JuicyTouchHelper.bounceJoyfully(card);
-        card.postDelayed(() -> startActivity(new Intent(this, targetActivity)), 130L);
+        card.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) {
+                isLaunching = false;
+                return;
+            }
+            startActivity(new Intent(this, targetActivity));
+        }, 130L);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        isLaunching = false;
         tvMenuStars.setText(String.valueOf(progressManager.getStars()));
         tvMenuStickers.setText(getString(
                 R.string.sticker_progress_fmt,

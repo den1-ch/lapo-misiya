@@ -170,11 +170,11 @@ flowchart LR
   - [x] У `ParentDashboardActivity.java` додати: кнопку звуку/mute, опцію **«📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО)»** через системний Android Photo Picker (`PickVisualMedia`, без дозволу `READ_EXTERNAL_STORAGE`, локальне збереження в `filesDir`), номер версії застосунку (`BuildConfig.VERSION_NAME`; прибрано dev-бейдж із усіх варіантів `activity_main.xml`), коротку підказку про «Закріплення застосунку (App Pinning)», посилання на `https://read.orbitatomlab.com/privacy`, `https://read.orbitatomlab.com/support`, `mailto:apps@orbitatomlab.com` та `https://orbitatomlab.com`.
 
 ### 5.2 Якість, паритет і зменшення розміру `.aab` (P1)
-- [ ] **2.5 UX-фікси Android:**
-  - Додати `AudioManager` AudioFocus та mute-прапорець у `SoundManager.java`.
-  - Додати захист від подвійного кліку (`isLaunching`) в `MainActivity.animateCardLaunch()`.
-  - Замінити `PorterDuff.Mode.SRC_IN` у `StickerBookActivity.java` на м'який ч/б силует (як на iPadOS).
-  - Виправити `android:contentDescription` кнопок `btnHome` (замінити `@string/app_name` на «На головну»).
+- [x] **2.5 UX-фікси Android:** *(виконано у `v5.7`–`v5.9`: `AudioFocusRequest` + mute у `SoundManager.java` та м’який ч/б силует `ColorMatrix` у `StickerBookActivity.java` вже працюють; у `v5.9` додано захист від подвійного кліку `isLaunching` у `MainActivity.animateCardLaunch()` із скиданням у `onResume()` та оновлено `android:contentDescription="@string/btn_home_desc"` для `btnHome` в усіх 8 ігрових лейаутах)*
+  - [x] Додати `AudioManager` AudioFocus та mute-прапорець у `SoundManager.java`.
+  - [x] Додати захист від подвійного кліку (`isLaunching`) в `MainActivity.animateCardLaunch()`.
+  - [x] Замінити `PorterDuff.Mode.SRC_IN` у `StickerBookActivity.java` на м'який ч/б силует (як на iPadOS).
+  - [x] Виправити `android:contentDescription` кнопок `btnHome` (замінити `@string/app_name` на `@string/btn_home_desc` — «На головну»).
 - [ ] **2.6 Оптимізація розміру бандла (`~14 MB → ~5 MB`):**
   - Опційно замінити `confetti.json` (719 байт) на нативний `ObjectAnimator` і прибрати залежність `com.airbnb.android:lottie:6.4.0`.
   - Опційно конвертувати 153 неголосових/незациклених `.wav` для Android у `.ogg` (додавши build-time таблицю тривалостей замість 44-байтного RIFF-парсера у `SoundManager.java`).

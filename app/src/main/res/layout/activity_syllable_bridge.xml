@@ -161,7 +161,7 @@
                     android:layout_height="@dimen/bridge_hud_btn_size"
                     android:layout_gravity="start|center_vertical"
                     android:background="@drawable/bg_floating_pill"
-                    android:contentDescription="@string/app_name"
+                    android:contentDescription="@string/btn_home_desc"
                     android:elevation="6dp"
                     android:padding="10dp"
                     android:scaleType="fitCenter"

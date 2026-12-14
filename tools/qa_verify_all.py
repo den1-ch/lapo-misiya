@@ -413,6 +413,14 @@ def verify_svg_regressions() -> None:
         if "tvAppVersionBadge" in main_xml.read_text(encoding="utf-8"):
             raise RuntimeError(f"❌ Регресія Фази 2C: дитячий HUD {main_xml.relative_to(REPO_ROOT)} не повинен показувати tvAppVersionBadge!")
 
+    # 11. Регресія Фази 2.5 (v5.9): захист від подвійного кліку isLaunching у MainActivity та коректний contentDescription у btnHome
+    if "isLaunching" not in main_txt:
+        raise RuntimeError("❌ Регресія Фази 2.5: MainActivity.java втратив захист від подвійного кліку `isLaunching`!")
+    for layout_xml in sorted(android_res.glob("layout*/activity_*.xml")):
+        l_txt = layout_xml.read_text(encoding="utf-8")
+        if re.search(r'id/btnHome"[^>]*contentDescription="@string/app_name"', l_txt, re.DOTALL):
+            raise RuntimeError(f"❌ Регресія Фази 2.5: {layout_xml.relative_to(REPO_ROOT)} використовує @string/app_name для btnHome замість @string/btn_home_desc!")
+
 
 def verify_p0_lifecycle_regressions() -> None:
     """Перевіряє наявність і цілісність P0 #1–#3 фіксів життєвого циклу на Android та iPadOS (v5.8)."""
