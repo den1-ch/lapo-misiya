@@ -127,7 +127,7 @@ tasks.register('jacocoTestReport', JacocoReport) {
 
 tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
     group = 'verification'
-    description = 'Перевіряє мінімальні пороги покриття Етапу 1–2A (JVM + Robolectric)'
+    description = 'Перевіряє мінімальні пороги покриття Етапів 1–2B-1 (JVM + Robolectric Activity)'
     dependsOn 'jacocoTestReport'
 
     sourceDirectories.setFrom(files('src/main/java'))
@@ -272,6 +272,118 @@ tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
                 counter = 'LINE'
                 value = 'COVEREDRATIO'
                 minimum = 0.80
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.BaseChildActivity']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.45
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.MainActivity']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.55
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.StickerBookActivity']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.90
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.ParentDashboardActivity']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.70
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.50
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.BalloonPopActivity']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.55
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.SyllableTrainActivity']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.75
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.50
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.WordBuilderActivity']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.75
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.50
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.SyllableBridgeActivity']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.75
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.40
             }
         }
     }

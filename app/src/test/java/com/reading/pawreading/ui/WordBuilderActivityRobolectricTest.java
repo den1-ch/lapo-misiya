@@ -1,0 +1,256 @@
+package com.reading.pawreading.ui;
+
+import android.content.Context;
+import android.os.Looper;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.reading.pawreading.R;
+import com.reading.pawreading.data.LevelRepository;
+import com.reading.pawreading.data.ProgressManager;
+import com.reading.pawreading.data.model.WordTask;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.time.Duration;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+/**
+ * Robolectric-тести Рівня 4 для {@link WordBuilderActivity}:
+ * поява {@code btnNextWord} до завершення озвучення, {@code unlockAfterPrompt} та
+ * {@code revealCompletedWord} при скасуванні аудіо ({@code onPause}), переходи між словами й раундами.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 36)
+public class WordBuilderActivityRobolectricTest {
+
+    private Context appContext;
+    private ShadowLooper mainLooper;
+    private ActivityController<WordBuilderActivity> controller;
+
+    @Before
+    public void setUp() {
+        UiTestSupport.resetGlobalTestState();
+        appContext = ApplicationProvider.getApplicationContext();
+        mainLooper = shadowOf(Looper.getMainLooper());
+    }
+
+    @After
+    public void tearDown() {
+        UiTestSupport.destroyQuietly(controller);
+        controller = null;
+        UiTestSupport.resetGlobalTestState();
+    }
+
+    @Test
+    public void pauseDuringIntroUnlocksTilesViaUnlockAfterPrompt() {
+        WordBuilderActivity activity = launchActivity();
+        LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
+
+        assertTrue(pool.getChildCount() >= 3);
+        assertTrue((boolean) ReflectionHelpers.getField(activity, "isPromptPlaying"));
+        for (int i = 0; i < pool.getChildCount(); i++) {
+            assertFalse("Під час інтро літери заблоковані", pool.getChildAt(i).isEnabled());
+        }
+
+        // Заміна інтро через btnListen не повинна передчасно розблокувати літери (replacingPrompt)
+        activity.findViewById(R.id.btnListen).performClick();
+        assertTrue((boolean) ReflectionHelpers.getField(activity, "isPromptPlaying"));
+
+        // P0 #2: onPause -> SoundManager.stopAll() -> onCancel -> unlockAfterPrompt()
+        controller.pause();
+        assertFalse((boolean) ReflectionHelpers.getField(activity, "isPromptPlaying"));
+        for (int i = 0; i < pool.getChildCount(); i++) {
+            assertTrue("Після скасування інтро літери мають бути активні", pool.getChildAt(i).isEnabled());
+            assertEquals(1.0f, pool.getChildAt(i).getAlpha(), 0.01f);
+        }
+
+        controller.resume();
+        mainLooper.idle();
+        assertTrue(pool.getChildAt(0).isEnabled());
+    }
+
+    @Test
+    public void completingWordShowsNextButtonBeforeAudioEndsAndPauseRevealsCharacter() {
+        WordBuilderActivity activity = launchActivity();
+        unlockIntroViaPauseResume();
+
+        WordTask firstWord = LevelRepository.getWordsForRound(1).get(0);
+        completeCurrentWordByTapping(activity, firstWord.getTargetWord());
+
+        // P0 #1: btnNextWord і прогрес доступні МИТТЄВО, до завершення playWordRevivalSequence
+        View btnNextWord = activity.findViewById(R.id.btnNextWord);
+        View wordActionRow = activity.findViewById(R.id.wordActionRow);
+        View pool = activity.findViewById(R.id.lettersPoolContainer);
+        TextView tvBadge = activity.findViewById(R.id.tvCharacterBadge);
+        ImageView ivCharacter = activity.findViewById(R.id.ivCharacter);
+        View lottieGlow = activity.findViewById(R.id.lottieWordGlow);
+
+        assertEquals(View.VISIBLE, btnNextWord.getVisibility());
+        assertEquals(View.VISIBLE, wordActionRow.getVisibility());
+        assertEquals(View.GONE, pool.getVisibility());
+        assertEquals("До кроку озвучення слова бейдж ще прихований",
+                activity.getString(R.string.who_is_hiding), tvBadge.getText().toString());
+        assertFalse((boolean) ReflectionHelpers.getField(activity, "isCharacterRevealed"));
+
+        ProgressManager pm = new ProgressManager(appContext);
+        assertEquals(1, pm.getStars());
+        assertTrue(pm.isWordUnlocked(firstWord.getTargetWord()));
+
+        // P0 #2: onPause посеред playWordRevivalSequence викликає onCancel -> revealCompletedWord(task)
+        controller.pause();
+        assertTrue((boolean) ReflectionHelpers.getField(activity, "isCharacterRevealed"));
+        assertTrue("Бейдж має розкрити зібране слово",
+                tvBadge.getText().toString().startsWith(firstWord.getTargetWord()));
+        assertNull("Кольоровий фільтр силуету має бути знятий", ivCharacter.getColorFilter());
+        assertEquals(1.0f, ivCharacter.getAlpha(), 0.01f);
+        assertEquals(View.VISIBLE, lottieGlow.getVisibility());
+        assertEquals(View.VISIBLE, btnNextWord.getVisibility());
+    }
+
+    @Test
+    public void nextWordReplayAndRoundTransitionsRespectEnabledRounds() {
+        ProgressManager pm = new ProgressManager(appContext);
+        // Залишаємо активними лише Раунд 1 та Раунд 5
+        assertTrue(pm.setRoundEnabled(2, false));
+        assertTrue(pm.setRoundEnabled(3, false));
+        assertTrue(pm.setRoundEnabled(4, false));
+
+        WordBuilderActivity activity = launchActivity();
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.pillRound1).getVisibility());
+        assertEquals(View.GONE, activity.findViewById(R.id.pillRound2).getVisibility());
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.pillRound5).getVisibility());
+
+        List<WordTask> round1Words = LevelRepository.getWordsForRound(1);
+        unlockIntroViaPauseResume();
+
+        // Складаємо перше слово й натискаємо «Далі» -> перехід до слова №2 у Раунді 1
+        completeCurrentWordByTapping(activity, round1Words.get(0).getTargetWord());
+        activity.findViewById(R.id.btnNextWord).performClick();
+        mainLooper.idle();
+
+        assertEquals(1, (int) ReflectionHelpers.getField(activity, "currentRound"));
+        assertEquals(1, (int) ReflectionHelpers.getField(activity, "currentWordIndex"));
+        assertEquals(View.GONE, activity.findViewById(R.id.btnNextWord).getVisibility());
+
+        // Перевірка кнопки «Повторити» на поточному слові
+        unlockIntroViaPauseResume();
+        completeCurrentWordByTapping(activity, round1Words.get(1).getTargetWord());
+        activity.findViewById(R.id.btnReplayWord).performClick();
+        mainLooper.idle();
+        assertEquals(1, (int) ReflectionHelpers.getField(activity, "currentWordIndex"));
+        assertEquals(View.GONE, activity.findViewById(R.id.btnNextWord).getVisibility());
+
+        // Клік по пігулці Раунду 5 перемикає на Раунд 5 зі словом індексу 0
+        activity.findViewById(R.id.pillRound5).performClick();
+        mainLooper.idle();
+        assertEquals(5, (int) ReflectionHelpers.getField(activity, "currentRound"));
+        assertEquals(0, (int) ReflectionHelpers.getField(activity, "currentWordIndex"));
+
+        LinearLayout slots = activity.findViewById(R.id.slotsContainer);
+        WordTask round5First = LevelRepository.getWordsForRound(5).get(0);
+        assertEquals(round5First.getTargetWord().length(), slots.getChildCount());
+    }
+
+    @Test
+    public void finishingLastWordInRoundWrapsToNextEnabledRound() {
+        ProgressManager pm = new ProgressManager(appContext);
+        assertTrue(pm.setRoundEnabled(2, false));
+        assertTrue(pm.setRoundEnabled(3, false));
+        assertTrue(pm.setRoundEnabled(4, false));
+
+        WordBuilderActivity activity = launchActivity();
+        List<WordTask> round1Words = LevelRepository.getWordsForRound(1);
+        int lastIdx = round1Words.size() - 1;
+
+        // Переходимо до останнього слова Раунду 1 через btnNextWord (імітуємо кінець раунду)
+        ReflectionHelpers.setField(activity, "currentWordIndex", lastIdx);
+        ReflectionHelpers.callInstanceMethod(activity, "loadCurrentWord");
+        unlockIntroViaPauseResume();
+
+        completeCurrentWordByTapping(activity, round1Words.get(lastIdx).getTargetWord());
+        activity.findViewById(R.id.btnNextWord).performClick();
+        mainLooper.idle();
+
+        assertEquals("Після останнього слова Раунду 1 має відкритися наступний активний Раунд 5",
+                5, (int) ReflectionHelpers.getField(activity, "currentRound"));
+        assertEquals(0, (int) ReflectionHelpers.getField(activity, "currentWordIndex"));
+    }
+
+    @Test
+    public void wrongTapsTriggerSmartHintAndFilledSlotSpeaksOnClick() {
+        WordBuilderActivity activity = launchActivity();
+        unlockIntroViaPauseResume();
+
+        WordTask firstWord = LevelRepository.getWordsForRound(1).get(0);
+        String target = firstWord.getTargetWord();
+        String wrongLetter = firstWord.getDistractorLetter();
+        LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
+        TextView wrongTile = UiTestSupport.findFirstTextViewWithText(pool, wrongLetter, true);
+        assertNotNull(wrongTile);
+
+        // 2 помилкові тапи -> запланована розумна підказка через 420 мс
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTap(wrongTile);
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTap(wrongTile);
+        mainLooper.idleFor(Duration.ofMillis(500L));
+        assertNotNull("Після 2 помилок має стартувати activeHintAnim",
+                ReflectionHelpers.getField(activity, "activeHintAnim"));
+
+        // Ставимо першу правильну літеру та клікаємо по заповненому слоту
+        TextView firstTile = UiTestSupport.findFirstTextViewWithText(pool, String.valueOf(target.charAt(0)), true);
+        assertNotNull(firstTile);
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTap(firstTile);
+
+        LinearLayout slots = activity.findViewById(R.id.slotsContainer);
+        TextView firstSlot = (TextView) slots.getChildAt(0);
+        assertEquals(String.valueOf(target.charAt(0)), firstSlot.getText().toString());
+        firstSlot.performClick();
+    }
+
+    private WordBuilderActivity launchActivity() {
+        controller = Robolectric.buildActivity(WordBuilderActivity.class).setup();
+        mainLooper.idle();
+        return controller.get();
+    }
+
+    private void unlockIntroViaPauseResume() {
+        controller.pause();
+        controller.resume();
+        mainLooper.idle();
+    }
+
+    private void completeCurrentWordByTapping(WordBuilderActivity activity, String targetWord) {
+        LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
+        for (int i = 0; i < targetWord.length(); i++) {
+            // Просуваємо годинник > 340 мс для проходження анти-спаму handleTileTap
+            mainLooper.idleFor(Duration.ofMillis(400L));
+            String needed = String.valueOf(targetWord.charAt(i));
+            TextView tile = UiTestSupport.findFirstTextViewWithText(pool, needed, true);
+            assertNotNull("Не знайдено активну плашку для літери " + needed, tile);
+            UiTestSupport.dispatchTap(tile);
+        }
+    }
+}
