@@ -86,6 +86,10 @@ public final class FamilyPhotoStore {
         return instance;
     }
 
+    static synchronized void resetInstanceForTesting() {
+        instance = null;
+    }
+
     public static List<PortraitSlot> getSlots() {
         return SLOTS;
     }

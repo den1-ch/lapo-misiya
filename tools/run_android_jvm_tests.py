@@ -4,7 +4,7 @@
   • Генерує актуальний `com.reading.pawreading.R` зі справжніх файлів `app/src/main/res` + `shared-assets/res`.
   • Підкладає легкі in-memory стабілізатори для Android API та мінімальний JUnit 4 API (`@Test`, `@Before`, `@After`, `Assert`).
   • Компілює чисті продакшн-класи `data/`, `ports/`, `domain/` і `ui/util/AdaptiveLayoutHelper.java`
-    + чисті JVM-тести з `app/src/test/java/**/*.java` (виключаючи Gradle-only UI-тести в `com/reading/pawreading/ui/`).
+    + чисті JVM-тести з `app/src/test/java/**/*.java` (виключаючи Gradle-only `*RobolectricTest.java` та `com/reading/pawreading/ui/`).
   • Автоматично знаходить і виконує всі `@Test`-методи через легкий рефлексійний раннер `PawReadingFastJunitRunner`.
 """
 
@@ -508,9 +508,9 @@ def main() -> int:
         ui_test_dir = TEST_JAVA / "com" / "reading" / "pawreading" / "ui"
         test_class_names: List[str] = []
         for p in sorted(TEST_JAVA.rglob("*.java")):
-            # Gradle-only UI-тести (наприклад AdultMathGateMathTest та майбутні Robolectric-тести у com.reading.pawreading.ui)
-            # імпортують androidx.* і запускаються через `./gradlew testDebugUnitTest`.
-            if ui_test_dir in p.parents:
+            # Gradle-only тести (*RobolectricTest.java в усіх пакетах і UI-тести у com.reading.pawreading.ui)
+            # імпортують Robolectric / androidx.* і запускаються через `./gradlew testDebugUnitTest`.
+            if p.name.endswith("RobolectricTest.java") or ui_test_dir in p.parents:
                 continue
             java_sources.append(str(p))
             rel_no_ext = p.relative_to(TEST_JAVA).with_suffix("")

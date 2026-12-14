@@ -9,6 +9,8 @@ import android.media.SoundPool;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.reading.pawreading.R;
 import com.reading.pawreading.ports.FeedbackPorts;
 
@@ -156,6 +158,20 @@ public class SoundManager {
             instance = new SoundManager(context);
         }
         return instance;
+    }
+
+    @VisibleForTesting
+    public static synchronized void resetInstanceForTesting() {
+        if (instance != null) {
+            instance.stopAll();
+            instance.soundPool.release();
+            instance = null;
+        }
+    }
+
+    @VisibleForTesting
+    SoundPool getSoundPoolForTesting() {
+        return soundPool;
     }
 
     public boolean isMuted() {

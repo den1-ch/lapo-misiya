@@ -73,6 +73,7 @@ android {
     testOptions {
         unitTests {
             returnDefaultValues = false
+            includeAndroidResources = true
         }
     }
 
@@ -85,6 +86,7 @@ android {
 }
 
 tasks.withType(Test).configureEach {
+    maxHeapSize = "1536m"
     jacoco {
         includeNoLocationClasses = true
         excludes = ['jdk.internal.*']
@@ -125,7 +127,7 @@ tasks.register('jacocoTestReport', JacocoReport) {
 
 tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
     group = 'verification'
-    description = 'Перевіряє стартові мінімальні пороги покриття Етапу 1 для чистих JVM-класів'
+    description = 'Перевіряє мінімальні пороги покриття Етапу 1–2A (JVM + Robolectric)'
     dependsOn 'jacocoTestReport'
 
     sourceDirectories.setFrom(files('src/main/java'))
@@ -149,16 +151,39 @@ tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
         }
         rule {
             element = 'CLASS'
+            includes = ['com.reading.pawreading.data.KeyValueStore$SharedPreferencesStore']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+        }
+        rule {
+            element = 'CLASS'
             includes = ['com.reading.pawreading.data.ProgressManager']
             limit {
                 counter = 'LINE'
                 value = 'COVEREDRATIO'
-                minimum = 0.85
+                minimum = 0.95
             }
             limit {
                 counter = 'BRANCH'
                 value = 'COVEREDRATIO'
-                minimum = 0.90
+                minimum = 0.95
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.data.FamilyPhotoStore']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.70
             }
         }
         rule {
@@ -191,6 +216,29 @@ tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
         }
         rule {
             element = 'CLASS'
+            includes = ['com.reading.pawreading.audio.SoundManager']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.75
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.audio.SoundManager$AudioStep']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+        }
+        rule {
+            element = 'CLASS'
             includes = ['com.reading.pawreading.ui.util.AdaptiveLayoutHelper*']
             limit {
                 counter = 'LINE'
@@ -201,6 +249,29 @@ tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
                 counter = 'BRANCH'
                 value = 'COVEREDRATIO'
                 minimum = 0.95
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.AdultMathGateDialog']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.75
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.ui.AdultMathGateDialog$1']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
             }
         }
     }
@@ -221,4 +292,6 @@ dependencies {
     implementation 'com.airbnb.android:lottie:6.4.0'
 
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation 'androidx.test:core:1.7.0'
 }
