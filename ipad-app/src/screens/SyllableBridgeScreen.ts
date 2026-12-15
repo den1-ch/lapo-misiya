@@ -282,6 +282,11 @@ export class SyllableBridgeScreen implements AppScreen {
   }
 
   private startRound(): void {
+    if (this.initRafId !== null) {
+      cancelAnimationFrame(this.initRafId);
+      this.initRafId = null;
+    }
+    this.ctx.soundManager.stopLoop();
     const task = this.currentTask();
     this.roundCompleted = false;
     this.solvedFirstTry = true;
@@ -371,7 +376,7 @@ export class SyllableBridgeScreen implements AppScreen {
         if (Math.abs(px - cx) <= 118 && Math.abs(py - cy) <= 92) {
           this.activePointerId = e.pointerId;
           this.glideTarget = null;
-          playLayer.setPointerCapture(e.pointerId);
+          try { playLayer.setPointerCapture(e.pointerId); } catch { /* Safari може відхилити capture */ }
 
           const task = this.currentTask();
           this.ctx.soundManager.cancelPendingSequences();
@@ -444,6 +449,7 @@ export class SyllableBridgeScreen implements AppScreen {
 
     playLayer.addEventListener('pointerup', endDrag);
     playLayer.addEventListener('pointercancel', endDrag);
+    playLayer.addEventListener('lostpointercapture', endDrag);
   }
 
   private updateTruckProgress(nextProgress: number): void {
@@ -578,7 +584,7 @@ export class SyllableBridgeScreen implements AppScreen {
         SoundManager.step(this.ctx.soundManager.pickRandomPraiseId(), 0),
       ],
       () => {
-        if (launchBubblePartyAfter) {
+        if (!this.isDestroyed && launchBubblePartyAfter) {
           this.ctx.bubbleParty.startParty();
         }
       }

@@ -167,7 +167,12 @@ export class ConfettiOverlay {
     this.unsubscribe = proMotionLoop.subscribe((dt) => {
       this.elapsedSec += dt;
       const { ctx, width, height } = syncRetinaCanvas(this.canvas);
-      if (!ctx) return false;
+      if (!ctx) {
+        this.particles = [];
+        this.canvas.style.display = 'none';
+        this.unsubscribe = null;
+        return false;
+      }
 
       ctx.clearRect(0, 0, width, height);
 

@@ -507,6 +507,37 @@ def verify_svg_regressions() -> None:
         if tok not in bp_screen_ts:
             raise RuntimeError(f"❌ Регресія Батчу 1 (v5.17): BalloonPopScreen.ts втратив `{tok}`!")
 
+    # 7d. Регресія Батчу 2 (v5.18): дитячий мультитач, pointercancel/lostpointercapture, очищення таймерів та відновлення Canvas-оверлеїв
+    bridge_ts = (SRC_DIR / "screens" / "SyllableBridgeScreen.ts").read_text(encoding="utf-8")
+    train_ts = (SRC_DIR / "screens" / "SyllableTrainScreen.ts").read_text(encoding="utf-8")
+    fb_ports_ts = (SRC_DIR / "ports" / "FeedbackPorts.ts").read_text(encoding="utf-8")
+    stickers_ts = (SRC_DIR / "screens" / "StickerBookScreen.ts").read_text(encoding="utf-8")
+    confetti_ts = (SRC_DIR / "views" / "ConfettiOverlay.ts").read_text(encoding="utf-8")
+    bubble_ts = (SRC_DIR / "views" / "BubblePartyOverlay.ts").read_text(encoding="utf-8")
+    for tok in ("'lostpointercapture'", "try { playLayer.setPointerCapture", "!this.isDestroyed && launchBubblePartyAfter"):
+        if tok not in bridge_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 2 (v5.18): SyllableBridgeScreen.ts втратив `{tok}`!")
+    idx_bridge_start = bridge_ts.find("private startRound(): void")
+    idx_bridge_stop_loop = bridge_ts.find("this.ctx.soundManager.stopLoop();", idx_bridge_start)
+    if idx_bridge_start < 0 or idx_bridge_stop_loop < 0 or idx_bridge_stop_loop - idx_bridge_start > 260:
+        raise RuntimeError("❌ Регресія Батчу 2 (v5.18): SyllableBridgeScreen.startRound() має зупиняти активний loop та initRafId!")
+    for tok in ("e.type === 'pointercancel'", "!this.isDestroyed && launchBubblePartyAfter"):
+        if tok not in train_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 2 (v5.18): SyllableTrainScreen.ts втратив `{tok}`!")
+    for tok in ("e.type === 'pointercancel' || this.isPromptPlaying", "cancelElementRevival(this.charImgEl)", "clearPendingTimers"):
+        if tok not in wb_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 2 (v5.18): WordBuilderScreen.ts втратив `{tok}`!")
+    for tok in ("WeakMap<HTMLElement, number[]>", "cancelElementRevival(", "!imgEl.isConnected"):
+        if tok not in fb_ports_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 2 (v5.18): FeedbackPorts.ts втратив `{tok}`!")
+    for tok in ("lockedShakeTimers", "clearAllCardTimers"):
+        if tok not in stickers_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 2 (v5.18): StickerBookScreen.ts втратив `{tok}`!")
+    if "if (!ctx) {" not in confetti_ts or "this.unsubscribe = null;" not in confetti_ts:
+        raise RuntimeError("❌ Регресія Батчу 2 (v5.18): ConfettiOverlay.ts має скидати unsubscribe і ховати canvas при !ctx!")
+    if "if (!ctx) {" not in bubble_ts or "this.stopParty(true);" not in bubble_ts:
+        raise RuntimeError("❌ Регресія Батчу 2 (v5.18): BubblePartyOverlay.ts має викликати stopParty(true) при !ctx!")
+
     # 8. Регресія Фази 2A: Android 16 (API 36), minSdk 26, com.orbitatomlab.lapomisiya, R8 + shrinkResources, адаптивна іконка Тосі + monochrome, keystore.properties у .gitignore
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
     for token, label in (
@@ -930,7 +961,8 @@ globalThis.removeEventListener = (ev, fn) => {
   if (idx >= 0) arr.splice(idx, 1);
 };
 globalThis.dispatchWindowEvent = (ev, payload) => {
-  for (const fn of (winListeners[ev] || []).slice()) fn(payload || {});
+  const evt = Object.assign({ type: ev }, payload || {});
+  for (const fn of (winListeners[ev] || []).slice()) fn(evt);
 };
 
 globalThis.getComputedStyle = () => ({
@@ -1158,7 +1190,7 @@ function makeEl(tag) {
     },
     click() { el.dispatch("click", { stopPropagation(){}, preventDefault(){}, target: el, currentTarget: el }); },
     dispatch(ev, payload) {
-      const base = Object.assign({ stopPropagation(){}, preventDefault(){}, clientX: 420, clientY: 310, pointerId: 1, button: 0, target: el, currentTarget: el }, payload || {});
+      const base = Object.assign({ type: ev, stopPropagation(){}, preventDefault(){}, clientX: 420, clientY: 310, pointerId: 1, button: 0, target: el, currentTarget: el }, payload || {});
       for (const fn of (listeners[ev] || []).slice()) fn(base);
     },
     getBoundingClientRect() {
@@ -1925,7 +1957,7 @@ for (const [vw, vh] of [[375, 667], [390, 844], [768, 1024], [834, 1112], [1112,
   await flushFrames(3);
 }
 
-// Drag gesture lifecycle test (pointerdown -> pointermove -> pointercancel) on WordBuilder tile
+// Drag gesture lifecycle test (pointerdown -> pointermove -> pointercancel) on WordBuilder tile + Batch 2 (v5.18) guards
 {
   const wbDrag = new WordBuilderScreen(appCtx);
   stage.innerHTML = "";
@@ -1935,11 +1967,29 @@ for (const [vw, vh] of [[375, 667], [390, 844], [768, 1024], [834, 1112], [1112,
   if (wbDrag.tiles && wbDrag.tiles.length > 0) {
     const tEl = wbDrag.tiles[0].el;
     tEl.dispatch("pointerdown", { clientX: 300, clientY: 620, pointerId: 7 });
-    tEl.dispatch("pointermove", { clientX: 340, clientY: 500, pointerId: 7 });
-    tEl.dispatch("pointercancel", { clientX: 340, clientY: 500, pointerId: 7 });
+    globalThis.dispatchWindowEvent("pointercancel", { clientX: 300, clientY: 620, pointerId: 7 });
+    if (wbDrag.wrongTries !== 0 || wbDrag.filledFlags.some(Boolean)) {
+      throw new Error("Regression v5.18: WordBuilder pointercancel must NOT count attempt or mistake!");
+    }
+    tEl.dispatch("pointerdown", { clientX: 300, clientY: 620, pointerId: 8 });
+    stage.querySelector("#btn-listen").click();
+    if (wbDrag.dragState !== null) {
+      throw new Error("Regression v5.18: WordBuilder playWordPrompt() must reset active dragState!");
+    }
     await flushFrames(3);
   }
   wbDrag.destroy();
+
+  // BubblePartyOverlay ctx === null guard must hide canvas & invoke onFinished
+  const origBpGetCtx = bp.canvas.getContext;
+  bp.canvas.getContext = () => null;
+  let nullCtxFinished = false;
+  bp.startParty(() => { nullCtxFinished = true; });
+  await flushFrames(2);
+  bp.canvas.getContext = origBpGetCtx;
+  if (!nullCtxFinished || bp.canvas.style.display !== "none") {
+    throw new Error("Regression v5.18: BubblePartyOverlay ctx===null must call stopParty(true) and hide canvas!");
+  }
 }
 
 // Offline persistence reload verification

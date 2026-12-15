@@ -409,6 +409,10 @@ export class SyllableTrainScreen implements AppScreen {
       const state = this.dragState;
       this.dragState = null;
 
+      if (e.type === 'pointercancel') {
+        if (!this.roundSolved) this.springWagonBack(state.wagon);
+        return;
+      }
       if (this.roundSolved) return;
 
       const nearSlot = this.isNearDropSlot(state.wagon.el, 96);
@@ -553,7 +557,7 @@ export class SyllableTrainScreen implements AppScreen {
         SoundManager.step(this.ctx.soundManager.pickRandomPraiseId(), 0),
       ],
       () => {
-        if (launchBubblePartyAfter) {
+        if (!this.isDestroyed && launchBubblePartyAfter) {
           this.ctx.bubbleParty.startParty();
         }
       }

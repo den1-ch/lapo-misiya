@@ -84,7 +84,10 @@ export class BubblePartyOverlay {
     this.unsubscribe = proMotionLoop.subscribe((dt) => {
       this.elapsedPartySec += dt;
       const { ctx, width, height } = syncRetinaCanvas(this.canvas);
-      if (!ctx) return false;
+      if (!ctx) {
+        this.stopParty(true);
+        return false;
+      }
 
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = 'rgba(12, 74, 110, 0.26)';

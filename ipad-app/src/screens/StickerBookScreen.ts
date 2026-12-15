@@ -20,6 +20,8 @@ export class StickerBookScreen implements AppScreen {
   private filterBarEl: HTMLElement | null = null;
   private mascot: PuppyMascotCanvas | null = null;
   private activeThemeId: string = 'all';
+  private lockedShakeTimers: Map<HTMLElement, number[]> = new Map();
+  private isDestroyed: boolean = false;
 
   constructor(ctx: AppContext) {
     this.ctx = ctx;
@@ -149,8 +151,28 @@ export class StickerBookScreen implements AppScreen {
     }
   }
 
+  private clearShakeTimersFor(el: HTMLElement): void {
+    const ids = this.lockedShakeTimers.get(el);
+    if (!ids) return;
+    for (const id of ids) window.clearTimeout(id);
+    this.lockedShakeTimers.delete(el);
+  }
+
+  private clearAllCardTimers(): void {
+    for (const ids of this.lockedShakeTimers.values()) {
+      for (const id of ids) window.clearTimeout(id);
+    }
+    this.lockedShakeTimers.clear();
+    if (this.gridEl) {
+      this.gridEl.querySelectorAll('.sticker-img').forEach((img) => {
+        GameSessionRules.cancelElementRevival(img as HTMLElement);
+      });
+    }
+  }
+
   private renderStickersGrid(): void {
     if (!this.gridEl) return;
+    this.clearAllCardTimers();
     this.gridEl.innerHTML = '';
 
     const filteredWords = LevelRepository.getWordsForTheme(this.activeThemeId);
@@ -206,9 +228,18 @@ export class StickerBookScreen implements AppScreen {
           this.ctx.soundManager.playEffectPitched('snd_pop', 0.88, 0.45);
           this.mascot?.encourage(1500);
           if (imgEl) {
+            this.clearShakeTimersFor(imgEl);
             imgEl.style.transform = 'translateX(-6px)';
-            setTimeout(() => { imgEl.style.transform = 'translateX(6px)'; }, 110);
-            setTimeout(() => { imgEl.style.transform = 'translateX(0px)'; }, 220);
+            const t1 = window.setTimeout(() => {
+              if (this.isDestroyed || !imgEl.isConnected) return;
+              imgEl.style.transform = 'translateX(6px)';
+            }, 110);
+            const t2 = window.setTimeout(() => {
+              this.lockedShakeTimers.delete(imgEl);
+              if (this.isDestroyed || !imgEl.isConnected) return;
+              imgEl.style.transform = 'translateX(0px)';
+            }, 220);
+            this.lockedShakeTimers.set(imgEl, [t1, t2]);
           }
         }
       });
@@ -218,6 +249,8 @@ export class StickerBookScreen implements AppScreen {
   }
 
   destroy(): void {
+    this.isDestroyed = true;
+    this.clearAllCardTimers();
     this.mascot?.destroy();
     this.mascot = null;
     this.rootEl?.remove();

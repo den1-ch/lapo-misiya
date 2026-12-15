@@ -73,6 +73,7 @@ export class WordBuilderScreen implements AppScreen {
   private resizeHandler: (() => void) | null = null;
   private initRafId: number | null = null;
   private arcsRafId: number | null = null;
+  private pendingTimers: Set<number> = new Set();
   private isDestroyed: boolean = false;
 
   constructor(ctx: AppContext) {
@@ -254,7 +255,12 @@ export class WordBuilderScreen implements AppScreen {
     return this.roundTasks[this.taskIndex % this.roundTasks.length];
   }
 
+  private clearPendingTimers(): void { this.pendingTimers.forEach((id) => window.clearTimeout(id)); this.pendingTimers.clear(); }
+
   private startWordRound(): void {
+    if (this.initRafId !== null) { cancelAnimationFrame(this.initRafId); this.initRafId = null; }
+    this.clearPendingTimers();
+    GameSessionRules.cancelElementRevival(this.charImgEl);
     const task = this.currentTask();
     const chars = Array.from(task.targetWord);
 
@@ -415,6 +421,7 @@ export class WordBuilderScreen implements AppScreen {
       this.ctx.soundManager.playVoice(task.wordAudioId);
       return;
     }
+    if (this.dragState) { this.springTileBack(this.dragState.tile); this.dragState = null; }
     const steps = this.isFirstWordLoad
       ? [SoundManager.pauseStep(250), SoundManager.step('prompt_word', 360), SoundManager.step(task.wordAudioId, 150)]
       : [SoundManager.pauseStep(220), SoundManager.step(task.wordAudioId, 150)];
@@ -494,6 +501,7 @@ export class WordBuilderScreen implements AppScreen {
       this.dragState = null;
 
       if (this.roundCompleted || state.tile.used) return;
+      if (e.type === 'pointercancel' || this.isPromptPlaying) { this.springTileBack(state.tile); return; }
 
       const chars = Array.from(this.currentTask().targetWord);
 
@@ -683,9 +691,11 @@ export class WordBuilderScreen implements AppScreen {
             if (inChunk) {
               if (chunk.text === 'Ї') {
                 el.style.transform = 'scale(1.28)';
-                setTimeout(() => {
-                  el.style.transform = 'scale(1)';
+                const tid = window.setTimeout(() => {
+                  this.pendingTimers.delete(tid);
+                  if (!this.isDestroyed && el.isConnected) el.style.transform = 'scale(1)';
                 }, 280);
+                this.pendingTimers.add(tid);
               } else {
                 JuicySpring.bounceJoyfully(el);
               }
@@ -743,6 +753,8 @@ export class WordBuilderScreen implements AppScreen {
 
   destroy(): void {
     this.isDestroyed = true;
+    this.clearPendingTimers();
+    GameSessionRules.cancelElementRevival(this.charImgEl);
     if (this.initRafId !== null) {
       cancelAnimationFrame(this.initRafId);
       this.initRafId = null;

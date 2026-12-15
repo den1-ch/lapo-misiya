@@ -586,12 +586,39 @@ describe('JuicySpring та FeedbackPorts (Рівень 2 — Engine & Ports)', (
     expect(GameSessionRules.shouldActivateSmartHint(2, true)).toBe(false);
 
     GameSessionRules.playElementRevival(null, 'WARM_HEARTS');
+    GameSessionRules.cancelElementRevival(null);
     for (const anim of ['WARM_HEARTS', 'FLOAT_BUBBLES', 'FLUTTER_FLY', 'ZOOM_SPIN', 'BOUNCE_JOY', undefined]) {
       const el = document.createElement('img');
+      document.body.appendChild(el);
       GameSessionRules.playElementRevival(el, anim);
       expect(el.style.transform).toBeTruthy();
       vi.runAllTimers();
       expect(el.style.transform).toContain('scale(1.06)');
     }
+
+    // Повторний запуск на тому самому елементі скасовує попередні таймери
+    const shared = document.createElement('img');
+    document.body.appendChild(shared);
+    GameSessionRules.playElementRevival(shared, 'WARM_HEARTS');
+    vi.advanceTimersByTime(100);
+    GameSessionRules.playElementRevival(shared, 'ZOOM_SPIN');
+    vi.advanceTimersByTime(150); // t=250мс: старий 220мс WARM_HEARTS НЕ повинен спрацювати
+    expect(shared.style.transform).toBe('translateX(14px) rotate(8deg) scale(1.16)');
+    vi.runAllTimers();
+    expect(shared.style.transform).toBe('translateX(0px) rotate(0deg) scale(1.06)');
+
+    // cancelElementRevival скасовує всі активні таймери
+    GameSessionRules.playElementRevival(shared, 'FLUTTER_FLY');
+    GameSessionRules.cancelElementRevival(shared);
+    shared.style.transform = 'none';
+    vi.runAllTimers();
+    expect(shared.style.transform).toBe('none');
+
+    // Від’єднаний від DOM елемент (!isConnected) ігнорується у відкладених колбеках
+    GameSessionRules.playElementRevival(shared, 'FLOAT_BUBBLES');
+    shared.remove();
+    shared.style.transform = 'detached';
+    vi.runAllTimers();
+    expect(shared.style.transform).toBe('detached');
   });
 });
