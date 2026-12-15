@@ -43,6 +43,8 @@ export class FoilBalloonCanvas {
   readonly rootEl: HTMLButtonElement;
   readonly canvas: HTMLCanvasElement;
 
+  private readonly widthPt: number;
+  private readonly heightPt: number;
   private labelText: string = 'МА';
   private shape: FoilShapeValue = FoilShape.HEART;
   private palette: FoilPalette = FOIL_PALETTES[0];
@@ -50,6 +52,8 @@ export class FoilBalloonCanvas {
   private stringPhase: number = 0;
 
   constructor(widthPt: number = 206, heightPt: number = 252) {
+    this.widthPt = widthPt;
+    this.heightPt = heightPt;
     this.rootEl = document.createElement('button');
     this.rootEl.style.position = 'absolute';
     this.rootEl.style.width = `${widthPt}px`;
@@ -93,7 +97,7 @@ export class FoilBalloonCanvas {
   }
 
   render(): void {
-    const { ctx, width: w, height: h } = syncRetinaCanvas(this.canvas);
+    const { ctx, width: w, height: h } = syncRetinaCanvas(this.canvas, this.widthPt, this.heightPt);
     if (!ctx || w <= 2 || h <= 2) return;
 
     ctx.clearRect(0, 0, w, h);

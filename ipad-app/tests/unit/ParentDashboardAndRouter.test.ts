@@ -254,6 +254,48 @@ describe('ScreenRouter (навігація, очищення та error boundary
     expect(bridgeMount).toHaveBeenCalledTimes(2);
   });
 
+  it('викликає currentScreen.destroy() ДО cancelPendingSequences()/stopLoop(), блокуючи побічні дії onCancel старого екрана', () => {
+    const { router, soundManager, bubbleParty } = setupRouter();
+    const order: string[] = [];
+    let destroyed = false;
+    let staleOnCancelSideEffect = false;
+
+    const oldScreenOnCancel = () => {
+      if (!destroyed) staleOnCancelSideEffect = true;
+    };
+
+    (soundManager.cancelPendingSequences as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      order.push('cancelPendingSequences');
+      oldScreenOnCancel();
+    });
+    (soundManager.stopLoop as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      order.push('stopLoop');
+    });
+    (bubbleParty.stopParty as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      order.push('stopParty');
+    });
+
+    router.register(ScreenId.BALLOONS, () => ({
+      mount: (c) => { c.innerHTML = '<div id="old-balloons"></div>'; },
+      destroy: () => {
+        destroyed = true;
+        order.push('destroy');
+      },
+    }));
+    router.register(ScreenId.VALLEY, () => ({
+      mount: (c) => { c.innerHTML = '<div id="new-valley"></div>'; },
+      destroy: vi.fn(),
+    }));
+
+    router.navigate(ScreenId.BALLOONS);
+    order.length = 0;
+    staleOnCancelSideEffect = false;
+
+    router.navigate(ScreenId.VALLEY);
+    expect(order).toEqual(['destroy', 'cancelPendingSequences', 'stopLoop', 'stopParty']);
+    expect(staleOnCancelSideEffect).toBe(false);
+  });
+
   it('перехоплює збій mount() ігрового екрана та безпечно відновлює Долину Пригод', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { root, router, soundManager } = setupRouter();

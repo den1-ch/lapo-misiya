@@ -1,7 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AudioPreloadQueue, loadMutedPreference, saveMutedPreference, SOUND_MUTE_STORAGE_KEY } from '../../src/audio/AudioPreloadQueue';
+import {
+  AudioPreloadQueue,
+  isAudioContextResumable,
+  loadMutedPreference,
+  safeDisconnectAudioNode,
+  saveMutedPreference,
+  SOUND_MUTE_STORAGE_KEY,
+} from '../../src/audio/AudioPreloadQueue';
 import { AudioManifestEntry, SoundManager } from '../../src/audio/SoundManager';
 import { JuicySpring, proMotionLoop, registerTactileMicroClick, Spring1D, syncRetinaCanvas } from '../../src/engine/JuicySpring';
 import { GameSessionRules } from '../../src/ports/FeedbackPorts';
@@ -16,26 +23,27 @@ const REAL_MANIFEST = loadRealFlatAudioManifest();
 
 interface FakeSourceNode {
   buffer: AudioBuffer | null; loop: boolean; playbackRate: { value: number }; onended: (() => void) | null;
-  connect: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>;
+  connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn>;
+  start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>;
 }
 
-function installFakeAudioEnv(initialState: 'running' | 'suspended' = 'running', resumeSucceeds = true) {
+function installFakeAudioEnv(initialState: 'running' | 'suspended' | 'interrupted' = 'running', resumeSucceeds = true) {
   const sources: FakeSourceNode[] = [];
-  const gains: Array<{ gain: { value: number }; connect: ReturnType<typeof vi.fn> }> = [];
+  const gains: Array<{ gain: { value: number }; connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = [];
   const ctx = {
-    state: initialState,
+    state: initialState as string,
     destination: {},
     createBuffer: vi.fn(() => ({ duration: 0.01 }) as AudioBuffer),
     createBufferSource: vi.fn(() => {
       const node: FakeSourceNode = {
         buffer: null, loop: false, playbackRate: { value: 1 }, onended: null,
-        connect: vi.fn(), start: vi.fn(), stop: vi.fn(),
+        connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(),
       };
       sources.push(node);
       return node;
     }),
     createGain: vi.fn(() => {
-      const g = { gain: { value: 1 }, connect: vi.fn() };
+      const g = { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
       gains.push(g);
       return g;
     }),
@@ -256,10 +264,124 @@ describe('SoundManager (реальний плоский audio-manifest.json + li
     sm.playEffect('snd_pop');
     sm.cancelPendingSequences();
   });
+
+  it('гарантує одноразовий запуск runSequenceStep() через startOnce(), підтримує interrupted, muted після loadClipBuffer та disconnect()', async () => {
+    vi.useFakeTimers();
+    cleanupListeners = trackDomListeners();
+    const { ctx, sources, gains } = installFakeAudioEnv('suspended');
+
+    // Допоміжні хелпери AudioPreloadQueue
+    expect(isAudioContextResumable(null)).toBe(false);
+    expect(isAudioContextResumable({ state: 'interrupted' } as unknown as AudioContext)).toBe(true);
+    expect(isAudioContextResumable({ state: 'running' } as unknown as AudioContext)).toBe(false);
+    expect(() => safeDisconnectAudioNode(null)).not.toThrow();
+    expect(() => safeDisconnectAudioNode({ disconnect: () => { throw new Error('already disconnected'); } })).not.toThrow();
+
+    // 1. Одночасний unlockFromUserGesture() + ctx.resume().then() запускає послідовність рівно 1 раз
+    let resolveResumeA: (() => void) | null = null;
+    let resolveResumeB: (() => void) | null = null;
+    ctx.resume
+      .mockImplementationOnce(() => new Promise<void>((r) => { resolveResumeA = () => { ctx.state = 'running'; r(); }; }))
+      .mockImplementationOnce(() => new Promise<void>((r) => { resolveResumeB = () => { ctx.state = 'running'; r(); }; }));
+
+    const sm = new SoundManager();
+    await sm.init();
+    const onStep = vi.fn();
+    const onDone = vi.fn();
+    sm.playSequence([SoundManager.pauseStep(40, onStep)], onDone);
+    expect(sm.isAudioBlocked()).toBe(true);
+    window.dispatchEvent(new Event('pointerdown'));
+
+    resolveResumeB?.();
+    await Promise.resolve();
+    resolveResumeA?.();
+    await vi.advanceTimersByTimeAsync(120);
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+
+    // 2. Стан iPadOS Safari 'interrupted' відновлюється у playSequence, playEffect, playVoice, playLoop та unlockFromUserGesture
+    ctx.state = 'interrupted';
+    expect(sm.isAudioBlocked()).toBe(true);
+    ctx.resume.mockImplementation(async () => { ctx.state = 'running'; });
+    const doneInterrupted = vi.fn();
+    sm.playSequence([SoundManager.pauseStep(20)], doneInterrupted);
+    await vi.advanceTimersByTimeAsync(60);
+    expect(doneInterrupted).toHaveBeenCalledTimes(1);
+    expect(ctx.state).toBe('running');
+
+    ctx.state = 'interrupted';
+    sm.unlockFromUserGesture();
+    await Promise.resolve();
+    expect(ctx.state).toBe('running');
+
+    // 3. Перевірка this.muted після асинхронного loadClipBuffer (ефект, голос, послідовність, луп)
+    const pendingDecodes: Array<(buf: AudioBuffer) => void> = [];
+    ctx.decodeAudioData.mockImplementation(() => new Promise<AudioBuffer>((resolve) => { pendingDecodes.push(resolve); }));
+    const sourcesBeforeMuted = sources.length;
+    sm.playEffect('uncached_eff');
+    sm.playVoice('uncached_voice');
+    sm.playLoop('uncached_loop');
+    const seqMutedDone = vi.fn();
+    sm.playSequence([SoundManager.step('uncached_seq', 10)], seqMutedDone);
+    await vi.advanceTimersByTimeAsync(0);
+    sm.setMuted(true);
+
+    while (pendingDecodes.length > 0) {
+      pendingDecodes.shift()!({ duration: 0.25 } as AudioBuffer);
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    await vi.advanceTimersByTimeAsync(250);
+    expect(sources.length).toBe(sourcesBeforeMuted);
+    expect(seqMutedDone).not.toHaveBeenCalled(); // setMuted(true) викликав stopAll()
+    sm.setMuted(false);
+
+    // 3b. Перевірка this.muted безпосередньо в runSequenceStep після loadClipBuffer (без stopAll)
+    const seqDecodeResolvers: Array<(buf: AudioBuffer) => void> = [];
+    ctx.decodeAudioData.mockImplementation(() => new Promise<AudioBuffer>((resolve) => { seqDecodeResolvers.push(resolve); }));
+    const seqMidMuteDone = vi.fn();
+    sm.playSequence([SoundManager.step('uncached_seq_mid', 10)], seqMidMuteDone);
+    await vi.advanceTimersByTimeAsync(0);
+    (sm as unknown as { muted: boolean }).muted = true;
+    while (seqDecodeResolvers.length > 0) {
+      seqDecodeResolvers.shift()!({ duration: 0.25 } as AudioBuffer);
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    await vi.advanceTimersByTimeAsync(100);
+    expect(sources.length).toBe(sourcesBeforeMuted);
+    expect(seqMidMuteDone).toHaveBeenCalledTimes(1);
+    (sm as unknown as { muted: boolean }).muted = false;
+
+    // 4. Виклики .disconnect() на AudioBufferSourceNode та GainNode у onended і stop*()
+    ctx.decodeAudioData.mockImplementation(async () => ({ duration: 0.25 }) as AudioBuffer);
+    sm.playEffect('snd_pop');
+    await vi.advanceTimersByTimeAsync(10);
+    const effSrc = sources[sources.length - 1];
+    const effGain = gains[gains.length - 1];
+    effSrc.onended?.();
+    expect(effSrc.disconnect).toHaveBeenCalledTimes(1);
+    expect(effGain.disconnect).toHaveBeenCalledTimes(1);
+
+    sm.playVoice('word_kit');
+    await vi.advanceTimersByTimeAsync(10);
+    const voiceSrc = sources[sources.length - 1];
+    sm.stopAll();
+    expect(voiceSrc.stop).toHaveBeenCalled();
+    expect(voiceSrc.disconnect).toHaveBeenCalledTimes(1);
+
+    sm.playLoop('snd_m_loop');
+    await vi.advanceTimersByTimeAsync(10);
+    const loopSrc = sources[sources.length - 1];
+    const loopGain = gains[gains.length - 1];
+    sm.stopLoop();
+    expect(loopSrc.stop).toHaveBeenCalled();
+    expect(loopSrc.disconnect).toHaveBeenCalledTimes(1);
+    expect(loopGain.disconnect).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('JuicySpring та FeedbackPorts (Рівень 2 — Engine & Ports)', () => {
   afterEach(() => {
+    document.body.innerHTML = '';
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -292,6 +414,8 @@ describe('JuicySpring та FeedbackPorts (Рівень 2 — Engine & Ports)', (
     registerTactileMicroClick(microClick);
     const btn = document.createElement('button');
     const subtle = document.createElement('button');
+    document.body.appendChild(btn);
+    document.body.appendChild(subtle);
     JuicySpring.attachToAll([btn, null], true);
     JuicySpring.attachSubtle(subtle, false);
     JuicySpring.bounceJoyfully(null);
@@ -340,6 +464,7 @@ describe('JuicySpring та FeedbackPorts (Рівень 2 — Engine & Ports)', (
     });
 
     const el = document.createElement('button');
+    document.body.appendChild(el);
     let totalDt = 0;
     let ticks = 0;
     const unsubs: Array<() => void> = [];
@@ -382,6 +507,75 @@ describe('JuicySpring та FeedbackPorts (Рівень 2 — Engine & Ports)', (
         cb(now);
       }
     }
+    expect(pending.size).toBe(0);
+  });
+
+  it('syncRetinaCanvas не перевиділяє буфер при CSS rotate/scale, tick() пропускає відписаних, а JuicySpring ігнорує pointerleave без натискання і зупиняється при !isConnected', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    // 1. syncRetinaCanvas: пріоритет явних розмірів та clientWidth/clientHeight (ігнорує змінний getBoundingClientRect при rotate/scale)
+    const ctxStub = { setTransform: vi.fn(), roundRect: vi.fn() };
+    const canvas = document.createElement('canvas');
+    document.body.appendChild(canvas);
+    Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: 212 });
+    Object.defineProperty(canvas, 'clientHeight', { configurable: true, value: 258 });
+    const rectSpy = vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ width: 233, height: 275 } as DOMRect);
+    vi.spyOn(canvas, 'getContext').mockReturnValue(ctxStub as unknown as CanvasRenderingContext2D);
+
+    const r1 = syncRetinaCanvas(canvas);
+    expect([r1.width, r1.height, canvas.width, canvas.height]).toEqual([212, 258, 424, 516]);
+    expect(rectSpy).not.toHaveBeenCalled();
+
+    rectSpy.mockReturnValue({ width: 229, height: 271 } as DOMRect);
+    const r2 = syncRetinaCanvas(canvas, 212, 258);
+    expect([r2.width, r2.height, canvas.width, canvas.height]).toEqual([212, 258, 424, 516]);
+    expect(rectSpy).not.toHaveBeenCalled();
+
+    // 2. ProMotionScheduler.tick() пропускає підписника, відписаного іншим підписником у межах того самого кадру
+    let now = 9000;
+    let nextId = 1;
+    const pending = new Map<number, (t: number) => void>();
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => { const id = nextId++; pending.set(id, cb); return id; });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => { pending.delete(id); });
+
+    const runOneFrame = () => {
+      const batch = Array.from(pending.entries());
+      pending.clear();
+      now += 16;
+      for (const [, cb] of batch) cb(now);
+    };
+
+    const subBCalled = vi.fn();
+    let unsubB: (() => void) | null = null;
+    const unsubA = proMotionLoop.subscribe(() => {
+      unsubB?.();
+      return false;
+    });
+    unsubB = proMotionLoop.subscribe(() => {
+      subBCalled();
+      return false;
+    });
+    runOneFrame();
+    expect(subBCalled).not.toHaveBeenCalled();
+    unsubA();
+    expect(pending.size).toBe(0);
+
+    // 3. JuicySpring: pointerleave при activePointer === null не запускає пружину; !el.isConnected негайно зупиняє активну пружину
+    const hoverBtn = document.createElement('button');
+    document.body.appendChild(hoverBtn);
+    JuicySpring.attach(hoverBtn, false);
+    hoverBtn.dispatchEvent(new PointerEvent('pointerleave', { pointerId: 7 }));
+    expect(pending.size).toBe(0);
+    expect(hoverBtn.style.transform).toBe('');
+
+    hoverBtn.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8 }));
+    expect(pending.size).toBe(1);
+    hoverBtn.remove(); // isConnected -> false
+    runOneFrame();
+    expect(pending.size).toBe(0);
+
+    // Від'єднаний елемент не запускає нову пружину через bounceJoyfully
+    JuicySpring.bounceJoyfully(hoverBtn);
     expect(pending.size).toBe(0);
   });
 

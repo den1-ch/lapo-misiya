@@ -60,6 +60,7 @@ class ProMotionScheduler {
       const elapsedSec = (nowMs - this.birthMs) / 1000;
 
       for (const sub of Array.from(this.subscribers)) {
+        if (!this.subscribers.has(sub)) continue;
         const keepGoing = sub(dt, elapsedSec);
         if (keepGoing === false) {
           this.subscribers.delete(sub);
@@ -147,8 +148,16 @@ function getOrCreateSpringPair(el: HTMLElement): ElementSpringPair {
 }
 
 function startElementSpring(el: HTMLElement, pair: ElementSpringPair): void {
-  if (pair.unsubscribe) return;
+  if (pair.unsubscribe || !el.isConnected) return;
   pair.unsubscribe = proMotionLoop.subscribe((dt) => {
+    if (!el.isConnected) {
+      pair.sx.position = pair.sx.target;
+      pair.sx.velocity = 0;
+      pair.sy.position = pair.sy.target;
+      pair.sy.velocity = 0;
+      pair.unsubscribe = null;
+      return false;
+    }
     const ax = pair.sx.step(dt);
     const ay = pair.sy.step(dt);
     const baseTx = el.dataset.tx || '0px';
@@ -202,7 +211,7 @@ export class JuicySpring {
     });
 
     const release = (e: PointerEvent): void => {
-      if (activePointer !== null && e.pointerId !== activePointer) return;
+      if (activePointer === null || e.pointerId !== activePointer) return;
       activePointer = null;
       pair.sx.target = 1.0;
       pair.sy.target = 1.0;
@@ -234,11 +243,19 @@ export class JuicySpring {
  * та повертає логічні розміри у точках (pt) і поточний 2D-контекст.
  */
 export function syncRetinaCanvas(
-  canvas: HTMLCanvasElement
+  canvas: HTMLCanvasElement,
+  logicalWidth?: number,
+  logicalHeight?: number
 ): { ctx: CanvasRenderingContext2D | null; width: number; height: number; dpr: number } {
-  const rect = canvas.getBoundingClientRect();
-  const width = Math.max(1, Math.round(rect.width || window.innerWidth));
-  const height = Math.max(1, Math.round(rect.height || window.innerHeight));
+  let rawW = logicalWidth && logicalWidth > 0 ? logicalWidth : canvas.clientWidth;
+  let rawH = logicalHeight && logicalHeight > 0 ? logicalHeight : canvas.clientHeight;
+  if (!rawW || !rawH) {
+    const rect = canvas.getBoundingClientRect();
+    rawW = rawW || rect.width;
+    rawH = rawH || rect.height;
+  }
+  const width = Math.max(1, Math.round(rawW || window.innerWidth));
+  const height = Math.max(1, Math.round(rawH || window.innerHeight));
   const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 2));
   const targetW = Math.round(width * dpr);
   const targetH = Math.round(height * dpr);

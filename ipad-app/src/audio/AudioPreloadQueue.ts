@@ -26,6 +26,21 @@ export function saveMutedPreference(muted: boolean): void {
   }
 }
 
+export function isAudioContextResumable(ctx: AudioContext | null): boolean {
+  if (!ctx) return false;
+  const state = ctx.state as string;
+  return state === 'suspended' || state === 'interrupted';
+}
+
+export function safeDisconnectAudioNode(node: { disconnect?: () => void } | null | undefined): void {
+  if (!node || typeof node.disconnect !== 'function') return;
+  try {
+    node.disconnect();
+  } catch {
+    // Вузол уже від'єднано
+  }
+}
+
 export function attachAudioLifecycleListeners(
   onUnlockGesture: () => void,
   onHiddenOrPageHide: () => void,
@@ -34,6 +49,7 @@ export function attachAudioLifecycleListeners(
   if (typeof window === 'undefined') return;
   window.addEventListener('pointerdown', onUnlockGesture, { capture: true, passive: true });
   window.addEventListener('touchstart', onUnlockGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', onUnlockGesture, { capture: true, passive: true });
   window.addEventListener('pagehide', onHiddenOrPageHide);
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {

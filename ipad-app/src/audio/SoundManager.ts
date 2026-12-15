@@ -5,7 +5,15 @@
  * • Єдиний голосовий потік (AudioSequencer), безшовний playLoop та Safari playback session.
  */
 
-import { attachAudioLifecycleListeners, AudioPreloadQueue, DEFAULT_PRELOAD_CONCURRENCY, loadMutedPreference, saveMutedPreference } from './AudioPreloadQueue';
+import {
+  attachAudioLifecycleListeners,
+  AudioPreloadQueue,
+  DEFAULT_PRELOAD_CONCURRENCY,
+  isAudioContextResumable,
+  loadMutedPreference,
+  safeDisconnectAudioNode,
+  saveMutedPreference,
+} from './AudioPreloadQueue';
 
 export interface AudioManifestEntry {
   file: string;
@@ -35,6 +43,7 @@ export class SoundManager {
   private activeVoiceSource: AudioBufferSourceNode | null = null;
   private voicePlayToken: number = 0;
   private activeLoopSource: AudioBufferSourceNode | null = null;
+  private activeLoopGain: GainNode | null = null;
   private activeLoopClipId: string | null = null;
   private sequenceToken: number = 0;
   private sequenceTimerId: number | null = null;
@@ -68,6 +77,7 @@ export class SoundManager {
   }
 
   isMuted(): boolean { return this.muted; }
+  isAudioBlocked(): boolean { return !this.muted && isAudioContextResumable(this.audioCtx); }
 
   setMuted(muted: boolean): void {
     const next = Boolean(muted);
@@ -144,6 +154,7 @@ export class SoundManager {
         const src = ctx.createBufferSource();
         src.buffer = silent;
         src.connect(ctx.destination);
+        src.onended = () => safeDisconnectAudioNode(src);
         src.start(0);
         this.unlocked = true;
       } catch {
@@ -151,11 +162,8 @@ export class SoundManager {
       }
     }
 
-    if (ctx.state === 'suspended') {
-      ctx
-        .resume()
-        .then(() => this.flushPendingUnlock())
-        .catch(() => {});
+    if (isAudioContextResumable(ctx)) {
+      ctx.resume().then(() => this.flushPendingUnlock()).catch(() => {});
     } else {
       this.flushPendingUnlock();
     }
@@ -245,15 +253,13 @@ export class SoundManager {
     if (!clipId || this.muted) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    if (isAudioContextResumable(ctx)) ctx.resume().catch(() => {});
 
     const safeRate = Math.max(0.5, Math.min(2.0, rate));
     const safeVol = Math.max(0.04, Math.min(1.0, volume));
 
     const playDecoded = (buf: AudioBuffer | null): void => {
-      if (!buf || !this.audioCtx) return;
+      if (!buf || !this.audioCtx || this.muted) return;
       const src = this.audioCtx.createBufferSource();
       const gain = this.audioCtx.createGain();
       src.buffer = buf;
@@ -261,6 +267,7 @@ export class SoundManager {
       gain.gain.value = safeVol;
       src.connect(gain);
       gain.connect(this.audioCtx.destination);
+      src.onended = () => { safeDisconnectAudioNode(src); safeDisconnectAudioNode(gain); };
       src.start(0);
     };
 
@@ -298,18 +305,16 @@ export class SoundManager {
     const myVoiceToken = ++this.voicePlayToken;
     const ctx = this.ensureContext();
     if (!ctx) return;
-
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    if (isAudioContextResumable(ctx)) ctx.resume().catch(() => {});
 
     const startBuffer = (buf: AudioBuffer | null): void => {
-      if (!buf || !this.audioCtx || myVoiceToken !== this.voicePlayToken) return;
+      if (!buf || !this.audioCtx || this.muted || myVoiceToken !== this.voicePlayToken) return;
       this.stopActiveVoice();
       const src = this.audioCtx.createBufferSource();
       src.buffer = buf;
       src.connect(this.audioCtx.destination);
       src.onended = () => {
+        safeDisconnectAudioNode(src);
         if (this.activeVoiceSource === src) {
           this.activeVoiceSource = null;
         }
@@ -329,13 +334,15 @@ export class SoundManager {
   private stopActiveVoice(): void {
     this.voicePlayToken += 1;
     if (this.activeVoiceSource) {
+      const prev = this.activeVoiceSource;
+      this.activeVoiceSource = null;
       try {
-        this.activeVoiceSource.onended = null;
-        this.activeVoiceSource.stop();
+        prev.onended = null;
+        prev.stop();
       } catch {
         // Вже зупинено
       }
-      this.activeVoiceSource = null;
+      safeDisconnectAudioNode(prev);
     }
   }
 
@@ -373,28 +380,23 @@ export class SoundManager {
     const token = ++this.sequenceToken;
     this.activeSequenceOnCancel = onCancel || null;
 
-    if (!this.muted && ctx && ctx.state === 'suspended') {
+    if (!this.muted && ctx && isAudioContextResumable(ctx)) {
+      let started = false;
+      const startOnce = (): void => {
+        if (started || token !== this.sequenceToken) return;
+        started = true;
+        this.pendingUnlockAction = null;
+        this.runSequenceStep(steps, 0, token, onComplete || null);
+      };
       const queuePending = (): void => {
-        if (token !== this.sequenceToken) return;
-        this.pendingUnlockAction = () => {
-          if (token === this.sequenceToken) {
-            this.runSequenceStep(steps, 0, token, onComplete || null);
-          }
-        };
+        if (!started && token === this.sequenceToken) this.pendingUnlockAction = startOnce;
       };
       // Одразу ставимо в чергу на випадок, якщо Safari iPadOS затримає resume() до першого дотику
       queuePending();
       ctx
         .resume()
-        .then(() => {
-          if (token === this.sequenceToken && ctx.state === 'running') {
-            this.pendingUnlockAction = null;
-            this.runSequenceStep(steps, 0, token, onComplete || null);
-          }
-        })
-        .catch(() => {
-          queuePending();
-        });
+        .then(() => { if (ctx.state === 'running') startOnce(); })
+        .catch(() => queuePending());
       return;
     }
 
@@ -443,6 +445,7 @@ export class SoundManager {
       } else {
         this.loadClipBuffer(clipId).then(() => {
           if (token !== this.sequenceToken) return;
+          if (this.muted) { proceedAfterClip(current.onStepStart ? 180 : 0); return; }
           this.playVoiceInternal(clipId);
           proceedAfterClip(this.getDurationMs(clipId));
         });
@@ -475,12 +478,10 @@ export class SoundManager {
 
     const ctx = this.ensureContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    if (isAudioContextResumable(ctx)) ctx.resume().catch(() => {});
 
     const startLoopBuffer = (buf: AudioBuffer | null): void => {
-      if (!buf || !this.audioCtx || this.activeLoopClipId !== clipId) return;
+      if (!buf || !this.audioCtx || this.muted || this.activeLoopClipId !== clipId) return;
       this.stopLoopSourceOnly();
       const src = this.audioCtx.createBufferSource();
       const gain = this.audioCtx.createGain();
@@ -490,6 +491,7 @@ export class SoundManager {
       src.connect(gain);
       gain.connect(this.audioCtx.destination);
       this.activeLoopSource = src;
+      this.activeLoopGain = gain;
       src.start(0);
     };
 
@@ -504,8 +506,11 @@ export class SoundManager {
   private stopLoopSourceOnly(): void {
     if (this.activeLoopSource) {
       try { this.activeLoopSource.stop(); } catch { /* Ігноруємо */ }
+      safeDisconnectAudioNode(this.activeLoopSource);
       this.activeLoopSource = null;
     }
+    safeDisconnectAudioNode(this.activeLoopGain);
+    this.activeLoopGain = null;
   }
 
   stopLoop(): void { this.activeLoopClipId = null; this.stopLoopSourceOnly(); }

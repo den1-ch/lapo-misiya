@@ -90,6 +90,7 @@ function roundRectPath(
 
 export class PuppyMascotCanvas {
   readonly canvas: HTMLCanvasElement;
+  private readonly sizePt: number;
   private state: MascotStateValue = MascotState.IDLE;
   private phaseSec: number = 0;
   private blinkTimerSec: number = 0;
@@ -97,6 +98,7 @@ export class PuppyMascotCanvas {
   private unsubscribe: (() => void) | null = null;
 
   constructor(sizePt: number = 108) {
+    this.sizePt = sizePt;
     this.canvas = document.createElement('canvas');
     this.canvas.style.width = `${sizePt}px`;
     this.canvas.style.height = `${sizePt}px`;
@@ -165,7 +167,9 @@ export class PuppyMascotCanvas {
   }
 
   private render(): void {
-    const { ctx, width, height } = syncRetinaCanvas(this.canvas);
+    const logicalW = this.canvas.clientWidth || this.sizePt;
+    const logicalH = this.canvas.clientHeight || this.sizePt;
+    const { ctx, width, height } = syncRetinaCanvas(this.canvas, logicalW, logicalH);
     if (!ctx || width <= 2 || height <= 2) return;
 
     ctx.clearRect(0, 0, width, height);

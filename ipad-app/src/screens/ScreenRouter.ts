@@ -83,10 +83,6 @@ export class ScreenRouter {
     const factory = this.factories.get(id);
     if (!factory) return;
 
-    this.context.soundManager.cancelPendingSequences();
-    this.context.soundManager.stopLoop();
-    this.context.bubbleParty.stopParty(false);
-
     if (this.currentScreen) {
       try {
         this.currentScreen.destroy();
@@ -95,6 +91,10 @@ export class ScreenRouter {
       }
       this.currentScreen = null;
     }
+
+    this.context.soundManager.cancelPendingSequences();
+    this.context.soundManager.stopLoop();
+    this.context.bubbleParty.stopParty(false);
 
     this.root.innerHTML = '';
     this.currentScreenId = id;

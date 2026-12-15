@@ -31,6 +31,9 @@ interface ActiveBalloonSlot {
 }
 
 export class BalloonPopScreen implements AppScreen {
+  private static introPromptHeardInSession: boolean = false;
+  static resetSessionIntro(): void { BalloonPopScreen.introPromptHeardInSession = false; }
+
   private readonly ctx: AppContext;
   private readonly tasks: BalloonTask[];
   private currentIndex: number = 0;
@@ -58,6 +61,7 @@ export class BalloonPopScreen implements AppScreen {
   private unsubscribeLoop: (() => void) | null = null;
   private visibilityHandler: (() => void) | null = null;
   private nextRoundTimerId: number | null = null;
+  private introFailsafeTimerId: number | null = null;
   private initRafId: number | null = null;
   private isDestroyed: boolean = false;
 
@@ -158,8 +162,9 @@ export class BalloonPopScreen implements AppScreen {
     });
 
     this.visibilityHandler = () => {
-      if (!document.hidden && this.pendingPostPop) {
-        this.finishPostPopRound(0);
+      if (!document.hidden) {
+        if (this.pendingPostPop) this.finishPostPopRound(0);
+        else if (!this.flightStarted && this.roundLocked) this.launchBalloonsFlight();
       }
     };
     document.addEventListener('visibilitychange', this.visibilityHandler);
@@ -231,16 +236,34 @@ export class BalloonPopScreen implements AppScreen {
 
   private playTargetPromptAndLaunch(): void {
     const task = this.currentTask();
-    const steps = this.isFirstRound
+    const playFullIntro = this.isFirstRound && !BalloonPopScreen.introPromptHeardInSession;
+    const steps = playFullIntro
       ? [SoundManager.pauseStep(250), SoundManager.step('prompt_balloon', 320), SoundManager.step(task.targetAudioId, 150)]
       : [SoundManager.pauseStep(220), SoundManager.step(task.targetAudioId, 150)];
-    this.mascot?.listen(this.isFirstRound ? 5200 : 1600);
+    this.mascot?.listen(playFullIntro ? 5200 : 1600);
     this.isFirstRound = false;
-    this.ctx.soundManager.playSequence(
-      steps,
-      () => this.launchBalloonsFlight(),
-      () => this.onIntroCancelled()
-    );
+    BalloonPopScreen.introPromptHeardInSession = true;
+    this.ctx.soundManager.playSequence(steps, () => this.launchBalloonsFlight(), () => this.onIntroCancelled());
+    if (!this.isDestroyed && !this.flightStarted) this.armIntroFailsafe(steps);
+  }
+
+  private clearIntroFailsafe(): void {
+    if (this.introFailsafeTimerId !== null) {
+      window.clearTimeout(this.introFailsafeTimerId);
+      this.introFailsafeTimerId = null;
+    }
+  }
+
+  private armIntroFailsafe(steps: Array<{ clipId: string | null; pauseAfterMs: number }>): void {
+    this.clearIntroFailsafe();
+    const expectedMs = steps.reduce((sum, s) => sum + s.pauseAfterMs + (s.clipId ? this.ctx.soundManager.getDurationMs(s.clipId) : 0), 0);
+    const delayMs = this.ctx.soundManager.isAudioBlocked() ? 1600 : Math.max(1800, expectedMs + 1400);
+    this.introFailsafeTimerId = window.setTimeout(() => {
+      this.introFailsafeTimerId = null;
+      if (this.isDestroyed || this.flightStarted) return;
+      this.ctx.soundManager.cancelPendingSequences();
+      if (!this.flightStarted) this.launchBalloonsFlight();
+    }, delayMs);
   }
 
   private onIntroCancelled(): void {
@@ -249,6 +272,7 @@ export class BalloonPopScreen implements AppScreen {
   }
 
   private launchBalloonsFlight(): void {
+    this.clearIntroFailsafe();
     if (this.isDestroyed || !this.playLayerEl || this.flightStarted) return;
     const stageH = this.playLayerEl.clientHeight || window.innerHeight;
 
@@ -269,13 +293,11 @@ export class BalloonPopScreen implements AppScreen {
     this.mascot?.listen(1800);
     if (!this.flightStarted && this.roundLocked) {
       // Якщо дитина натиснула «Послухай» або Тосю під час вступної фрази — зберігаємо колбек запуску кульок!
+      const steps = [SoundManager.step(task.targetAudioId, 150)];
       this.replacingPrompt = true;
-      this.ctx.soundManager.playSequence(
-        [SoundManager.step(task.targetAudioId, 150)],
-        () => this.launchBalloonsFlight(),
-        () => this.onIntroCancelled()
-      );
+      this.ctx.soundManager.playSequence(steps, () => this.launchBalloonsFlight(), () => this.onIntroCancelled());
       this.replacingPrompt = false;
+      if (!this.isDestroyed && !this.flightStarted) this.armIntroFailsafe(steps);
     } else {
       this.ctx.soundManager.playVoice(task.targetAudioId);
     }
@@ -448,6 +470,7 @@ export class BalloonPopScreen implements AppScreen {
 
   destroy(): void {
     this.isDestroyed = true;
+    this.clearIntroFailsafe();
     if (this.initRafId !== null) {
       cancelAnimationFrame(this.initRafId);
       this.initRafId = null;

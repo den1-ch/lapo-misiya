@@ -482,6 +482,31 @@ def verify_svg_regressions() -> None:
             "❌ Регресія bug-20261215-003052: ProMotionScheduler втратив захист від дублювання requestAnimationFrame (this.ticking / this.rafId === 0 / cancelAnimationFrame)!"
         )
 
+    # 7c. Регресія Батчу 1 (v5.17): стабільність довгих 30+ хв сесій на iPadOS Safari та повторного входу в BalloonPop
+    sm_ts = (SRC_DIR / "audio" / "SoundManager.ts").read_text(encoding="utf-8")
+    aq_ts = (SRC_DIR / "audio" / "AudioPreloadQueue.ts").read_text(encoding="utf-8")
+    router_ts = (SRC_DIR / "screens" / "ScreenRouter.ts").read_text(encoding="utf-8")
+    bp_screen_ts = (SRC_DIR / "screens" / "BalloonPopScreen.ts").read_text(encoding="utf-8")
+    foil_ts = (SRC_DIR / "views" / "FoilBalloonCanvas.ts").read_text(encoding="utf-8")
+    for tok in ("startOnce", "isAudioContextResumable", "safeDisconnectAudioNode", "activeLoopGain"):
+        if tok not in sm_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 1 (v5.17): SoundManager.ts втратив `{tok}`!")
+    for tok in ("'interrupted'", "safeDisconnectAudioNode"):
+        if tok not in aq_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 1 (v5.17): AudioPreloadQueue.ts втратив `{tok}`!")
+    for tok in ("if (!this.subscribers.has(sub)) continue;", "activePointer === null || e.pointerId !== activePointer", "!el.isConnected", "canvas.clientWidth"):
+        if tok not in juicy_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 1 (v5.17): JuicySpring.ts втратив `{tok}`!")
+    if "syncRetinaCanvas(this.canvas, this.widthPt, this.heightPt)" not in foil_ts:
+        raise RuntimeError("❌ Регресія Батчу 1 (v5.17): FoilBalloonCanvas.ts має передавати явні widthPt/heightPt у syncRetinaCanvas()!")
+    idx_router_destroy = router_ts.find("this.currentScreen.destroy();")
+    idx_router_cancel = router_ts.find("this.context.soundManager.cancelPendingSequences();")
+    if idx_router_destroy < 0 or idx_router_cancel < 0 or idx_router_destroy > idx_router_cancel:
+        raise RuntimeError("❌ Регресія Батчу 1 (v5.17): ScreenRouter.navigate() має викликати currentScreen.destroy() ДО cancelPendingSequences()!")
+    for tok in ("introFailsafeTimerId", "introPromptHeardInSession"):
+        if tok not in bp_screen_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 1 (v5.17): BalloonPopScreen.ts втратив `{tok}`!")
+
     # 8. Регресія Фази 2A: Android 16 (API 36), minSdk 26, com.orbitatomlab.lapomisiya, R8 + shrinkResources, адаптивна іконка Тосі + monochrome, keystore.properties у .gitignore
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
     for token, label in (
@@ -873,7 +898,7 @@ class MockAudioContext {
     return { duration: len / (sr || 24000) };
   }
   createGain() {
-    return { gain: { value: 1 }, connect() {} };
+    return { gain: { value: 1 }, connect() {}, disconnect() {} };
   }
   createBufferSource() {
     const src = {
@@ -882,6 +907,7 @@ class MockAudioContext {
       playbackRate: { value: 1 },
       onended: null,
       connect() {},
+      disconnect() {},
       start() { audioMetrics.starts++; },
       stop() { audioMetrics.stops++; },
     };
@@ -1523,6 +1549,35 @@ if (balloons.currentIndex !== (idxBeforePop2 + 1) % balloons.tasks.length) {
   throw new Error("Regression P0 #1: BalloonPop post-pop deadlocked or double-incremented after visibilitychange(hidden) (expected " + ((idxBeforePop2 + 1) % balloons.tasks.length) + ", got " + balloons.currentIndex + ")!");
 }
 balloons.destroy();
+
+// 3b. Регресія Батчу 1 (v5.17): швидкий вихід (🏠) з Balloon Pop посеред раунду та миттєвий повторний вхід при interrupted/stalled AudioContext
+{
+  router.navigate(ScreenId.BALLOONS);
+  await flushFrames(2);
+  const homeBtnReentry = stage.querySelector("#btn-home");
+  if (!homeBtnReentry) throw new Error("BalloonPop missing #btn-home on reentry test");
+  homeBtnReentry.click();
+  if (router.getCurrentScreenId() !== ScreenId.VALLEY) {
+    throw new Error("BalloonPop #btn-home did not return to VALLEY");
+  }
+  if (mockAudioCtxInstance) {
+    mockAudioCtxInstance.state = "interrupted";
+    mockAudioCtxInstance._blockAutoResume = true;
+  }
+  router.navigate(ScreenId.BALLOONS);
+  await flushFrames(2);
+  await advanceClock(1800);
+  await flushFrames(3);
+  const b2 = router.currentScreen;
+  if (!b2 || b2.roundLocked || !b2.flightStarted) {
+    throw new Error("Regression v5.17: BalloonPop did not auto-launch balloons on fast reentry with interrupted AudioContext!");
+  }
+  if (mockAudioCtxInstance) {
+    mockAudioCtxInstance._blockAutoResume = false;
+    mockAudioCtxInstance.state = "running";
+  }
+  router.navigate(ScreenId.VALLEY);
+}
 
 // 4. Syllable Train (tight coupling + onerror recovery + NO premature hint -> coupling + replay)
 const train = new SyllableTrainScreen(appCtx);
