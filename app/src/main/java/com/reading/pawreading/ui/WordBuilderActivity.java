@@ -207,7 +207,9 @@ public class WordBuilderActivity extends BaseChildActivity {
         isPromptPlaying = false;
         if (!isWordCompleted) {
             setTilesInteractive(true);
-            resetIdleHintTimer();
+            if (isResumed) {
+                resetIdleHintTimer();
+            }
         }
     }
 
@@ -308,7 +310,11 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         buildWordSlots(len);
         if (syllableArcsView != null) {
-            slotsContainer.post(() -> syllableArcsView.bindWord(word, slotsContainer, slotFilled));
+            slotsContainer.post(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    syllableArcsView.bindWord(word, slotsContainer, slotFilled);
+                }
+            });
         }
         buildLetterTiles(task);
 
@@ -335,13 +341,13 @@ public class WordBuilderActivity extends BaseChildActivity {
     private void resetIdleHintTimer() {
         handler.removeCallbacks(idleHintRunnable);
         // Не показуємо нав'язливу підказку при 0 помилках (паритет з iPad bug-20261120-224310)
-        if (!isWordCompleted && wrongAttemptsForCurrentSlot > 0) {
+        if (isActivityActive() && !isWordCompleted && wrongAttemptsForCurrentSlot > 0) {
             handler.postDelayed(idleHintRunnable, 5500L);
         }
     }
 
     private void triggerSmartHint() {
-        if (isWordCompleted || roundWords.isEmpty()) return;
+        if (!isActivityActive() || isWordCompleted || roundWords.isEmpty()) return;
         cancelHintAnimation();
         mascotHint();
 
@@ -622,7 +628,9 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         if (wrongAttemptsForCurrentSlot >= 2) {
             wrongAttemptsForCurrentSlot = 0;
-            handler.postDelayed(this::triggerSmartHint, 420L);
+            if (isActivityActive()) {
+                handler.postDelayed(this::triggerSmartHint, 420L);
+            }
         } else {
             resetIdleHintTimer();
         }
@@ -718,20 +726,21 @@ public class WordBuilderActivity extends BaseChildActivity {
         }
         if (syllableArcsView != null) syllableArcsView.celebrateAllArcs();
 
-        mascotCelebrate();
         ivCharacter.clearColorFilter();
         ivCharacter.setAlpha(1f);
-        JuicyTouchHelper.playWordRevivalAnimation(ivCharacter, task.getRevivalAnim());
-
-        JuicyTouchHelper.playCelebrationRingBurst(celebrationWordGlow);
 
         tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
         tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
         int streak = progressManager.getCurrentStreak();
         tvCharacterBadge.setText(progressManager.isStreakMilestone() ? (word + " • 🔥 " + streak + "!") : word);
 
-        confettiView.burstTheme(pickThemeForWord(task));
-        if (progressManager.isStreakMilestone()) confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
+        if (isResumed) {
+            mascotCelebrate();
+            JuicyTouchHelper.playWordRevivalAnimation(ivCharacter, task.getRevivalAnim());
+            JuicyTouchHelper.playCelebrationRingBurst(celebrationWordGlow);
+            confettiView.burstTheme(pickThemeForWord(task));
+            if (progressManager.isStreakMilestone()) confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
+        }
     }
 
     private void playWordRevivalSequence(WordTask task, boolean milestoneReached) {
@@ -772,7 +781,7 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         soundManager.playSequence(
                 seq,
-                () -> { if (!isFinishing() && !isDestroyed() && milestoneReached) bubblePartyView.startBubbleParty(soundManager); },
+                () -> { if (isActivityActive() && milestoneReached) bubblePartyView.startBubbleParty(soundManager); },
                 () -> revealCompletedWord(task)
         );
     }
@@ -790,6 +799,21 @@ public class WordBuilderActivity extends BaseChildActivity {
             return ConfettiView.Theme.DANDELION_PUFFS;
         }
         return ConfettiView.Theme.RAINBOW_STARS;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!isPromptPlaying && !isWordCompleted) {
+            resetIdleHintTimer();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacksAndMessages(null);
+        cancelHintAnimation();
+        super.onPause();
     }
 
     @Override

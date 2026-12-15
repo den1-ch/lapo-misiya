@@ -305,6 +305,54 @@ public class BalloonPopActivityRobolectricTest {
         assertNotNull(findBalloonBox(controller.get(), tasks.get(0).getTargetText(), true));
     }
 
+    @Test
+    public void pauseCancelsIdleHintLoopAndResumesAfterReturnAndDefersPostPartyAdvance() {
+        ProgressManager pm = new ProgressManager(appContext);
+        for (int i = 0; i < 4; i++) pm.addStar();
+
+        BalloonPopActivity activity = launchActivity();
+        launchFlightByIntroPauseResume();
+
+        // 1 помилка зводить idleHintRunnable (5.2s)
+        View wrongBalloon = findBalloonBox(activity, tasks.get(0).getTargetText(), false);
+        assertNotNull(wrongBalloon);
+        wrongBalloon.performClick();
+
+        PuppyMascotView mascot = activity.findViewById(R.id.ivPuppyHelper);
+        controller.pause();
+        mascot.setIdle();
+        mainLooper.idleFor(Duration.ofMillis(12_000L));
+        assertEquals("У паузі цикл idleHintRunnable не має спрацьовувати у фоні",
+                PuppyMascotView.State.IDLE, mascot.getMascotState());
+
+        // Після onResume цикл підказки коректно відновлюється
+        controller.resume();
+        mainLooper.idleFor(Duration.ofMillis(5300L));
+        assertEquals("Після onResume цикл підказки має відновитися",
+                PuppyMascotView.State.HINT, mascot.getMascotState());
+
+        // Перевірка: пауза під час 600ms затримки після BubbleParty не переводить раунд у фоні
+        View correctBalloon = findBalloonBox(activity, tasks.get(0).getTargetText(), true);
+        assertNotNull(correctBalloon);
+        correctBalloon.performClick();
+        controller.pause();
+        controller.resume();
+        mainLooper.idleFor(Duration.ofMillis(50L));
+        BubblePartyOverlayView bubbleParty = activity.findViewById(R.id.bubblePartyView);
+        assertEquals(View.VISIBLE, bubbleParty.getVisibility());
+
+        bubbleParty.stopParty();
+        controller.pause();
+        mainLooper.idleFor(Duration.ofMillis(1000L));
+        assertEquals("Під час паузи advanceToNextRound не має запускатися у фоні",
+                0, (int) ReflectionHelpers.getField(activity, "currentIndex"));
+
+        controller.resume();
+        mainLooper.idleFor(Duration.ofMillis(50L));
+        assertEquals("Після повернення раунд має безпечно перейти на наступний",
+                1, (int) ReflectionHelpers.getField(activity, "currentIndex"));
+    }
+
     private BalloonPopActivity launchActivity() {
         controller = Robolectric.buildActivity(BalloonPopActivity.class).setup();
         mainLooper.idleFor(Duration.ofMillis(20L));

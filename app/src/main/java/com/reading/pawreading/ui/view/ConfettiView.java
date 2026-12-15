@@ -83,6 +83,7 @@ public class ConfettiView extends View {
     private ValueAnimator animator;
     private long lastFrameMs = 0L;
     private float elapsedSec = 0f;
+    private Runnable pendingBurstRunnable;
 
     public ConfettiView(Context context) {
         super(context);
@@ -110,8 +111,20 @@ public class ConfettiView extends View {
         burstTheme(Theme.CONFETTI);
     }
 
+    private void scheduleBurst(Runnable action) {
+        if (pendingBurstRunnable != null) {
+            removeCallbacks(pendingBurstRunnable);
+        }
+        pendingBurstRunnable = () -> {
+            pendingBurstRunnable = null;
+            if (!isAttachedToWindow()) return;
+            action.run();
+        };
+        post(pendingBurstRunnable);
+    }
+
     public void burstTheme(Theme theme) {
-        post(() -> {
+        scheduleBurst(() -> {
             int w = getWidth() > 0 ? getWidth() : 1000;
             int h = getHeight() > 0 ? getHeight() : 1200;
             spawnParticles(w * 0.5f, h * 0.24f, true, theme);
@@ -119,7 +132,7 @@ public class ConfettiView extends View {
     }
 
     public void burstAt(float centerX, float centerY, Theme theme) {
-        post(() -> spawnParticles(centerX, centerY, false, theme));
+        scheduleBurst(() -> spawnParticles(centerX, centerY, false, theme));
     }
 
     private void spawnParticles(float originX, float originY, boolean wideSpread, Theme theme) {
@@ -255,6 +268,9 @@ public class ConfettiView extends View {
             }
         });
         animator.start();
+        if (getWindowVisibility() != VISIBLE) {
+            animator.pause();
+        }
     }
 
     @Override
@@ -371,9 +387,28 @@ public class ConfettiView extends View {
     }
 
     @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (animator == null) return;
+        if (visibility == VISIBLE) {
+            if (animator.isPaused()) {
+                lastFrameMs = System.currentTimeMillis();
+                animator.resume();
+            }
+        } else if (animator.isRunning() && !animator.isPaused()) {
+            animator.pause();
+        }
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
+        if (pendingBurstRunnable != null) {
+            removeCallbacks(pendingBurstRunnable);
+            pendingBurstRunnable = null;
+        }
         if (animator != null) {
             animator.cancel();
+            animator = null;
         }
         super.onDetachedFromWindow();
     }

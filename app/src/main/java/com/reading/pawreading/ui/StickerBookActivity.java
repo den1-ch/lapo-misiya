@@ -43,6 +43,7 @@ public class StickerBookActivity extends BaseChildActivity {
     private TextView tvStickerCount;
     private ConfettiView confettiView;
     private String activeThemeId = "all";
+    private Runnable introPromptRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,8 +72,33 @@ public class StickerBookActivity extends BaseChildActivity {
 
         populateStickersGrid();
         if (savedInstanceState == null) {
-            rowsContainer.postDelayed(() -> soundManager.playSound(R.raw.prompt_stickers), 300L);
+            introPromptRunnable = () -> {
+                introPromptRunnable = null;
+                if (isActivityActive()) {
+                    soundManager.playSound(R.raw.prompt_stickers);
+                }
+            };
+            rowsContainer.postDelayed(introPromptRunnable, 300L);
         }
+    }
+
+    private void cancelPendingIntroPrompt() {
+        if (rowsContainer != null && introPromptRunnable != null) {
+            rowsContainer.removeCallbacks(introPromptRunnable);
+            introPromptRunnable = null;
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        cancelPendingIntroPrompt();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        cancelPendingIntroPrompt();
+        super.onDestroy();
     }
 
     @Override

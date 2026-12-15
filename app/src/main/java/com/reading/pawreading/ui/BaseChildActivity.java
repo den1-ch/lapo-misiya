@@ -49,6 +49,12 @@ public abstract class BaseChildActivity extends AppCompatActivity {
     @NonNull
     protected Insets safeAreaInsets = Insets.NONE;
 
+    protected boolean isResumed = false;
+
+    protected boolean isActivityActive() {
+        return isResumed && !isFinishing() && !isDestroyed();
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -228,7 +234,14 @@ public abstract class BaseChildActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        isResumed = true;
+    }
+
+    @Override
     protected void onPause() {
+        isResumed = false;
         SoundManager.getInstance(this).stopAll();
         super.onPause();
     }

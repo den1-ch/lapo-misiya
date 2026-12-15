@@ -39,6 +39,8 @@ public class MainActivity extends BaseChildActivity {
     private int totalStickersCount;
     private boolean isLaunching = false;
     private AlertDialog parentGateDialog;
+    private View pendingLaunchCard;
+    private Runnable pendingLaunchRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -144,18 +146,32 @@ public class MainActivity extends BaseChildActivity {
     }
 
     private void animateCardLaunch(View card, Class<?> targetActivity) {
-        if (isLaunching || isParentGateShowing() || isFinishing() || isDestroyed()) return;
+        if (isLaunching || isParentGateShowing() || !isActivityActive()) return;
+        cancelPendingLaunch();
         isLaunching = true;
         soundManager.playSound(R.raw.snd_pop);
         mascotCelebrate();
         JuicyTouchHelper.bounceJoyfully(card);
-        card.postDelayed(() -> {
-            if (isFinishing() || isDestroyed() || isParentGateShowing()) {
+        pendingLaunchCard = card;
+        pendingLaunchRunnable = () -> {
+            pendingLaunchCard = null;
+            pendingLaunchRunnable = null;
+            if (!isActivityActive() || isParentGateShowing()) {
                 isLaunching = false;
                 return;
             }
             startActivity(new Intent(this, targetActivity));
-        }, 130L);
+        };
+        card.postDelayed(pendingLaunchRunnable, 130L);
+    }
+
+    private void cancelPendingLaunch() {
+        if (pendingLaunchCard != null && pendingLaunchRunnable != null) {
+            pendingLaunchCard.removeCallbacks(pendingLaunchRunnable);
+        }
+        pendingLaunchCard = null;
+        pendingLaunchRunnable = null;
+        isLaunching = false;
     }
 
     @Override
@@ -171,7 +187,20 @@ public class MainActivity extends BaseChildActivity {
     }
 
     @Override
+    protected void onPause() {
+        cancelPendingLaunch();
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        cancelPendingLaunch();
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
+        cancelPendingLaunch();
         parentGateDialog = null;
         super.onDestroy();
     }

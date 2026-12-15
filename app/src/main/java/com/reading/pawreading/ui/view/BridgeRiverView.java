@@ -355,11 +355,20 @@ public class BridgeRiverView extends View {
     }
 
     @Override
-    protected void onDetachedFromWindow() {
-        if (waterAnimator != null) {
-            waterAnimator.cancel();
-            waterAnimator = null;
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (waterAnimator == null) return;
+        if (visibility == VISIBLE && waterAnimator.isPaused()) {
+            lastFrameMs = SystemClock.elapsedRealtime();
+            waterAnimator.resume();
+        } else if (visibility != VISIBLE && waterAnimator.isRunning() && !waterAnimator.isPaused()) {
+            waterAnimator.pause();
         }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (waterAnimator != null) { waterAnimator.cancel(); waterAnimator = null; }
         super.onDetachedFromWindow();
     }
 
@@ -381,6 +390,7 @@ public class BridgeRiverView extends View {
             invalidate();
         });
         waterAnimator.start();
+        if (getWindowVisibility() != VISIBLE) waterAnimator.pause();
     }
 
     private void stepParticlesAndFauna(float dt) {

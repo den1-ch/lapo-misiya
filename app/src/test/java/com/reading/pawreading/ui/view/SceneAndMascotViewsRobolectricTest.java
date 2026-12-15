@@ -185,6 +185,13 @@ public class SceneAndMascotViewsRobolectricTest {
         mainLooper.idleFor(Duration.ofMillis(900L));
         drawToBitmap(river, 800, 380);
 
+        // H3: onWindowVisibilityChanged ставить waterAnimator на паузу у фоні й відновлює при поверненні
+        river.onWindowVisibilityChanged(View.GONE);
+        assertTrue("При GONE waterAnimator має ставати на паузу", waterAnim.isPaused());
+        river.onWindowVisibilityChanged(View.VISIBLE);
+        assertFalse("При VISIBLE waterAnimator має відновлюватися", waterAnim.isPaused());
+        assertTrue(waterAnim.isRunning());
+
         // Від'єднання має скасувати та обнулити waterAnimator без витоку
         host.root.removeView(river);
         assertFalse("onDetachedFromWindow має скасовувати waterAnimator", waterAnim.isRunning());

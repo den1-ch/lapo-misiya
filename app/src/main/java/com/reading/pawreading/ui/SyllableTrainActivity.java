@@ -261,14 +261,13 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
     private void resetHintTimer() {
         handler.removeCallbacks(idleHintRunnable);
-        // Не показуємо підказку при 0 помилках — дитина сама обирає вагончик
-        if (!isCoupled && wrongWagonTries > 0) {
+        if (isActivityActive() && !isCoupled && wrongWagonTries > 0) {
             handler.postDelayed(idleHintRunnable, 5500L);
         }
     }
 
     private void showWagonSmartHint() {
-        if (isCoupled) return;
+        if (!isActivityActive() || isCoupled) return;
         cancelHintAnimation();
         mascotHint();
         for (int i = 0; i < currentOptions.size(); i++) {
@@ -463,7 +462,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
         if (wrongWagonTries >= 2) {
             wrongWagonTries = 0;
-            handler.postDelayed(this::showWagonSmartHint, 420L);
+            if (isActivityActive()) handler.postDelayed(this::showWagonSmartHint, 420L);
         } else {
             resetHintTimer();
         }
@@ -548,38 +547,39 @@ public class SyllableTrainActivity extends BaseChildActivity {
         );
 
         soundManager.playSequence(steps, () -> {
-            if (!isFinishing() && !isDestroyed() && milestoneReached) {
-                bubblePartyView.startBubbleParty(soundManager);
-            }
+            if (isActivityActive() && milestoneReached) bubblePartyView.startBubbleParty(soundManager);
         });
     }
 
     private void animateSteamPuffs() {
+        if (!isActivityActive()) return;
         ivSteamPuff1.setTranslationY(dpToPx(6));
         ivSteamPuff1.setScaleX(0.6f);
         ivSteamPuff1.setScaleY(0.6f);
         ivSteamPuff1.setAlpha(0.95f);
-        ivSteamPuff1.animate()
-                .translationY(-dpToPx(26))
-                .scaleX(1.25f)
-                .scaleY(1.25f)
-                .alpha(0f)
-                .setDuration(750)
-                .start();
+        ivSteamPuff1.animate().translationY(-dpToPx(26)).scaleX(1.25f).scaleY(1.25f).alpha(0f).setDuration(750).start();
 
         handler.postDelayed(() -> {
+            if (!isActivityActive()) return;
             ivSteamPuff2.setTranslationY(dpToPx(8));
             ivSteamPuff2.setScaleX(0.5f);
             ivSteamPuff2.setScaleY(0.5f);
             ivSteamPuff2.setAlpha(0.9f);
-            ivSteamPuff2.animate()
-                    .translationY(-dpToPx(30))
-                    .scaleX(1.3f)
-                    .scaleY(1.3f)
-                    .alpha(0f)
-                    .setDuration(800)
-                    .start();
+            ivSteamPuff2.animate().translationY(-dpToPx(30)).scaleX(1.3f).scaleY(1.3f).alpha(0f).setDuration(800).start();
         }, 200L);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resetHintTimer();
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacksAndMessages(null);
+        cancelHintAnimation();
+        super.onPause();
     }
 
     @Override

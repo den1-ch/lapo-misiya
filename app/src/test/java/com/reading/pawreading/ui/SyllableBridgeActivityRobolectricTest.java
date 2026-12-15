@@ -17,6 +17,7 @@ import com.reading.pawreading.R;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.SyllableTask;
+import com.reading.pawreading.ui.view.PuppyMascotView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -123,8 +124,12 @@ public class SyllableBridgeActivityRobolectricTest {
         assertTrue("cloudRightAnim має бути активним", cloudRight.isRunning());
 
         controller.pause();
+        assertTrue("onPause має ставити cloudLeftAnim на паузу (H3)", cloudLeft.isPaused());
+        assertTrue("onPause має ставити cloudRightAnim на паузу (H3)", cloudRight.isPaused());
         controller.resume();
         mainLooper.idle();
+        assertFalse("onResume має відновлювати cloudLeftAnim (H3)", cloudLeft.isPaused());
+        assertFalse("onResume має відновлювати cloudRightAnim (H3)", cloudRight.isPaused());
         assertFalse(activity.isDestroyed());
 
         controller.pause().stop().destroy();
@@ -329,6 +334,40 @@ public class SyllableBridgeActivityRobolectricTest {
         assertEquals(MainActivity.class.getName(), next.getComponent().getClassName());
         assertEquals(null, shadowOf(activity).getNextStartedActivity());
         assertTrue(activity.isFinishing());
+    }
+
+    @Test
+    public void pauseCancelsNudgeHintAndDelayedResetAndInitialPostSound() {
+        // H1: пауза до виконання playgroundContainer.post(...) не запускає інтро-звук у фоні
+        ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+        controller = Robolectric.buildActivity(SyllableBridgeActivity.class).setup();
+        shadowPool.notifyResourceLoaded(R.raw.prompt_bridge, true);
+        shadowPool.clearPlayed();
+        controller.pause();
+        mainLooper.idleFor(Duration.ofMillis(1000L));
+        assertFalse("При onPause() до initialLoadRunnable prompt_bridge не має грати у фоні",
+                shadowPool.wasResourcePlayed(R.raw.prompt_bridge));
+
+        // H1: onPause() скасовує nudgeHintRunnable і 620ms reset-колбек
+        SyllableBridgeActivity activity = controller.get();
+        controller.resume();
+        mainLooper.idle();
+        ReflectionHelpers.setField(activity, "hadWrongIslandTry", true);
+        ReflectionHelpers.callInstanceMethod(activity, "scheduleHintNudge");
+        PuppyMascotView mascot = activity.findViewById(R.id.ivPuppyHelper);
+        mascot.setIdle();
+
+        controller.pause();
+        mainLooper.idleFor(Duration.ofMillis(10_000L));
+        assertEquals("У паузі nudgeHintRunnable не має спрацьовувати",
+                PuppyMascotView.State.IDLE, mascot.getMascotState());
+
+        // Після повернення підказка відновлюється і спрацьовує через 5s
+        controller.resume();
+        mainLooper.idleFor(Duration.ofMillis(5200L));
+        assertEquals("Після onResume nudgeHintRunnable має відновитися",
+                PuppyMascotView.State.HINT, mascot.getMascotState());
+        mainLooper.idleFor(Duration.ofMillis(700L));
     }
 
     private SyllableBridgeActivity launchActivity() {

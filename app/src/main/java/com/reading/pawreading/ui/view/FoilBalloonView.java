@@ -62,7 +62,9 @@ public class FoilBalloonView extends View {
 
     private void init() {
         float d = getResources().getDisplayMetrics().density;
+        bodyPaint.setStrokeJoin(Paint.Join.ROUND);
         rimPaint.setStyle(Paint.Style.STROKE);
+        rimPaint.setStrokeJoin(Paint.Join.ROUND);
         rimPaint.setStrokeWidth(2.4f * d);
         rimPaint.setColor(0x55FFFFFF);
 
@@ -192,8 +194,6 @@ public class FoilBalloonView extends View {
             }
         }
         bodyPath.close();
-        Paint roundedJoin = new Paint(bodyPaint);
-        roundedJoin.setStrokeJoin(Paint.Join.ROUND);
         canvas.drawPath(bodyPath, bodyPaint);
         canvas.drawPath(bodyPath, rimPaint);
     }

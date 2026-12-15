@@ -3,8 +3,6 @@ package com.reading.pawreading.audio;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
-import android.media.AudioManager;
 import android.media.SoundPool;
 import android.os.Handler;
 import android.os.Looper;
@@ -14,7 +12,6 @@ import androidx.annotation.VisibleForTesting;
 import com.reading.pawreading.R;
 import com.reading.pawreading.ports.FeedbackPorts;
 
-import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,23 +22,21 @@ import java.util.Set;
 
 /**
  * Керує всіма звуками гри через SoundPool та вбудований AudioSequencer:
- * - Визначає точну тривалість кожного WAV-файлу з PCM-заголовка
+ * - Визначає тривалість WAV-файлів асинхронно у фоновому {@link WavDurationCache}
  * - Гарантує єдиний голосовий потік (фрази ніколи не накладаються одна на одну)
- * - Підтримує послідовні ланцюжки озвучки з природними паузами між діями та етапами
+ * - Коректно звільняє AudioFocus, синхронізує OnLoadComplete на Main Thread і чекає довантаження кліпів
  */
 public class SoundManager {
 
     private static final int[] PRAISE_SOUNDS = {
-            R.raw.snd_praise,
-            R.raw.snd_praise_2,
-            R.raw.snd_praise_3,
-            R.raw.snd_praise_4,
-            R.raw.snd_praise_5
+            R.raw.snd_praise, R.raw.snd_praise_2, R.raw.snd_praise_3, R.raw.snd_praise_4, R.raw.snd_praise_5
     };
 
-    /**
-     * Окремий крок аудіо-послідовності з паузою після завершення звуку та синхронною UI-дією.
-     */
+    private static final String PREFS_NAME = "paw_reading_audio";
+    private static final String KEY_MUTED = "sound_muted";
+    static final long LOAD_FALLBACK_TIMEOUT_MS = 1500L;
+
+    /** Окремий крок аудіо-послідовності з паузою після завершення звуку та синхронною UI-дією. */
     public static class AudioStep {
         public final int rawResId;
         public final long pauseAfterMs;
@@ -66,90 +61,66 @@ public class SoundManager {
         return new AudioStep(0, pauseMs, onStart);
     }
 
-    private static final String PREFS_NAME = "paw_reading_audio";
-    private static final String KEY_MUTED = "sound_muted";
-
     private static SoundManager instance;
 
     private final Context appContext;
     private final SharedPreferences audioPrefs;
-    private final AudioManager audioManager;
-    private final AudioFocusRequest audioFocusRequest;
+    private final AudioFocusController focusController;
     private final SoundPool soundPool;
     private final Handler sequenceHandler = new Handler(Looper.getMainLooper());
+    private final WavDurationCache wavDurationCache;
 
     private final Map<Integer, Integer> resToSoundId = new HashMap<>();
-    private final Map<Integer, Long> resToDurationMs = new HashMap<>();
+    private final Map<Integer, Integer> soundIdToRes = new HashMap<>();
     private final Set<Integer> loadedSoundIds = new HashSet<>();
     private final Map<Integer, Integer> pendingPlayMode = new HashMap<>(); // 0=effect, 1=voice, 2=loop
     private final Random random = new Random();
     private final FeedbackPorts.SequenceCancelTracker sequenceCancelTracker =
             new FeedbackPorts.SequenceCancelTracker();
 
+    private int activeEffectStreamId = 0;
     private int activeLoopStreamId = 0;
     private int activeVoiceStreamId = 0;
     private int sequenceToken = 0;
+    private boolean sequenceActive = false;
+    private int pendingSeqSoundId = 0;
+    private int pendingSeqToken = -1;
+    private long pendingSeqWaitAfterPlayMs = 0L;
+    private Runnable pendingSeqAdvanceAction = null;
+    private Runnable pendingSeqFallback = null;
     private int lastPraiseIndex = -1;
     private boolean muted;
-    private boolean hasAudioFocus = false;
+    private boolean soundPoolPaused = false;
 
     private SoundManager(Context context) {
         this.appContext = context.getApplicationContext();
         this.audioPrefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         this.muted = audioPrefs.getBoolean(KEY_MUTED, false);
-        this.audioManager = (AudioManager) appContext.getSystemService(Context.AUDIO_SERVICE);
+        this.wavDurationCache = new WavDurationCache(appContext);
 
         AudioAttributes attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
 
-        this.audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                .setAudioAttributes(attributes)
-                .setOnAudioFocusChangeListener(focusChange -> {
-                    if (focusChange == AudioManager.AUDIOFOCUS_LOSS
-                            || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                        hasAudioFocus = false;
-                        stopAll();
-                    }
-                }, sequenceHandler)
-                .build();
-
+        this.focusController = new AudioFocusController(appContext, attributes, sequenceHandler, this::stopAll);
         this.soundPool = new SoundPool.Builder()
                 .setMaxStreams(6)
                 .setAudioAttributes(attributes)
                 .build();
 
         this.soundPool.setOnLoadCompleteListener((pool, sampleId, status) -> {
-            if (status == 0) {
-                loadedSoundIds.add(sampleId);
-                Integer mode = pendingPlayMode.remove(sampleId);
-                if (mode != null && !muted) {
-                    if (mode == 2) {
-                        ensureAudioFocus();
-                        stopLoop();
-                        activeLoopStreamId = pool.play(sampleId, 0.88f, 0.88f, 2, -1, 1.0f);
-                    } else if (mode == 1) {
-                        ensureAudioFocus();
-                        stopActiveVoice();
-                        activeVoiceStreamId = pool.play(sampleId, 1.0f, 1.0f, 2, 0, 1.0f);
-                    } else {
-                        pool.play(sampleId, 0.85f, 0.85f, 1, 0, 1.0f);
-                    }
-                }
+            Runnable task = () -> handleSoundLoaded(pool, sampleId, status);
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                task.run();
+            } else {
+                sequenceHandler.post(task);
             }
         });
 
         preload(
-                R.raw.snd_pop,
-                R.raw.snd_snap,
-                R.raw.snd_wrong,
-                R.raw.snd_success,
-                R.raw.snd_praise,
-                R.raw.snd_praise_2,
-                R.raw.snd_praise_3,
-                R.raw.snd_praise_4,
-                R.raw.snd_praise_5
+                R.raw.snd_pop, R.raw.snd_snap, R.raw.snd_wrong, R.raw.snd_success,
+                R.raw.snd_praise, R.raw.snd_praise_2, R.raw.snd_praise_3, R.raw.snd_praise_4, R.raw.snd_praise_5
         );
     }
 
@@ -164,6 +135,7 @@ public class SoundManager {
     public static synchronized void resetInstanceForTesting() {
         if (instance != null) {
             instance.stopAll();
+            instance.wavDurationCache.shutdown();
             instance.soundPool.release();
             instance = null;
         }
@@ -172,6 +144,11 @@ public class SoundManager {
     @VisibleForTesting
     SoundPool getSoundPoolForTesting() {
         return soundPool;
+    }
+
+    @VisibleForTesting
+    WavDurationCache getWavDurationCacheForTesting() {
+        return wavDurationCache;
     }
 
     public boolean isMuted() {
@@ -187,142 +164,159 @@ public class SoundManager {
     }
 
     private void ensureAudioFocus() {
-        if (muted || hasAudioFocus || audioManager == null) return;
-        int result = audioManager.requestAudioFocus(audioFocusRequest);
-        hasAudioFocus = (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+        focusController.requestIfNeeded(muted);
     }
 
     private void abandonAudioFocus() {
-        if (hasAudioFocus && audioManager != null) {
-            audioManager.abandonAudioFocusRequest(audioFocusRequest);
-            hasAudioFocus = false;
+        focusController.abandonIfHeld();
+    }
+
+    private void releaseAudioFocusIfIdle() {
+        if (!sequenceActive
+                && activeLoopStreamId == 0
+                && activeVoiceStreamId == 0
+                && !pendingPlayMode.containsValue(1)
+                && !pendingPlayMode.containsValue(2)) {
+            abandonAudioFocus();
+        }
+    }
+
+    private void ensureSoundPoolResumed() {
+        if (soundPoolPaused) {
+            soundPool.autoResume();
+            soundPoolPaused = false;
+        }
+    }
+
+    private int loadAndRegisterSound(int rawResId) {
+        int soundId = soundPool.load(appContext, rawResId, 1);
+        resToSoundId.put(rawResId, soundId);
+        soundIdToRes.put(soundId, rawResId);
+        wavDurationCache.preloadAsync(rawResId);
+        return soundId;
+    }
+
+    private void handleSoundLoaded(SoundPool pool, int sampleId, int status) {
+        if (status != 0) {
+            Integer failedResId = soundIdToRes.remove(sampleId);
+            if (failedResId != null) resToSoundId.remove(failedResId);
+            Integer failedMode = pendingPlayMode.remove(sampleId);
+            if (pendingSeqSoundId == sampleId && pendingSeqToken == sequenceToken && pendingSeqAdvanceAction != null) {
+                Runnable next = pendingSeqAdvanceAction;
+                clearPendingSeqWait();
+                sequenceHandler.post(next);
+            } else if (Integer.valueOf(1).equals(failedMode)) {
+                releaseAudioFocusIfIdle();
+            }
+            return;
+        }
+
+        loadedSoundIds.add(sampleId);
+        Integer mode = pendingPlayMode.remove(sampleId);
+        if (mode == null || muted) return;
+
+        ensureSoundPoolResumed();
+        if (mode == 2) {
+            stopLoopInternal();
+            ensureAudioFocus();
+            activeLoopStreamId = pool.play(sampleId, 0.88f, 0.88f, 2, -1, 1.0f);
+        } else if (mode == 1) {
+            ensureAudioFocus();
+            stopActiveVoice();
+            activeVoiceStreamId = pool.play(sampleId, 1.0f, 1.0f, 2, 0, 1.0f);
+            if (pendingSeqSoundId == sampleId && pendingSeqToken == sequenceToken && pendingSeqAdvanceAction != null) {
+                Runnable next = pendingSeqAdvanceAction;
+                long waitMs = pendingSeqWaitAfterPlayMs;
+                clearPendingSeqWait();
+                scheduleStepAdvance(next, waitMs);
+            } else {
+                Integer resId = soundIdToRes.get(sampleId);
+                if (resId != null) scheduleSingleVoiceFocusRelease(sequenceToken, getDurationMs(resId));
+            }
+        } else {
+            activeEffectStreamId = pool.play(sampleId, 0.85f, 0.85f, 1, 0, 1.0f);
         }
     }
 
     public void preload(int... rawResIds) {
         for (int resId : rawResIds) {
             if (resId != 0 && !resToSoundId.containsKey(resId)) {
-                int soundId = soundPool.load(appContext, resId, 1);
-                resToSoundId.put(resId, soundId);
-                resToDurationMs.put(resId, readWavDurationMs(resId));
+                loadAndRegisterSound(resId);
             }
         }
     }
 
-    /**
-     * Обчислює точну тривалість WAV-файлу в мілісекундах із 44-байтного RIFF-заголовка.
-     */
     public long getDurationMs(int rawResId) {
-        if (rawResId == 0) return 0L;
-        Long cached = resToDurationMs.get(rawResId);
-        if (cached != null) {
-            return cached;
-        }
-        long measured = readWavDurationMs(rawResId);
-        resToDurationMs.put(rawResId, measured);
-        return measured;
-    }
-
-    private long readWavDurationMs(int rawResId) {
-        try (InputStream is = appContext.getResources().openRawResource(rawResId)) {
-            byte[] header = new byte[44];
-            int read = 0;
-            while (read < 44) {
-                int n = is.read(header, read, 44 - read);
-                if (n <= 0) break;
-                read += n;
-            }
-            if (read >= 44
-                    && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F') {
-                long byteRate = ((header[28] & 0xFFL))
-                        | ((header[29] & 0xFFL) << 8)
-                        | ((header[30] & 0xFFL) << 16)
-                        | ((header[31] & 0xFFL) << 24);
-                long dataSize = ((header[40] & 0xFFL))
-                        | ((header[41] & 0xFFL) << 8)
-                        | ((header[42] & 0xFFL) << 16)
-                        | ((header[43] & 0xFFL) << 24);
-                if (byteRate > 0 && dataSize > 0) {
-                    return Math.max(160L, (dataSize * 1000L) / byteRate);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return 600L;
+        return wavDurationCache.getDurationMs(rawResId);
     }
 
     private boolean isTactileClickEffect(int rawResId) {
         return rawResId == R.raw.snd_pop || rawResId == R.raw.snd_snap;
     }
 
-    /**
-     * Короткий тактильний звук кліку/лускання, який не перериває активну голосову чергу.
-     */
     public void playEffect(int rawResId) {
         playEffectPitched(rawResId, 1.0f, 0.85f);
     }
 
-    /**
-     * Відтворює тактильний звуковий ефект із заданою висотою тону (rate 0.5..2.0) та гучністю,
-     * не перериваючи голосову доріжку чи цикл приголосного звука.
-     */
     public void playEffectPitched(int rawResId, float rate, float volume) {
         if (muted || rawResId == 0) return;
         float safeRate = Math.max(0.5f, Math.min(2.0f, rate));
         float safeVol = Math.max(0.05f, Math.min(1.0f, volume));
         Integer soundId = resToSoundId.get(rawResId);
         if (soundId == null) {
-            int newId = soundPool.load(appContext, rawResId, 1);
-            resToSoundId.put(rawResId, newId);
-            resToDurationMs.put(rawResId, readWavDurationMs(rawResId));
-            pendingPlayMode.put(newId, 0);
+            pendingPlayMode.put(loadAndRegisterSound(rawResId), 0);
         } else if (loadedSoundIds.contains(soundId)) {
-            soundPool.play(soundId, safeVol, safeVol, 1, 0, safeRate);
+            ensureSoundPoolResumed();
+            activeEffectStreamId = soundPool.play(soundId, safeVol, safeVol, 1, 0, safeRate);
         } else {
             pendingPlayMode.put(soundId, 0);
         }
     }
 
-    /**
-     * Відтворює звук: тактильні кліки йдуть у фоновий ефект, а всі голосові/ігрові звуки —
-     * в єдиний голосовий потік із автоматичним скасуванням попередньої незавершеної репліки.
-     */
     public void playSound(int rawResId) {
         if (rawResId == 0) return;
         if (isTactileClickEffect(rawResId)) {
             playEffect(rawResId);
         } else {
             cancelSequence();
-            playVoiceInternal(rawResId);
+            if (playVoiceInternal(rawResId) > 0) {
+                scheduleSingleVoiceFocusRelease(sequenceToken, getDurationMs(rawResId));
+            }
         }
     }
 
-    /**
-     * Відтворює звук із невеликою паузою перед початком (наприклад, при переході на новий етап).
-     */
     public void playVoiceAfterPause(int rawResId, long pauseBeforeMs) {
         if (rawResId == 0) return;
-        playSequence(
-                Arrays.asList(pauseStep(pauseBeforeMs, null), step(rawResId, 0L)),
-                null
-        );
+        playSequence(Arrays.asList(pauseStep(pauseBeforeMs, null), step(rawResId, 0L)), null);
     }
 
-    private void playVoiceInternal(int rawResId) {
-        if (muted || rawResId == 0) return;
+    /** @return >0 якщо кліп уже грає, <0 (-soundId) якщо чекає довантаження, 0 при muted/0. */
+    private int playVoiceInternal(int rawResId) {
+        if (muted || rawResId == 0) return 0;
         ensureAudioFocus();
         stopActiveVoice();
         Integer soundId = resToSoundId.get(rawResId);
         if (soundId == null) {
-            int newId = soundPool.load(appContext, rawResId, 1);
-            resToSoundId.put(rawResId, newId);
-            resToDurationMs.put(rawResId, readWavDurationMs(rawResId));
+            int newId = loadAndRegisterSound(rawResId);
             pendingPlayMode.put(newId, 1);
-        } else if (loadedSoundIds.contains(soundId)) {
-            activeVoiceStreamId = soundPool.play(soundId, 1.0f, 1.0f, 2, 0, 1.0f);
-        } else {
-            pendingPlayMode.put(soundId, 1);
+            return -newId;
         }
+        if (loadedSoundIds.contains(soundId)) {
+            ensureSoundPoolResumed();
+            activeVoiceStreamId = soundPool.play(soundId, 1.0f, 1.0f, 2, 0, 1.0f);
+            return soundId;
+        }
+        pendingPlayMode.put(soundId, 1);
+        return -soundId;
+    }
+
+    private void scheduleSingleVoiceFocusRelease(int token, long durationMs) {
+        sequenceHandler.postDelayed(() -> {
+            if (token == sequenceToken) {
+                activeVoiceStreamId = 0;
+                releaseAudioFocusIfIdle();
+            }
+        }, Math.max(0L, durationMs));
     }
 
     private void stopActiveVoice() {
@@ -333,21 +327,34 @@ public class SoundManager {
         }
     }
 
-    /**
-     * Скасовує будь-яку заплановану аудіо-послідовність, зупиняє поточний голос
-     * та ідемпотентно сповіщає активний {@code onCancel}-колбек.
-     */
+    private void clearPendingSeqWait() {
+        if (pendingSeqFallback != null) {
+            sequenceHandler.removeCallbacks(pendingSeqFallback);
+            pendingSeqFallback = null;
+        }
+        pendingSeqSoundId = 0;
+        pendingSeqToken = -1;
+        pendingSeqWaitAfterPlayMs = 0L;
+        pendingSeqAdvanceAction = null;
+    }
+
+    private void scheduleStepAdvance(Runnable nextAction, long totalWaitMs) {
+        if (totalWaitMs <= 0L) {
+            nextAction.run();
+        } else {
+            sequenceHandler.postDelayed(nextAction, totalWaitMs);
+        }
+    }
+
     public void cancelSequence() {
         sequenceToken++;
+        sequenceActive = false;
+        clearPendingSeqWait();
         sequenceHandler.removeCallbacksAndMessages(null);
         stopActiveVoice();
         sequenceCancelTracker.cancelAndNotify();
     }
 
-    /**
-     * Послідовно програє кроки один за одним: кожен наступний крок чекає фактичного завершення
-     * попереднього WAV-файлу + вказану паузу тиші (pauseAfterMs).
-     */
     public void playSequence(AudioStep... steps) {
         if (steps == null || steps.length == 0) return;
         playSequence(Arrays.asList(steps), null, null);
@@ -360,95 +367,88 @@ public class SoundManager {
     public void playSequence(List<AudioStep> steps, Runnable onComplete, Runnable onCancel) {
         cancelSequence();
         if (steps == null || steps.isEmpty()) {
-            if (onComplete != null) {
-                onComplete.run();
-            }
+            if (onComplete != null) onComplete.run();
             return;
         }
         // Захист від реентрантності, якщо попередній onCancel встиг поставити інший крок у чергу
         sequenceToken++;
+        clearPendingSeqWait();
         sequenceHandler.removeCallbacksAndMessages(null);
         stopActiveVoice();
+        sequenceActive = true;
         final int token = sequenceToken;
         sequenceCancelTracker.arm(onCancel);
         runSequenceStep(steps, 0, token, onComplete);
     }
 
-    private void runSequenceStep(
-            List<AudioStep> steps, int index, int token, Runnable onComplete
-    ) {
+    private void runSequenceStep(List<AudioStep> steps, int index, int token, Runnable onComplete) {
         if (token != sequenceToken) return;
         if (index >= steps.size()) {
+            sequenceActive = false;
             activeVoiceStreamId = 0;
             sequenceCancelTracker.disarm();
-            if (onComplete != null) {
-                onComplete.run();
-            }
+            if (onComplete != null) onComplete.run();
+            releaseAudioFocusIfIdle();
             return;
         }
 
         AudioStep current = steps.get(index);
-        if (current.onStepStart != null) {
-            current.onStepStart.run();
-        }
+        if (current.onStepStart != null) current.onStepStart.run();
         if (token != sequenceToken) return;
 
-        long clipDurationMs = 0L;
+        Runnable nextAction = () -> runSequenceStep(steps, index + 1, token, onComplete);
         if (current.rawResId != 0) {
-            playVoiceInternal(current.rawResId);
+            int playResult = playVoiceInternal(current.rawResId);
             long rawMs = getDurationMs(current.rawResId);
-            clipDurationMs = muted ? Math.min(320L, rawMs) : rawMs;
-        }
-
-        long totalWaitMs = clipDurationMs + current.pauseAfterMs;
-        if (totalWaitMs <= 0L) {
-            runSequenceStep(steps, index + 1, token, onComplete);
+            if (playResult < 0) {
+                pendingSeqSoundId = -playResult;
+                pendingSeqToken = token;
+                pendingSeqWaitAfterPlayMs = rawMs + current.pauseAfterMs;
+                pendingSeqAdvanceAction = nextAction;
+                pendingSeqFallback = () -> {
+                    if (token == sequenceToken && pendingSeqToken == token) {
+                        clearPendingSeqWait();
+                        nextAction.run();
+                    }
+                };
+                sequenceHandler.postDelayed(pendingSeqFallback, LOAD_FALLBACK_TIMEOUT_MS);
+                return;
+            }
+            long clipDurationMs = muted ? Math.min(320L, rawMs) : rawMs;
+            scheduleStepAdvance(nextAction, clipDurationMs + current.pauseAfterMs);
         } else {
-            sequenceHandler.postDelayed(
-                    () -> runSequenceStep(steps, index + 1, token, onComplete),
-                    totalWaitMs
-            );
+            scheduleStepAdvance(nextAction, current.pauseAfterMs);
         }
     }
 
-    /**
-     * Повертає випадковий ресурс живої похвали без повторення попередньої фрази.
-     */
     public int pickRandomPraiseResId() {
         int nextIdx = random.nextInt(PRAISE_SOUNDS.length);
-        if (nextIdx == lastPraiseIndex) {
-            nextIdx = (nextIdx + 1) % PRAISE_SOUNDS.length;
-        }
+        if (nextIdx == lastPraiseIndex) nextIdx = (nextIdx + 1) % PRAISE_SOUNDS.length;
         lastPraiseIndex = nextIdx;
         return PRAISE_SOUNDS[nextIdx];
     }
 
-    /**
-     * Відтворює випадкову живу фразу похвали, не повторюючи попередню.
-     */
     public void playRandomPraise() {
         playSound(pickRandomPraiseResId());
     }
 
     public void playLoop(int rawResId) {
         if (muted || rawResId == 0) return;
-        ensureAudioFocus();
         cancelSequence();
-        stopLoop();
+        stopLoopInternal();
+        ensureAudioFocus();
         Integer soundId = resToSoundId.get(rawResId);
         if (soundId == null) {
-            int newId = soundPool.load(appContext, rawResId, 1);
-            resToSoundId.put(rawResId, newId);
-            resToDurationMs.put(rawResId, readWavDurationMs(rawResId));
-            pendingPlayMode.put(newId, 2);
+            pendingPlayMode.put(loadAndRegisterSound(rawResId), 2);
         } else if (loadedSoundIds.contains(soundId)) {
+            ensureSoundPoolResumed();
             activeLoopStreamId = soundPool.play(soundId, 0.88f, 0.88f, 2, -1, 1.0f);
         } else {
             pendingPlayMode.put(soundId, 2);
         }
     }
 
-    public void stopLoop() {
+    private void stopLoopInternal() {
         pendingPlayMode.entrySet().removeIf(e -> e.getValue() == 2);
         if (activeLoopStreamId != 0) {
             soundPool.stop(activeLoopStreamId);
@@ -456,9 +456,21 @@ public class SoundManager {
         }
     }
 
+    public void stopLoop() {
+        stopLoopInternal();
+        releaseAudioFocusIfIdle();
+    }
+
     public void stopAll() {
         cancelSequence();
-        stopLoop();
+        stopLoopInternal();
+        if (activeEffectStreamId != 0) {
+            soundPool.stop(activeEffectStreamId);
+            activeEffectStreamId = 0;
+        }
+        pendingPlayMode.clear();
+        soundPool.autoPause();
+        soundPoolPaused = true;
         abandonAudioFocus();
     }
 }

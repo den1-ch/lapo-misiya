@@ -98,23 +98,25 @@ public class SyllableBridgeActivity extends BaseChildActivity {
     private boolean isMerged = false;
 
     private ObjectAnimator cloudLeftAnim, cloudRightAnim, wrongIslandShakeAnim;
+    private Runnable initialLoadRunnable;
+
+    private final Runnable resetBridgeAfterNudgeRunnable = () -> {
+        if (isActivityActive() && !isMerged && activePointerId == MotionEvent.INVALID_POINTER_ID) {
+            bridgeRiverView.setBridgeState(0f, 0, false);
+        }
+    };
 
     private final Runnable nudgeHintRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!isMerged && activePointerId == MotionEvent.INVALID_POINTER_ID) {
+            if (isActivityActive() && !isMerged && activePointerId == MotionEvent.INVALID_POINTER_ID) {
                 mascotHint();
-                carView.animate()
-                        .x(startCarX + dpToPx(24))
-                        .setDuration(300)
-                        .withEndAction(() -> carView.animate().x(startCarX).setDuration(300).start())
-                        .start();
+                carView.animate().x(startCarX + dpToPx(24)).setDuration(300)
+                        .withEndAction(() -> {
+                            if (isActivityActive()) carView.animate().x(startCarX).setDuration(300).start();
+                        }).start();
                 bridgeRiverView.setBridgeState(0.18f, 0, false);
-                handler.postDelayed(() -> {
-                    if (!isMerged && activePointerId == MotionEvent.INVALID_POINTER_ID) {
-                        bridgeRiverView.setBridgeState(0f, 0, false);
-                    }
-                }, 620L);
+                handler.postDelayed(resetBridgeAfterNudgeRunnable, 620L);
                 handler.postDelayed(this, 5500L);
             }
         }
@@ -138,20 +140,21 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         preloadAllSyllableAudio();
         setupTouchControls();
 
-        playgroundContainer.post(() -> {
+        final boolean isFreshLaunch = (savedInstanceState == null);
+        initialLoadRunnable = () -> {
+            if (isFinishing() || isDestroyed()) return;
             loadCurrentTask(true);
+            if (!isResumed) return;
             SyllableTask first = tasks.get(currentTaskIndex);
-            mascotListen(savedInstanceState == null ? 2300L : 1500L);
-            if (savedInstanceState == null) {
-                soundManager.playSequence(
-                        SoundManager.pauseStep(260L, null),
-                        SoundManager.step(R.raw.prompt_bridge, 480L),
-                        SoundManager.step(first.getSoundResultRes(), 0L)
-                );
+            mascotListen(isFreshLaunch ? 2300L : 1500L);
+            if (isFreshLaunch) {
+                soundManager.playSequence(SoundManager.pauseStep(260L, null),
+                        SoundManager.step(R.raw.prompt_bridge, 480L), SoundManager.step(first.getSoundResultRes(), 0L));
             } else {
                 soundManager.playVoiceAfterPause(first.getSoundResultRes(), 260L);
             }
-        });
+        };
+        playgroundContainer.post(initialLoadRunnable);
     }
 
     @Override
@@ -322,6 +325,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
     }
 
     private void loadCurrentTask(boolean isInitialLayout) {
+        handler.removeCallbacksAndMessages(null);
         isMerged = false;
         hadWrongIslandTry = false;
         lastCrossedPlankIndex = -1;
@@ -426,8 +430,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
     private void scheduleHintNudge() {
         handler.removeCallbacks(nudgeHintRunnable);
-        // Не підказуємо на 0 помилках — дитина сама перетягує пікап у власному темпі
-        if (!isMerged && hadWrongIslandTry) {
+        if (isActivityActive() && !isMerged && hadWrongIslandTry) {
             handler.postDelayed(nudgeHintRunnable, 5000L);
         }
     }
@@ -637,7 +640,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
     private void onSyllableMerged() {
         isMerged = true;
-        handler.removeCallbacks(nudgeHintRunnable);
+        handler.removeCallbacksAndMessages(null);
         activePointerId = MotionEvent.INVALID_POINTER_ID;
         soundManager.stopLoop();
         soundManager.playEffect(R.raw.snd_snap);
@@ -705,7 +708,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         );
 
         soundManager.playSequence(winSteps, () -> {
-            if (!isFinishing() && !isDestroyed() && milestone) {
+            if (isActivityActive() && milestone) {
                 bubblePartyView.startBubbleParty(soundManager);
             }
         });
@@ -713,37 +716,43 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
     private void showInWorldMergeShowcase(SyllableTask task) {
         tvWinSyllable.setText(task.getResultSyllable());
-        tvWinSubtitle.setText(getString(
-                R.string.syllable_friends_fmt,
-                task.getConsonant(),
-                task.getVowel(),
-                task.getResultSyllable()
-        ));
+        tvWinSubtitle.setText(getString(R.string.syllable_friends_fmt,
+                task.getConsonant(), task.getVowel(), task.getResultSyllable()));
         tvMergedWordLabel.setText(getString(R.string.bridge_word_example_fmt, task.getExampleWord()));
         bindCharacterImage(ivMergedWordPic, task.getExampleImageRes());
 
         mergeResultBanner.setVisibility(View.VISIBLE);
         mergeResultBanner.setScaleX(0.6f);
         mergeResultBanner.setScaleY(0.6f);
-        mergeResultBanner.animate()
-                .scaleX(1f).scaleY(1f)
-                .setDuration(300)
-                .setInterpolator(new OvershootInterpolator())
-                .start();
+        mergeResultBanner.animate().scaleX(1f).scaleY(1f).setDuration(300)
+                .setInterpolator(new OvershootInterpolator()).start();
 
         bottomActionRow.setVisibility(View.VISIBLE);
         bottomActionRow.setTranslationY(dpToPx(30));
         bottomActionRow.setAlpha(0f);
-        bottomActionRow.animate()
-                .translationY(0f)
-                .alpha(1f)
-                .setDuration(260)
-                .start();
+        bottomActionRow.animate().translationY(0f).alpha(1f).setDuration(260).start();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (cloudLeftAnim != null && cloudLeftAnim.isPaused()) cloudLeftAnim.resume();
+        if (cloudRightAnim != null && cloudRightAnim.isPaused()) cloudRightAnim.resume();
+        scheduleHintNudge();
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacksAndMessages(null);
+        if (cloudLeftAnim != null && cloudLeftAnim.isRunning()) cloudLeftAnim.pause();
+        if (cloudRightAnim != null && cloudRightAnim.isRunning()) cloudRightAnim.pause();
+        super.onPause();
     }
 
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (playgroundContainer != null && initialLoadRunnable != null) playgroundContainer.removeCallbacks(initialLoadRunnable);
         if (cloudLeftAnim != null) cloudLeftAnim.cancel();
         if (cloudRightAnim != null) cloudRightAnim.cancel();
         if (wrongIslandShakeAnim != null) wrongIslandShakeAnim.cancel();

@@ -42,6 +42,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -129,17 +130,66 @@ public class WordBuilderActivityRobolectricTest {
         assertEquals(1, pm.getStars());
         assertTrue(pm.isWordUnlocked(firstWord.getTargetWord()));
 
-        // P0 #2: onPause посеред playWordRevivalSequence викликає onCancel -> revealCompletedWord(task)
+        // P0 #2 + H2: onPause посеред playWordRevivalSequence викликає onCancel -> статичне розкриття без анімацій/конфеті
+        ConfettiView confettiView = activity.findViewById(R.id.confettiView);
         controller.pause();
+        mainLooper.idleFor(Duration.ofMillis(100L));
         assertTrue((boolean) ReflectionHelpers.getField(activity, "isCharacterRevealed"));
         assertTrue("Бейдж має розкрити зібране слово",
                 tvBadge.getText().toString().startsWith(firstWord.getTargetWord()));
         assertNull("Кольоровий фільтр силуету має бути знятий", ivCharacter.getColorFilter());
         assertEquals(1.0f, ivCharacter.getAlpha(), 0.01f);
-        assertEquals(View.VISIBLE, celebrationGlow.getVisibility());
         assertEquals(View.VISIBLE, btnNextWord.getVisibility());
+        assertEquals("У паузі celebrationGlow не має запускатися (H2)", View.GONE, celebrationGlow.getVisibility());
+        assertNull("У паузі playCelebrationRingBurst не має ставити AnimatorSet", celebrationGlow.getTag());
+        assertNull("У паузі playWordRevivalAnimation не має стартувати", ivCharacter.getTag());
+        assertNotEquals("У паузі ConfettiView не має ставати видимим", View.VISIBLE, confettiView.getVisibility());
+    }
 
-        // Після природного завершення ObjectAnimator кільце самостійно зникає
+    @Test
+    public void resumedRevealPlaysCelebrationEffectsAndPauseCancelsSmartHint() {
+        WordBuilderActivity activity = launchActivity();
+        unlockIntroViaPauseResume();
+
+        // H1: 2 помилкові тапи планують triggerSmartHint через 420ms -> onPause скасовує його без фонового звуку
+        WordTask firstWord = LevelRepository.getWordsForRound(1).get(0);
+        String firstLetter = String.valueOf(firstWord.getTargetWord().charAt(0));
+        LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
+        TextView wrongTile = null;
+        for (int i = 0; i < pool.getChildCount(); i++) {
+            TextView cand = (TextView) pool.getChildAt(i);
+            if (!firstLetter.equals(cand.getText().toString())) {
+                wrongTile = cand;
+                break;
+            }
+        }
+        assertNotNull(wrongTile);
+        ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+        shadowPool.notifyResourceLoaded(R.raw.prompt_hint, true);
+        shadowPool.clearPlayed();
+
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTap(wrongTile);
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTap(wrongTile);
+        controller.pause();
+        mainLooper.idleFor(Duration.ofMillis(6000L));
+        assertNull("У паузі activeHintAnim не має стартувати", ReflectionHelpers.getField(activity, "activeHintAnim"));
+        assertFalse("У паузі prompt_hint не має грати", shadowPool.wasResourcePlayed(R.raw.prompt_hint));
+
+        // H2: у resumed-стані revealCompletedWord запускає святкове кільце, оживлення та конфеті
+        controller.resume();
+        mainLooper.idle();
+        completeCurrentWordByTapping(activity, firstWord.getTargetWord());
+        ReflectionHelpers.callInstanceMethod(activity, "revealCompletedWord",
+                ReflectionHelpers.ClassParameter.from(WordTask.class, firstWord));
+
+        View celebrationGlow = activity.findViewById(R.id.celebrationWordGlow);
+        ImageView ivCharacter = activity.findViewById(R.id.ivCharacter);
+        assertEquals(View.VISIBLE, celebrationGlow.getVisibility());
+        assertNotNull(celebrationGlow.getTag());
+        assertNotNull(ivCharacter.getTag());
+
         mainLooper.idleFor(Duration.ofMillis(1300L));
         assertEquals(View.GONE, celebrationGlow.getVisibility());
         assertNull(celebrationGlow.getTag());

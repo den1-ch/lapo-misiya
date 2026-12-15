@@ -255,12 +255,12 @@ public class SyllableTrainActivityRobolectricTest {
         assertFalse((boolean) ReflectionHelpers.getField(activity, "isCoupled"));
 
         // M4: аномальний ACTION_UP від іншого pointerId без попереднього ACTION_POINTER_UP
-        UiTestSupport.dispatchMismatchedUpWithoutPointerUp(correctWagon);
+        UiTestSupport.dispatchMismatchedUpWithoutPointerUp(wrongWagon);
         mainLooper.idleFor(Duration.ofMillis(250L));
         assertEquals(MotionEvent.INVALID_POINTER_ID,
                 (int) ReflectionHelpers.getField(activity, "activePointerId"));
-        assertEquals(0f, correctWagon.getTranslationX(), 0.01f);
-        assertEquals(1f, correctWagon.getScaleX(), 0.01f);
+        assertEquals(0f, wrongWagon.getTranslationX(), 0.01f);
+        assertEquals(1f, wrongWagon.getScaleX(), 0.01f);
 
         // M4: 2-й палець відпускається першим, потім 1-й завершує зчеплення правильного вагончика
         UiTestSupport.dispatchTwoFingerSecondaryLiftFirst(correctWagon, 0f, 0f);
@@ -284,7 +284,8 @@ public class SyllableTrainActivityRobolectricTest {
         shadowPool.clearPlayed();
 
         // C2: ACTION_CANCEL не зчіплює вагончик, не нараховує помилку і повертає масштаб слота
-        UiTestSupport.dispatchDragAndCancel(correctWagon, 50f, -35f);
+        // Тягнемо вниз подалі від верхньої зони магнітної зчіпки tvWagonSlot, щоб тест не залежав від shuffle
+        UiTestSupport.dispatchDragAndCancel(correctWagon, -25f, 80f);
         mainLooper.idleFor(Duration.ofMillis(250L));
 
         assertFalse((boolean) ReflectionHelpers.getField(activity, "isCoupled"));
@@ -397,6 +398,39 @@ public class SyllableTrainActivityRobolectricTest {
         ReflectionHelpers.setField(activity, "activeChugAnim", chugOnDestroy);
         controller.pause().stop().destroy();
         assertFalse("onDestroy() має скасовувати activeChugAnim", chugOnDestroy.isRunning());
+    }
+
+    @Test
+    public void pauseCancelsDelayedSmartHintAndSteamPuffs() {
+        SyllableTrainActivity activity = launchActivity();
+        SyllableTrainTask firstTask = tasks.get(0);
+        TextView wrongWagon = findWagon(activity, firstTask.getSecondSyllable(), false);
+        assertNotNull(wrongWagon);
+
+        ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+        shadowPool.notifyResourceLoaded(R.raw.prompt_hint, true);
+        shadowPool.clearPlayed();
+
+        // 2 помилкові спроби планують showWagonSmartHint через 420ms -> onPause має скасувати його
+        UiTestSupport.dispatchTap(wrongWagon);
+        UiTestSupport.dispatchTap(wrongWagon);
+        controller.pause();
+        mainLooper.idleFor(Duration.ofMillis(6000L));
+
+        assertNull("Після onPause() activeHintAnim не має стартувати",
+                ReflectionHelpers.getField(activity, "activeHintAnim"));
+        assertFalse("Після onPause() prompt_hint не має грати у фоні",
+                shadowPool.wasResourcePlayed(R.raw.prompt_hint));
+
+        // animateSteamPuffs у стані паузи є no-op і не запускає відкладену 200ms лямбду
+        ImageView puff1 = activity.findViewById(R.id.ivSteamPuff1);
+        ImageView puff2 = activity.findViewById(R.id.ivSteamPuff2);
+        puff1.setAlpha(0f);
+        puff2.setAlpha(0f);
+        ReflectionHelpers.callInstanceMethod(activity, "animateSteamPuffs");
+        mainLooper.idleFor(Duration.ofMillis(300L));
+        assertEquals(0f, puff1.getAlpha(), 0.01f);
+        assertEquals(0f, puff2.getAlpha(), 0.01f);
     }
 
     private SyllableTrainActivity launchActivity() {

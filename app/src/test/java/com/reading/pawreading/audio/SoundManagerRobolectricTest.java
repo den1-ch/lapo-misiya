@@ -26,6 +26,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -335,5 +336,153 @@ public class SoundManagerRobolectricTest {
             }
         }
         assertTrue(anyPlayed);
+    }
+
+    @Test
+    public void audioFocusAbandonedAfterSequenceSingleVoiceAndStopLoopButHeldDuringLoop() {
+        soundManager.preload(R.raw.snd_m_loop, R.raw.snd_a);
+        shadowPool.notifyResourceLoaded(R.raw.snd_success, true);
+        shadowPool.notifyResourceLoaded(R.raw.snd_m_loop, true);
+        shadowAudioManager.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+
+        // 1. Після штатного завершення playSequence() аудіофокус звільняється
+        AudioFocusController focusController = ReflectionHelpers.getField(soundManager, "focusController");
+        soundManager.playSequence(Collections.singletonList(SoundManager.step(R.raw.snd_success, 50L)), null);
+        assertTrue(focusController.hasFocus());
+        mainLooper.idleFor(Duration.ofMillis(soundManager.getDurationMs(R.raw.snd_success) + 60L));
+        assertFalse("Після завершення playSequence() фокус має бути звільнено", focusController.hasFocus());
+        assertNotNull(shadowAudioManager.getLastAbandonedAudioFocusRequest());
+
+        // 2. Після одиночного завантаженого playSound() аудіофокус звільняється по завершенню кліпу
+        soundManager.playSound(R.raw.snd_success);
+        assertTrue(focusController.hasFocus());
+        mainLooper.idleFor(Duration.ofMillis(soundManager.getDurationMs(R.raw.snd_success) + 20L));
+        assertFalse("Після завершення одиночного голосового кліпу фокус має бути звільнено", focusController.hasFocus());
+
+        // 3. Після довантаженого pending voice кліпу аудіофокус також звільняється
+        soundManager.playSound(R.raw.snd_a);
+        assertTrue(focusController.hasFocus());
+        shadowPool.notifyResourceLoaded(R.raw.snd_a, true);
+        mainLooper.idleFor(Duration.ofMillis(soundManager.getDurationMs(R.raw.snd_a) + 20L));
+        assertFalse("Після завершення pending voice кліпу фокус має бути звільнено", focusController.hasFocus());
+
+        // 4. Поки грає loop, одиночний голос не звільняє аудіофокус; звільнення відбувається у stopLoop()
+        soundManager.playLoop(R.raw.snd_m_loop);
+        soundManager.playSound(R.raw.snd_success);
+        mainLooper.idleFor(Duration.ofMillis(soundManager.getDurationMs(R.raw.snd_success) + 50L));
+        assertTrue("Поки активний loop, аудіофокус має зберігатися", focusController.hasFocus());
+        soundManager.stopLoop();
+        assertFalse("Після stopLoop() без голосу фокус має бути звільнено", focusController.hasFocus());
+    }
+
+    @Test
+    public void stopAllClearsPendingEffectModeZeroAndAutoPausesThenResumesOnNextPlay() {
+        soundManager.playEffect(R.raw.snd_o);
+        Map<Integer, Integer> pending = ReflectionHelpers.getField(soundManager, "pendingPlayMode");
+        assertTrue("Очікується pending mode=0 для незавантаженого ефекту", pending.containsValue(0));
+
+        soundManager.stopAll();
+        assertTrue("stopAll() має очищати всі pendingPlayMode включно з mode=0", pending.isEmpty());
+        assertTrue((boolean) ReflectionHelpers.getField(soundManager, "soundPoolPaused"));
+
+        shadowPool.notifyResourceLoaded(R.raw.snd_o, true);
+        assertFalse("Очищений ефект не має відтворюватися після stopAll()", shadowPool.wasResourcePlayed(R.raw.snd_o));
+
+        // Наступний звук має викликати autoResume() і відтворитися
+        soundManager.playEffect(R.raw.snd_o);
+        assertFalse((boolean) ReflectionHelpers.getField(soundManager, "soundPoolPaused"));
+        assertTrue(shadowPool.wasResourcePlayed(R.raw.snd_o));
+    }
+
+    @Test
+    public void onLoadCompleteFromBackgroundThreadPostsToMainAndRemovesFailedResId() throws Exception {
+        shadowAudioManager.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+
+        // 1. Виклик OnLoadCompleteListener із фонового потоку відкладає обробку на Main Thread
+        soundManager.playSound(R.raw.snd_u);
+        Thread bg = new Thread(() -> shadowPool.notifyResourceLoaded(R.raw.snd_u, true));
+        bg.start();
+        bg.join(2000L);
+        assertFalse("До mainLooper.idle() фоновий колбек ще не має виконатися",
+                shadowPool.wasResourcePlayed(R.raw.snd_u));
+        mainLooper.idle();
+        assertTrue("Після mainLooper.idle() звук має відтворитися на Main Thread",
+                shadowPool.wasResourcePlayed(R.raw.snd_u));
+
+        // 2. status != 0 видаляє запис із resToSoundId та pendingPlayMode і звільняє фокус
+        soundManager.stopAll();
+        soundManager.playSound(R.raw.snd_la);
+        Map<Integer, Integer> resToId = ReflectionHelpers.getField(soundManager, "resToSoundId");
+        Map<Integer, Integer> pending = ReflectionHelpers.getField(soundManager, "pendingPlayMode");
+        assertTrue(resToId.containsKey(R.raw.snd_la));
+        assertFalse(pending.isEmpty());
+
+        shadowPool.notifyResourceLoaded(R.raw.snd_la, false);
+        assertFalse("При status != 0 resId має видалятися з resToSoundId", resToId.containsKey(R.raw.snd_la));
+        assertTrue("При status != 0 pendingPlayMode має очищатися", pending.isEmpty());
+        AudioFocusController focusController = ReflectionHelpers.getField(soundManager, "focusController");
+        assertFalse("При збої одиночного voice кліпу аудіофокус має звільнятися", focusController.hasFocus());
+    }
+
+    @Test
+    public void playSequenceWaitsForUnloadedClipAndHandlesFallbackAndLoadFailure() {
+        // 1. Недовантажений кліп не перемикає крок передчасно, а чекає OnLoadComplete
+        List<String> events = new ArrayList<>();
+        AtomicInteger done = new AtomicInteger();
+        soundManager.playSequence(
+                Arrays.asList(
+                        SoundManager.step(R.raw.snd_ma, 100L),
+                        SoundManager.pauseStep(50L, () -> events.add("second"))
+                ),
+                done::incrementAndGet
+        );
+
+        long maDuration = soundManager.getDurationMs(R.raw.snd_ma);
+        mainLooper.idleFor(Duration.ofMillis(maDuration + 150L));
+        assertTrue("До завантаження snd_ma наступний крок не має стартувати", events.isEmpty());
+        assertEquals(0, done.get());
+
+        shadowPool.notifyResourceLoaded(R.raw.snd_ma, true);
+        assertTrue(shadowPool.wasResourcePlayed(R.raw.snd_ma));
+        assertTrue("Одразу після старту snd_ma наступний крок ще чекає тривалість+паузу", events.isEmpty());
+
+        mainLooper.idleFor(Duration.ofMillis(maDuration + 100L));
+        assertEquals(Collections.singletonList("second"), events);
+        mainLooper.idleFor(Duration.ofMillis(50L));
+        assertEquals(1, done.get());
+
+        // 2. Якщо кліп так і не завантажився — спрацьовує fallback-таймаут без зависання
+        AtomicInteger fallbackDone = new AtomicInteger();
+        soundManager.playSequence(
+                Collections.singletonList(SoundManager.step(R.raw.snd_sa, 50L)),
+                fallbackDone::incrementAndGet
+        );
+        mainLooper.idleFor(Duration.ofMillis(SoundManager.LOAD_FALLBACK_TIMEOUT_MS - 1L));
+        assertEquals(0, fallbackDone.get());
+        mainLooper.idleFor(Duration.ofMillis(1L));
+        assertEquals("Fallback-таймаут має гарантувати завершення послідовності", 1, fallbackDone.get());
+
+        // 3. Якщо прийшов status != 0 під час очікування — послідовність одразу просувається далі
+        AtomicInteger failureAdvanceDone = new AtomicInteger();
+        soundManager.playSequence(
+                Collections.singletonList(SoundManager.step(R.raw.snd_ra, 50L)),
+                failureAdvanceDone::incrementAndGet
+        );
+        shadowPool.notifyResourceLoaded(R.raw.snd_ra, false);
+        mainLooper.idle();
+        assertEquals("Після status != 0 крок послідовності має просуватися без зависання",
+                1, failureAdvanceDone.get());
+    }
+
+    @Test
+    public void preloadCachesWavDurationAsynchronouslyInBackgroundCache() {
+        WavDurationCache cache = soundManager.getWavDurationCacheForTesting();
+        assertFalse(cache.isCached(R.raw.word_mama));
+        soundManager.preload(R.raw.word_mama);
+        assertTrue("Фоновий executor WavDurationCache має завершити читання",
+                cache.awaitPendingForTesting(3000L));
+        assertTrue("Після фонового preload() тривалість word_mama має бути в кеші",
+                cache.isCached(R.raw.word_mama));
+        assertTrue(soundManager.getDurationMs(R.raw.word_mama) >= 160L);
     }
 }

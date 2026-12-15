@@ -412,4 +412,42 @@ public class MainAndStickerBookRobolectricTest {
                 shadowOf(nonRoot).getNextStartedActivity());
         UiTestSupport.destroyQuietly(nonRootCtrl);
     }
+
+    @Test
+    public void pauseCancelsMainPendingCardLaunchAndStickerBookDelayedIntroPrompt() {
+        // H1: згортання MainActivity протягом 130ms скасовує відкладений startActivity та скидає isLaunching
+        mainController = Robolectric.buildActivity(MainActivity.class).setup();
+        mainLooper.idle();
+        MainActivity main = mainController.get();
+
+        main.findViewById(R.id.cardWords).performClick();
+        assertTrue((boolean) ReflectionHelpers.getField(main, "isLaunching"));
+        mainLooper.idleFor(Duration.ofMillis(50L));
+        mainController.pause().stop();
+        assertFalse("onPause()/onStop() має скидати isLaunching",
+                (boolean) ReflectionHelpers.getField(main, "isLaunching"));
+        mainLooper.idleFor(Duration.ofMillis(200L));
+        assertNull("У фоні startActivity() не має викликатися після onPause()",
+                shadowOf(main).getNextStartedActivity());
+
+        // Після повернення запуск станції знову працює
+        mainController.restart().start().resume();
+        main.findViewById(R.id.cardWords).performClick();
+        mainLooper.idleFor(Duration.ofMillis(160L));
+        Intent launched = shadowOf(main).getNextStartedActivity();
+        assertNotNull(launched);
+        assertEquals(WordBuilderActivity.class.getName(), launched.getComponent().getClassName());
+        UiTestSupport.destroyQuietly(mainController);
+        mainController = null;
+
+        // H1: згортання StickerBookActivity протягом 300ms скасовує відкладений prompt_stickers
+        ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+        stickerController = Robolectric.buildActivity(StickerBookActivity.class).setup();
+        shadowPool.notifyResourceLoaded(R.raw.prompt_stickers, true);
+        shadowPool.clearPlayed();
+        stickerController.pause();
+        mainLooper.idleFor(Duration.ofMillis(500L));
+        assertFalse("Після onPause() відкладений prompt_stickers не має грати у фоні",
+                shadowPool.wasResourcePlayed(R.raw.prompt_stickers));
+    }
 }

@@ -39,6 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -264,6 +265,78 @@ public class GameOverlayViewsRobolectricTest {
 
         host.root.removeView(confetti);
         assertFalse("onDetachedFromWindow має скасовувати ConfettiView.animator", runningAnim.isRunning());
+    }
+
+    @Test
+    public void bubblePartyAndConfettiCancelPendingPostOnDetachAndPauseOnWindowVisibilityChange() {
+        SoundManager sm = SoundManager.getInstance(appContext);
+
+        // H2: BubblePartyOverlayView скасовує pendingStartRunnable і обнуляє finishCallback при detach
+        BubblePartyOverlayView overlay = new BubblePartyOverlayView(host);
+        overlay.setVisibility(View.GONE);
+        host.root.addView(overlay);
+        measureAndLayout(overlay, 720, 1280);
+
+        AtomicInteger detachedCb = new AtomicInteger();
+        overlay.startBubbleParty(sm, detachedCb::incrementAndGet);
+        host.root.removeView(overlay);
+        mainLooper.idleFor(Duration.ofMillis(64L));
+        assertEquals(View.GONE, overlay.getVisibility());
+        assertEquals("finishCallback не має викликатися після detach", 0, detachedCb.get());
+        assertNull(ReflectionHelpers.getField(overlay, "finishCallback"));
+        assertNull(ReflectionHelpers.getField(overlay, "animator"));
+
+        // H2: stopParty() знімає pendingStartRunnable ще до виконання post()
+        host.root.addView(overlay);
+        measureAndLayout(overlay, 720, 1280);
+        AtomicInteger stoppedEarlyCb = new AtomicInteger();
+        overlay.startBubbleParty(sm, stoppedEarlyCb::incrementAndGet);
+        overlay.stopParty();
+        mainLooper.idleFor(Duration.ofMillis(64L));
+        assertEquals(View.GONE, overlay.getVisibility());
+        assertEquals(1, stoppedEarlyCb.get());
+        assertNull(ReflectionHelpers.getField(overlay, "animator"));
+
+        // H2: onWindowVisibilityChanged ставить на паузу та відновлює ValueAnimator без втрати свята
+        overlay.startBubbleParty(sm);
+        mainLooper.idleFor(Duration.ofMillis(48L));
+        ValueAnimator partyAnim = ReflectionHelpers.getField(overlay, "animator");
+        assertNotNull(partyAnim);
+        assertTrue(partyAnim.isRunning());
+        assertFalse(partyAnim.isPaused());
+
+        overlay.onWindowVisibilityChanged(View.GONE);
+        assertTrue("При згортанні вікна BubbleParty аніматор має ставати на паузу", partyAnim.isPaused());
+        overlay.onWindowVisibilityChanged(View.VISIBLE);
+        assertFalse("При поверненні вікна BubbleParty аніматор має відновлюватися", partyAnim.isPaused());
+        assertTrue(partyAnim.isRunning());
+        host.root.removeView(overlay);
+
+        // H2: ConfettiView скасовує pendingBurstRunnable при detach і ставить на паузу при GONE
+        ConfettiView confetti = new ConfettiView(host);
+        confetti.setVisibility(View.GONE);
+        host.root.addView(confetti);
+        measureAndLayout(confetti, 600, 800);
+
+        confetti.burstTheme(ConfettiView.Theme.CONFETTI);
+        host.root.removeView(confetti);
+        mainLooper.idleFor(Duration.ofMillis(64L));
+        assertEquals(View.GONE, confetti.getVisibility());
+        assertNull(ReflectionHelpers.getField(confetti, "animator"));
+
+        host.root.addView(confetti);
+        measureAndLayout(confetti, 600, 800);
+        confetti.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
+        mainLooper.idleFor(Duration.ofMillis(48L));
+        ValueAnimator confettiAnim = ReflectionHelpers.getField(confetti, "animator");
+        assertNotNull(confettiAnim);
+        assertTrue(confettiAnim.isRunning());
+
+        confetti.onWindowVisibilityChanged(View.GONE);
+        assertTrue("При згортанні вікна ConfettiView аніматор має ставати на паузу", confettiAnim.isPaused());
+        confetti.onWindowVisibilityChanged(View.VISIBLE);
+        assertFalse("При поверненні вікна ConfettiView аніматор має відновлюватися", confettiAnim.isPaused());
+        host.root.removeView(confetti);
     }
 
     private static void measureAndLayout(View view, int w, int h) {

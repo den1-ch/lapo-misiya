@@ -90,16 +90,17 @@ public class BalloonPopActivity extends BaseChildActivity {
     private long lastTickMs = 0L;
     private boolean roundSolved = false;
     private boolean flightStarted = false;
-    private boolean isResumedState = false;
     private boolean pendingResumeLaunch = false;
+    private boolean pendingAdvanceAfterParty = false;
     private boolean replacingPrompt = false;
     private final FeedbackPorts.RoundTransitionGate postPopGate = new FeedbackPorts.RoundTransitionGate();
     private int wrongTapsInRound = 0;
+    private final Runnable advanceRoundRunnable = this::advanceToNextRound;
 
     private final Runnable idleHintRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!roundSolved) {
+            if (isActivityActive() && !roundSolved) {
                 mascotHint();
                 for (FloatingBalloon fb : activeBalloons) {
                     if (fb.choice.isCorrect()) {
@@ -142,7 +143,7 @@ public class BalloonPopActivity extends BaseChildActivity {
         preloadAudio();
         setupControls();
 
-        balloonsStage.post(() -> startBalloonRound(savedInstanceState == null));
+        balloonsStage.post(() -> { if (!isFinishing() && !isDestroyed()) startBalloonRound(savedInstanceState == null); });
     }
 
     @Override
@@ -193,20 +194,21 @@ public class BalloonPopActivity extends BaseChildActivity {
 
     private void scheduleIdleHint() {
         handler.removeCallbacks(idleHintRunnable);
-        // Не показуємо підказку на 0 помилках — даємо дитині подумати самостійно
-        if (!roundSolved && wrongTapsInRound > 0) {
+        if (isActivityActive() && !roundSolved && wrongTapsInRound > 0) {
             handler.postDelayed(idleHintRunnable, 5200L);
         }
     }
 
     private void startBalloonRound(boolean isInitialLaunch) {
         if (isFinishing() || isDestroyed()) return;
+        handler.removeCallbacks(idleHintRunnable);
         if (flightAnimator != null) flightAnimator.cancel();
         balloonsStage.removeAllViews();
         activeBalloons.clear();
         roundSolved = false;
         flightStarted = false;
         pendingResumeLaunch = false;
+        pendingAdvanceAfterParty = false;
         postPopGate.reset();
         wrongTapsInRound = 0;
 
@@ -243,7 +245,7 @@ public class BalloonPopActivity extends BaseChildActivity {
         }
 
         // Пояснення Тосі: кульки НЕ злітають, доки Тося не закінчить пояснення та назву складу!
-        if (!isResumedState) {
+        if (!isResumed) {
             pendingResumeLaunch = true;
             return;
         }
@@ -256,7 +258,7 @@ public class BalloonPopActivity extends BaseChildActivity {
 
     private void onIntroCancelled() {
         if (replacingPrompt || isFinishing() || isDestroyed() || roundSolved || flightStarted) return;
-        if (isResumedState) launchBalloonsFlight();
+        if (isResumed) launchBalloonsFlight();
         else pendingResumeLaunch = true;
     }
 
@@ -421,20 +423,25 @@ public class BalloonPopActivity extends BaseChildActivity {
 
     private void onWinCancelled() {
         if (!postPopGate.isPending() || isFinishing() || isDestroyed()) return;
-        if (isResumedState) handler.post(this::finishRoundTransition);
+        if (isResumed) handler.post(this::finishRoundTransition);
     }
 
     private void finishRoundTransition() {
         if (isFinishing() || isDestroyed()) return;
         postPopGate.consumeAndRun(
-                () -> bubblePartyView.startBubbleParty(soundManager, () -> handler.postDelayed(this::advanceToNextRound, 600L)),
+                () -> bubblePartyView.startBubbleParty(soundManager, () -> {
+                    if (!isActivityActive()) { postPopGate.arm(false); return; }
+                    pendingAdvanceAfterParty = true;
+                    handler.postDelayed(advanceRoundRunnable, 600L);
+                }),
                 this::advanceToNextRound
         );
     }
 
     private void advanceToNextRound() {
+        pendingAdvanceAfterParty = false;
         if (isFinishing() || isDestroyed()) return;
-        if (!isResumedState) { postPopGate.arm(false); return; }
+        if (!isResumed) { postPopGate.arm(false); return; }
         currentIndex = (currentIndex + 1) % tasks.size();
         startBalloonRound(false);
     }
@@ -460,21 +467,21 @@ public class BalloonPopActivity extends BaseChildActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        isResumedState = true;
         if (postPopGate.isPending()) {
             finishRoundTransition();
         } else if (pendingResumeLaunch) {
             pendingResumeLaunch = false;
             launchBalloonsFlight();
-        } else if (flightAnimator != null && flightAnimator.isPaused()) {
-            lastTickMs = System.currentTimeMillis();
-            flightAnimator.resume();
+        } else {
+            if (flightAnimator != null && flightAnimator.isPaused()) { lastTickMs = System.currentTimeMillis(); flightAnimator.resume(); }
+            if (flightStarted && !roundSolved) scheduleIdleHint();
         }
     }
 
     @Override
     protected void onPause() {
-        isResumedState = false;
+        handler.removeCallbacks(idleHintRunnable);
+        if (pendingAdvanceAfterParty) { handler.removeCallbacks(advanceRoundRunnable); pendingAdvanceAfterParty = false; postPopGate.arm(false); }
         if (flightAnimator != null && flightAnimator.isRunning()) flightAnimator.pause();
         super.onPause();
     }

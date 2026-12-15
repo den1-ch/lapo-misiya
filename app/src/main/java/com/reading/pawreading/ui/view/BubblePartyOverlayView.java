@@ -51,6 +51,7 @@ public class BubblePartyOverlayView extends View {
     private ValueAnimator animator;
     private long lastMs = 0L;
     private Runnable finishCallback;
+    private Runnable pendingStartRunnable;
 
     public BubblePartyOverlayView(Context context) {
         super(context);
@@ -83,8 +84,17 @@ public class BubblePartyOverlayView extends View {
     }
 
     public void startBubbleParty(SoundManager soundManager, Runnable onPartyFinished) {
+        if (pendingStartRunnable != null) {
+            removeCallbacks(pendingStartRunnable);
+            pendingStartRunnable = null;
+        }
         this.finishCallback = onPartyFinished;
-        post(() -> {
+        pendingStartRunnable = () -> {
+            pendingStartRunnable = null;
+            if (!isAttachedToWindow()) {
+                finishCallback = null;
+                return;
+            }
             int w = getWidth() > 0 ? getWidth() : 900;
             int h = getHeight() > 0 ? getHeight() : 1600;
             float density = getResources().getDisplayMetrics().density;
@@ -136,10 +146,18 @@ public class BubblePartyOverlayView extends View {
                 }
             });
             animator.start();
-        });
+            if (getWindowVisibility() != VISIBLE) {
+                animator.pause();
+            }
+        };
+        post(pendingStartRunnable);
     }
 
     public void stopParty() {
+        if (pendingStartRunnable != null) {
+            removeCallbacks(pendingStartRunnable);
+            pendingStartRunnable = null;
+        }
         if (animator != null) {
             animator.cancel();
             animator = null;
@@ -201,10 +219,30 @@ public class BubblePartyOverlayView extends View {
     }
 
     @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (animator == null) return;
+        if (visibility == VISIBLE) {
+            if (animator.isPaused()) {
+                lastMs = System.currentTimeMillis();
+                animator.resume();
+            }
+        } else if (animator.isRunning() && !animator.isPaused()) {
+            animator.pause();
+        }
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
+        if (pendingStartRunnable != null) {
+            removeCallbacks(pendingStartRunnable);
+            pendingStartRunnable = null;
+        }
         if (animator != null) {
             animator.cancel();
+            animator = null;
         }
+        finishCallback = null;
         super.onDetachedFromWindow();
     }
 }
