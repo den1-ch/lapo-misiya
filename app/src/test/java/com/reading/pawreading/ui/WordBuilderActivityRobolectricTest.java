@@ -217,17 +217,32 @@ public class WordBuilderActivityRobolectricTest {
 
         WordTask firstWord = LevelRepository.getWordsForRound(1).get(0);
         String target = firstWord.getTargetWord();
-        String wrongLetter = firstWord.getDistractorLetter();
+        String expectedFirstLetter = String.valueOf(target.charAt(0));
         LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
-        TextView wrongTile = UiTestSupport.findFirstTextViewWithText(pool, wrongLetter, true);
+        // Обираємо неправильну літеру НЕ в останній позиції, щоб детерміновано ловити регресію bringToFront()
+        TextView wrongTile = null;
+        for (int i = 0; i < pool.getChildCount() - 1; i++) {
+            TextView cand = (TextView) pool.getChildAt(i);
+            if (!expectedFirstLetter.equals(cand.getText().toString())) {
+                wrongTile = cand;
+                break;
+            }
+        }
         assertNotNull(wrongTile);
+        int wrongTileInitialIndex = pool.indexOfChild(wrongTile);
+        assertTrue(wrongTileInitialIndex < pool.getChildCount() - 1);
 
-        // 2 помилкові тапи -> запланована розумна підказка через 420 мс
+        // 2 помилкові тапи (+ швидкий анти-спам тап) не повинні переставляти плашку в LinearLayout
         mainLooper.idleFor(Duration.ofMillis(400L));
         UiTestSupport.dispatchTap(wrongTile);
+        UiTestSupport.dispatchTap(wrongTile); // анти-спам (< 340 мс) повертає плашку в спокійний стан
+        assertEquals("Помилковий тап не має змінювати позицію літери в ряду",
+                wrongTileInitialIndex, pool.indexOfChild(wrongTile));
         mainLooper.idleFor(Duration.ofMillis(400L));
         UiTestSupport.dispatchTap(wrongTile);
         mainLooper.idleFor(Duration.ofMillis(500L));
+        assertEquals("Повторний помилковий тап теж зберігає початкову позицію літери",
+                wrongTileInitialIndex, pool.indexOfChild(wrongTile));
         assertNotNull("Після 2 помилок має стартувати activeHintAnim",
                 ReflectionHelpers.getField(activity, "activeHintAnim"));
 

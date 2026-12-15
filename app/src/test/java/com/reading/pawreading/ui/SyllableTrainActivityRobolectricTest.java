@@ -126,16 +126,21 @@ public class SyllableTrainActivityRobolectricTest {
         SyllableTrainActivity activity = launchActivity();
         SyllableTrainTask firstTask = tasks.get(0);
 
+        LinearLayout wagonsPool = activity.findViewById(R.id.wagonsPoolContainer);
         TextView wrongWagon = findWagon(activity, firstTask.getSecondSyllable(), false);
         assertNotNull(wrongWagon);
+        int wrongInitialIndex = wagonsPool.indexOfChild(wrongWagon);
 
         UiTestSupport.dispatchTap(wrongWagon);
+        assertEquals("Помилковий вагончик не має перестрибувати в кінець ряду",
+                wrongInitialIndex, wagonsPool.indexOfChild(wrongWagon));
         PuppyMascotView mascot = activity.findViewById(R.id.ivPuppyHelper);
         assertEquals(PuppyMascotView.State.ENCOURAGING, mascot.getMascotState());
         assertFalse((boolean) ReflectionHelpers.getField(activity, "isCoupled"));
 
         // Друга помилка планує розумну підказку через 420 мс
         UiTestSupport.dispatchTap(wrongWagon);
+        assertEquals(wrongInitialIndex, wagonsPool.indexOfChild(wrongWagon));
         mainLooper.idleFor(Duration.ofMillis(460L));
         assertNotNull("Після 2 хибних спроб має стартувати activeHintAnim",
                 ReflectionHelpers.getField(activity, "activeHintAnim"));

@@ -506,7 +506,7 @@ public class WordBuilderActivity extends BaseChildActivity {
                     mascotListen(1000L);
                     soundManager.playSound(LevelRepository.getPhonemeSoundRes(letter));
 
-                    v.bringToFront();
+                    // Z-підняття без bringToFront(): bringToFront() у LinearLayout переставляє плашку в кінець ряду!
                     v.setTranslationZ(dpToPx(16));
                     v.animate().scaleX(1.16f).scaleY(1.16f).setDuration(90).start();
                     return true;
@@ -555,8 +555,9 @@ public class WordBuilderActivity extends BaseChildActivity {
 
     private void handleTileTap(TextView tile, String letter) {
         long now = SystemClock.uptimeMillis();
-        // Анти-спам: ігноруємо хаотичні кліки частіше ніж раз на 340мс
+        // Анти-спам: ігноруємо хаотичні кліки частіше ніж раз на 340мс, але повертаємо плашку в спокійний стан
         if (now - lastTapTimestamp < 340L) {
+            tile.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).translationZ(0f).setDuration(140).start();
             return;
         }
         lastTapTimestamp = now;

@@ -356,7 +356,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
                     );
                     mascotListen(1200L);
                     soundManager.playSound(option.getAudioResId());
-                    v.bringToFront();
+                    // Z-підняття без bringToFront(), щоб не переставляти вагончик у кінець LinearLayout!
                     v.setTranslationZ(dpToPx(16));
                     v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90).start();
                     return true;
