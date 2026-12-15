@@ -90,20 +90,16 @@ public class SyllableBridgeActivity extends BaseChildActivity {
     private boolean targetIsOnUpperIsland = true;
     private boolean hadWrongIslandTry = false;
 
-    private float startCarX = 0f;
-    private float startCarY = 0f;
-    private float downRawX = 0f;
-    private float downRawY = 0f;
-    private float carDownX = 0f;
-    private float carDownY = 0f;
+    private float startCarX = 0f, startCarY = 0f, islandBaseX = 0f;
+    private float downRawX = 0f, downRawY = 0f;
+    private float carDownX = 0f, carDownY = 0f;
     private float lastPuffCarX = 0f;
     private int lastCrossedPlankIndex = -1;
     private int exhaustCounter = 0;
     private int activePointerId = MotionEvent.INVALID_POINTER_ID;
     private boolean isMerged = false;
 
-    private ObjectAnimator cloudLeftAnim;
-    private ObjectAnimator cloudRightAnim;
+    private ObjectAnimator cloudLeftAnim, cloudRightAnim, wrongIslandShakeAnim;
 
     private final Runnable nudgeHintRunnable = new Runnable() {
         @Override
@@ -383,7 +379,8 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         );
         startCarY = bridgeRiverView.getStartShoreCenterY() - carH * 0.62f;
 
-        float islandX = AdaptiveLayoutHelper.computeBridgeIslandX(
+        if (wrongIslandShakeAnim != null) wrongIslandShakeAnim.cancel();
+        islandBaseX = AdaptiveLayoutHelper.computeBridgeIslandX(
                 bridgeRiverView.getBridgeRightX(), sceneW, islandW, safeAreaInsets.right, dpToPx(20), dpToPx(16)
         );
         targetIslandView.setScaleX(1f);
@@ -392,7 +389,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         if (currentBridgeMode == 1) {
             secondIslandView.setVisibility(View.GONE);
             float singleY = bridgeRiverView.getSingleIslandCenterY() - islandH * 0.45f;
-            targetIslandView.setX(islandX);
+            targetIslandView.setX(islandBaseX);
             targetIslandView.setY(singleY);
         } else {
             secondIslandView.setVisibility(View.VISIBLE);
@@ -402,14 +399,14 @@ public class SyllableBridgeActivity extends BaseChildActivity {
             float lowerY = bridgeRiverView.getLowerIslandCenterY() - islandH * 0.45f;
 
             if (targetIsOnUpperIsland) {
-                targetIslandView.setX(islandX);
+                targetIslandView.setX(islandBaseX);
                 targetIslandView.setY(upperY);
-                secondIslandView.setX(islandX);
+                secondIslandView.setX(islandBaseX);
                 secondIslandView.setY(lowerY);
             } else {
-                targetIslandView.setX(islandX);
+                targetIslandView.setX(islandBaseX);
                 targetIslandView.setY(lowerY);
-                secondIslandView.setX(islandX);
+                secondIslandView.setX(islandBaseX);
                 secondIslandView.setY(upperY);
             }
         }
@@ -610,10 +607,12 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         tvSoundBubble.animate().alpha(0f).setDuration(120).start();
         mascotEncourage();
 
-        ObjectAnimator shake = ObjectAnimator.ofFloat(secondIslandView, "translationX", 0f, dpToPx(8));
-        shake.setDuration(280);
-        shake.setInterpolator(new CycleInterpolator(2f));
-        shake.start();
+        if (wrongIslandShakeAnim != null) wrongIslandShakeAnim.cancel();
+        float baseX = islandBaseX > 0f ? islandBaseX : secondIslandView.getX();
+        wrongIslandShakeAnim = ObjectAnimator.ofFloat(secondIslandView, "x", baseX, baseX + dpToPx(8));
+        wrongIslandShakeAnim.setDuration(280);
+        wrongIslandShakeAnim.setInterpolator(new CycleInterpolator(2f));
+        wrongIslandShakeAnim.start();
 
         bridgeRiverView.setBridgeState(0f, 0, false);
         bridgeRiverView.setFusionBeam(false, 0f, 0f, 0f, 0f, 0f);
@@ -756,6 +755,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         handler.removeCallbacksAndMessages(null);
         if (cloudLeftAnim != null) cloudLeftAnim.cancel();
         if (cloudRightAnim != null) cloudRightAnim.cancel();
+        if (wrongIslandShakeAnim != null) wrongIslandShakeAnim.cancel();
         JuicyTouchHelper.resetCelebrationRing(celebrationBurstRing);
         super.onDestroy();
     }

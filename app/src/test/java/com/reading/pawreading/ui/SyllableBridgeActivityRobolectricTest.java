@@ -198,6 +198,52 @@ public class SyllableBridgeActivityRobolectricTest {
     }
 
     @Test
+    public void wrongIslandShakeKeepsSecondIslandOnRightShore() {
+        SyllableBridgeActivity activity = launchActivity();
+        activity.findViewById(R.id.pillBridgeMode2).performClick();
+        mainLooper.idleFor(Duration.ofMillis(32L));
+
+        View carView = activity.findViewById(R.id.carView);
+        View secondIsland = activity.findViewById(R.id.secondIslandView);
+        assertEquals(View.VISIBLE, secondIsland.getVisibility());
+        assertTrue("Другий острів має отримати реальні розміри після layout-пасу",
+                secondIsland.getWidth() > 0 && secondIsland.getHeight() > 0);
+
+        float expectedRightX = secondIsland.getX();
+        assertTrue("Другий острів має бути на правому березі (правіше пікапа)",
+                expectedRightX > carView.getX() + 50f);
+
+        // Спочатку зміщуємося вертикально точно по центру помилкового острова, потім ведемо праворуч
+        float branchDy = (secondIsland.getY() + secondIsland.getHeight() * 0.5f)
+                - (carView.getY() + carView.getHeight() * 0.5f);
+        float dragDx = Math.max(400f, expectedRightX - carView.getX() + 120f);
+        long t0 = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(t0, t0, android.view.MotionEvent.ACTION_DOWN, 10f, 10f, 0);
+        android.view.MotionEvent moveY = android.view.MotionEvent.obtain(t0, t0 + 16L, android.view.MotionEvent.ACTION_MOVE, 10f, 10f + branchDy, 0);
+        android.view.MotionEvent moveX = android.view.MotionEvent.obtain(t0, t0 + 32L, android.view.MotionEvent.ACTION_MOVE, 10f + dragDx, 10f + branchDy, 0);
+        android.view.MotionEvent up = android.view.MotionEvent.obtain(t0, t0 + 48L, android.view.MotionEvent.ACTION_UP, 10f + dragDx, 10f + branchDy, 0);
+        try {
+            carView.dispatchTouchEvent(down);
+            carView.dispatchTouchEvent(moveY);
+            carView.dispatchTouchEvent(moveX);
+            carView.dispatchTouchEvent(up);
+        } finally {
+            down.recycle();
+            moveY.recycle();
+            moveX.recycle();
+            up.recycle();
+        }
+        mainLooper.idleFor(Duration.ofMillis(400L));
+
+        assertTrue("Помилкова спроба має зафіксуватися",
+                (boolean) ReflectionHelpers.getField(activity, "hadWrongIslandTry"));
+        assertFalse("Помилковий острів не повинен зараховувати злиття",
+                (boolean) ReflectionHelpers.getField(activity, "isMerged"));
+        assertEquals("Після струшування другий острів має залишитися на правому березі, а не зсунутися вліво (x=0)",
+                expectedRightX, secondIsland.getX(), 1.0f);
+    }
+
+    @Test
     public void recreatePreservesTaskIndexAndBridgeModeWithoutReplayingTutorial() {
         ShadowChoreographer.reset();
         try (ActivityScenario<SyllableBridgeActivity> scenario = ActivityScenario.launch(SyllableBridgeActivity.class)) {
