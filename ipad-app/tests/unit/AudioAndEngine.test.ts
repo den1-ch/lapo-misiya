@@ -325,6 +325,66 @@ describe('JuicySpring та FeedbackPorts (Рівень 2 — Engine & Ports)', (
     expect(ctxStub.quadraticCurveTo).toHaveBeenCalledTimes(4);
   });
 
+  it('proMotionLoop не дублює requestAnimationFrame при підписці всередині tick() (регресія bug-20261215-003052)', () => {
+    let now = 5000;
+    let nextId = 1;
+    const pending = new Map<number, (t: number) => void>();
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => {
+      const id = nextId++;
+      pending.set(id, cb);
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      pending.delete(id);
+    });
+
+    const el = document.createElement('button');
+    let totalDt = 0;
+    let ticks = 0;
+    const unsubs: Array<() => void> = [];
+
+    const mainUnsub = proMotionLoop.subscribe((dt) => {
+      ticks += 1;
+      totalDt += dt;
+      if (ticks <= 15) {
+        // Симулюємо реальний кейс: усередині кадру спрацьовує JuicySpring.bounceJoyfully або нова підписка
+        JuicySpring.bounceJoyfully(el);
+        const childUnsub = proMotionLoop.subscribe(() => false);
+        unsubs.push(childUnsub);
+      }
+      return true;
+    });
+
+    // Проганяємо 60 кадрів по 16мс (0.96 с) — у черзі RAF завжди має бути рівно 1 кадр
+    for (let i = 0; i < 60; i++) {
+      expect(pending.size).toBe(1);
+      const batch = Array.from(pending.entries());
+      pending.clear();
+      now += 16;
+      for (const [, cb] of batch) {
+        cb(now);
+      }
+    }
+
+    expect(ticks).toBe(60);
+    expect(totalDt).toBeCloseTo(60 * 0.016, 2);
+
+    // Повна відписка має скасувати очікуючий RAF
+    mainUnsub();
+    for (const u of unsubs) u();
+    // Дамо пружині el завершитися або очистимо pending
+    for (let i = 0; i < 120 && pending.size > 0; i++) {
+      const batch = Array.from(pending.entries());
+      pending.clear();
+      now += 16;
+      for (const [, cb] of batch) {
+        cb(now);
+      }
+    }
+    expect(pending.size).toBe(0);
+  });
+
   it('GameSessionRules активує розумну підказку на 2-й помилці та виконує всі 5 анімацій оживлення', () => {
     vi.useFakeTimers();
     expect(GameSessionRules.shouldActivateSmartHint(1, false)).toBe(false);

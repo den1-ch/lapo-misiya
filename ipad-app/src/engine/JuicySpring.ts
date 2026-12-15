@@ -12,7 +12,9 @@ export type FrameSubscriber = (dt: number, elapsedSec: number) => boolean | void
 class ProMotionScheduler {
   private subscribers: Set<FrameSubscriber> = new Set();
   private rafId: number = 0;
+  private ticking: boolean = false;
   private lastNowMs: number = 0;
+  private lastTickTs: number = -1;
   private birthMs: number = 0;
 
   subscribe(fn: FrameSubscriber): () => void {
@@ -20,11 +22,21 @@ class ProMotionScheduler {
     this.ensureRunning();
     return () => {
       this.subscribers.delete(fn);
+      if (this.subscribers.size === 0) {
+        if (this.rafId !== 0 && typeof cancelAnimationFrame !== 'undefined') {
+          cancelAnimationFrame(this.rafId);
+        }
+        this.rafId = 0;
+        this.lastNowMs = 0;
+        this.lastTickTs = -1;
+      }
     };
   }
 
   private ensureRunning(): void {
-    if (this.rafId !== 0 || typeof requestAnimationFrame === 'undefined') return;
+    // Ніколи не плануємо другий паралельний requestAnimationFrame,
+    // якщо цикл уже запланований або прямо зараз виконується tick() (регресія bug-20261215-003052).
+    if (this.ticking || this.rafId !== 0 || typeof requestAnimationFrame === 'undefined') return;
     const now = performance.now();
     if (this.birthMs === 0) {
       this.birthMs = now;
@@ -35,20 +47,34 @@ class ProMotionScheduler {
 
   private tick(nowMs: number): void {
     this.rafId = 0;
-    const rawDt = (nowMs - this.lastNowMs) / 1000;
-    const dt = Math.max(0.001, Math.min(0.05, rawDt > 0 ? rawDt : 1 / 120));
-    this.lastNowMs = nowMs;
-    const elapsedSec = (nowMs - this.birthMs) / 1000;
-
-    for (const sub of Array.from(this.subscribers)) {
-      const keepGoing = sub(dt, elapsedSec);
-      if (keepGoing === false) {
-        this.subscribers.delete(sub);
+    if (this.ticking) return;
+    this.ticking = true;
+    try {
+      if (nowMs === this.lastTickTs) {
+        return;
       }
-    }
+      this.lastTickTs = nowMs;
+      const rawDt = this.lastNowMs > 0 ? (nowMs - this.lastNowMs) / 1000 : 1 / 120;
+      const dt = Math.max(0.001, Math.min(0.05, rawDt > 0 ? rawDt : 1 / 120));
+      this.lastNowMs = nowMs;
+      const elapsedSec = (nowMs - this.birthMs) / 1000;
 
-    if (this.subscribers.size > 0) {
-      this.rafId = requestAnimationFrame((ts) => this.tick(ts));
+      for (const sub of Array.from(this.subscribers)) {
+        const keepGoing = sub(dt, elapsedSec);
+        if (keepGoing === false) {
+          this.subscribers.delete(sub);
+        }
+      }
+    } finally {
+      this.ticking = false;
+      if (this.subscribers.size > 0) {
+        if (this.rafId === 0 && typeof requestAnimationFrame !== 'undefined') {
+          this.rafId = requestAnimationFrame((ts) => this.tick(ts));
+        }
+      } else {
+        this.lastNowMs = 0;
+        this.lastTickTs = -1;
+      }
     }
   }
 }

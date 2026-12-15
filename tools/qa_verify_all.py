@@ -475,6 +475,13 @@ def verify_svg_regressions() -> None:
     if "#DC2626" not in fly_svg:
         raise RuntimeError("❌ Регресія bug-20261124-183953: img_fly.svg має мати характерні очі мухи (#DC2626)!")
 
+    # 7b. Регресія bug-20261215-003052: ProMotionScheduler не повинен дублювати requestAnimationFrame при subscribe() всередині tick()
+    juicy_ts = (REPO_ROOT / "ipad-app" / "src" / "engine" / "JuicySpring.ts").read_text(encoding="utf-8")
+    if "this.ticking" not in juicy_ts or "this.rafId === 0" not in juicy_ts or "cancelAnimationFrame(this.rafId)" not in juicy_ts:
+        raise RuntimeError(
+            "❌ Регресія bug-20261215-003052: ProMotionScheduler втратив захист від дублювання requestAnimationFrame (this.ticking / this.rafId === 0 / cancelAnimationFrame)!"
+        )
+
     # 8. Регресія Фази 2A: Android 16 (API 36), minSdk 26, com.orbitatomlab.lapomisiya, R8 + shrinkResources, адаптивна іконка Тосі + monochrome, keystore.properties у .gitignore
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
     for token, label in (
