@@ -7,6 +7,7 @@
 > python3 tools/qa_verify_all.py --require-tsc
 > ```
 > Для Android-змін додатково: `./gradlew testDebugUnitTest` (запускає 18 JUnit/Robolectric тестових файлів і перевіряє пороги JaCoCo `0.8.14`).
+> Для Web/iPadOS TS-змін додатково: `cd ipad-app && npm run test:coverage` (запускає 4 Vitest-модулі з порогами V8 coverage у `ipad-app/vitest.config.ts`).
 
 ---
 
@@ -21,7 +22,7 @@
 - [ ] **P0 #7 — Capacitor iOS Kids Review (`target="_blank"` на відносні `*.html` + подвійний splash):** реалізувати в межах Фази 3 ([launch-roadmap.md](../release/launch-roadmap.md) `3.3`) разом із `npx cap add ios`.
 - [x] **P1 #8 — Нескінченний `postInvalidateOnAnimation()` у 5 Android Custom Views (блокер Espresso):** виконано в `v5.10` (Сесія 3A-1) — додано `ValueAnimator.areAnimatorsEnabled()` у `onDraw()` для `AdventureValleyMapView`, `PuppyMascotView`, `BalloonSkySceneView`, `FoilBalloonView` і `TrainLandscapeView` із Robolectric-регресією.
 - [x] **P1 #9 — Поворот екрана та подвійний клік на Android:** `isLaunching` у `MainActivity` виконано в `v5.9` (`0ef132e`); `onSaveInstanceState` у 5 ігрових Activity + `ParentDashboardActivity` виконано в `v5.11` (`775e0b6`, Сесія `3A-2`) з Robolectric-регресіями.
-- [ ] **P1 #10 — Сліпа зона CSS/layout Web, мок `audio-manifest.json`, `DomainGuard` (`0%`) та Accessibility `btnHome`:** `btnHome` `contentDescription` виконано в `v5.9` (`0ef132e`); решта закривається у Сесіях `1B`, `1C`, `3C`.
+- [ ] **P1 #10 — Сліпа зона CSS/layout Web, мок `audio-manifest.json`, `DomainGuard` (`0%`) та Accessibility `btnHome`:** `btnHome` `contentDescription` виконано в `v5.9` (`0ef132e`); реальний плоский `audio-manifest.json` і `DomainGuard` (`96%` line) закрито в Сесії `1B`; залишилися сліпа зона CSS/layout та CI у Сесіях `1C`, `3C`.
 
 ---
 
@@ -32,7 +33,7 @@
 - [x] **Сесія 2A (`4a3ac18`):** Android Robolectric `4.18.1` для `FamilyPhotoStore`, `ProgressManager` (`SharedPreferencesStore`), `SoundManager` (`AudioFocus`/Mute/Sequencer) та `AdultMathGateDialog`.
 - [x] **Сесія 2B-1 (`3ec640c`):** Android Robolectric `4.18.1` для всіх 7 Activity (життєвий цикл, повороти, P0-регресії).
 - [x] **Сесія 2B-2 (`6d9b1db`):** Android Robolectric `4.18.1` (нативна графіка) для всіх 10 Custom Views.
-- [ ] **Сесія 1B (Web Vitest `3.2+` + `@vitest/coverage-v8` + `happy-dom`):** чесний V8 line/branch coverage за `~1.2 с`; тести `DomainGuard.ts`, `DataLayer` (`QuotaExceededError`, битий JSON), `AudioAndEngine` (реальний плоский `audio-manifest.json`), `ParentDashboardModal` (`keydown`, 2-кроковий Reset).
+- [x] **Сесія 1B (Web Vitest `3.2.7` + `@vitest/coverage-v8` + `happy-dom`):** 4 компактні модулі (`DomainGuard`, `DataLayer`, `AudioAndEngine`, `ParentDashboardAndRouter`, 52 тести за `~0.5 с`), реальний плоский `audio-manifest.json`, V8 coverage `97.4%` line / `88.9%` branch із активними порогами в `ipad-app/vitest.config.ts`.
 - [ ] **Сесія 2C (Web Service Worker P0 #5):** фікс `ipad-app/public/sw.js` (санітизація `redirected: true` для Cloudflare `308`, офлайн-мапінг `/privacy` ↔ `/privacy.html`, `/support` ↔ `/support.html`) + runtime-тести `ServiceWorker.test.ts`.
 - [ ] **Сесія 1C (Швидкість QA `< 4 с` + Linux CI + Kids Policy TS):** розділити `tools/qa_verify_all.py` на `--fast` (`< 4 с`) і `--full`, прибрати хардкод `NODE_BIN`/`JSC_BIN`, додати `.github/workflows/ci.yml` (Node 22 + Temurin JDK 21), Kids Policy скан для TS та фільтр свіжості `ipad-session.jsonl`.
 - [x] **Сесія 3A (Android Hardening):** P0 #4 і P1 #8 виконано в `v5.10` (`9ce2db7`, Сесія `3A-1`); P1 #9 (`onSaveInstanceState` у 5 ігрових Activity) виконано в `v5.11` (`775e0b6`, Сесія `3A-2`) з Robolectric-регресіями.
@@ -45,7 +46,7 @@
 
 | Рівень архітектури | Android Java 17 (JaCoCo `0.8.14` — фактичний гейт у `app/build.gradle`) | Web / iPadOS TS (Vitest V8 — ціль Етапів 1B–2C) |
 |---|---|---|
-| **Рівень 1 — Data & Content** (`data/`) | ✅ **Активний гейт:** `LevelRepository` ≥90%/85%, `ProgressManager` ≥95%/95%, `FamilyPhotoStore` ≥80%/70%, моделі ≥95%/90% | 🎯 **Ціль:** ≥ 92% line / ≥ 82% branch *(ще не підключено)* |
-| **Рівень 2 — Ports, Engine, Audio & Utils** (`ports/`, `engine/`, `audio/`, `ui/util/`) | ✅ **Активний гейт:** `ports` ≥90%/95%, `SoundManager` ≥85%/75%, `AdaptiveLayoutHelper` ≥95%/95% | 🎯 **Ціль:** ≥ 90% line / ≥ 80% branch *(включно з `DomainGuard`)* |
+| **Рівень 1 — Data & Content** (`data/`) | ✅ **Активний гейт:** `LevelRepository` ≥90%/85%, `ProgressManager` ≥95%/95%, `FamilyPhotoStore` ≥80%/70%, моделі ≥95%/90% | ✅ **Активний гейт (Сесія 1B):** `src/data/**` ≥ 92% line / ≥ 82% branch *(факт: 99.0% / 92.3%)* |
+| **Рівень 2 — Ports, Engine, Audio & Utils** (`ports/`, `engine/`, `audio/`, `ui/util/`) | ✅ **Активний гейт:** `ports` ≥90%/95%, `SoundManager` ≥85%/75%, `AdaptiveLayoutHelper` ≥95%/95% | ✅ **Активний гейт (Сесія 1B):** `engine/`, `audio/`, `ports/` ≥ 90% line / ≥ 80% branch *(факт: 97–100% / 85–100%)* |
 | **Рівень 3 — Views** (`ui/view/`, `views/`) | ✅ **Активний гейт:** пакет `ui.view` ≥90%/78% (усі 10 View ≥85–90% line) | 🎯 **Ціль:** ≥ 60% line (DOM-вью ≥ 80%; Canvas — Playwright visual/smoke) |
-| **Рівень 4 — Screens / Activities & `sw.js`** (`ui/`, `screens/`, `sw.js`) | ✅ **Активний гейт:** `AdultMathGateDialog` ≥85%/75%, `BaseChildActivity` ≥80%, 7 Activity ≥70–90% line | 🎯 **Ціль:** ≥ 70% line (`sw.js` & `ParentDashboardModal` ≥ 85%, `ScreenRouter` ≥ 90%) |
+| **Рівень 4 — Screens / Activities & `sw.js`** (`ui/`, `screens/`, `sw.js`) | ✅ **Активний гейт:** `AdultMathGateDialog` ≥85%/75%, `BaseChildActivity` ≥80%, 7 Activity ≥70–90% line | 🟡 **Частково активний (Сесія 1B):** `ParentDashboardModal` ≥ 85% *(92.7%)*, `ScreenRouter` ≥ 90% *(94.4%)*; `sw.js` ≥ 85% — у Сесії `2C` |

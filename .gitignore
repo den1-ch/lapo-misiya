@@ -21,6 +21,7 @@ ipad-app/node_modules/
 ipad-app/public/assets/
 ipad-app/public/icons/
 ipad-app/dist/
+ipad-app/coverage/
 ipad-app/.certs/
 ipad-app/.logs/
 ipad-app/ios/
