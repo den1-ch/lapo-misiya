@@ -4,7 +4,6 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Intent;
-import android.graphics.PorterDuff;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -23,9 +22,9 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
-import com.airbnb.lottie.LottieAnimationView;
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
@@ -50,6 +49,9 @@ import android.os.SystemClock;
  */
 public class WordBuilderActivity extends BaseChildActivity {
 
+    static final String STATE_ROUND = "state_round";
+    static final String STATE_WORD_INDEX = "state_word_index";
+
     private static int getBukvarTileDrawable(String letter) {
         return LevelRepository.isVowel(letter)
                 ? R.drawable.bg_tile_rose
@@ -66,7 +68,7 @@ public class WordBuilderActivity extends BaseChildActivity {
     private TextView btnReplayWord;
     private TextView btnNextWord;
     private TextView tvStars;
-    private LottieAnimationView lottieWordGlow;
+    private View celebrationWordGlow;
     private ConfettiView confettiView;
     private BubblePartyOverlayView bubblePartyView;
 
@@ -110,7 +112,26 @@ public class WordBuilderActivity extends BaseChildActivity {
         soundManager.preload(R.raw.prompt_word, R.raw.prompt_hint, R.raw.snd_success);
 
         bindViews();
-        selectRound(progressManager.getFirstEnabledRound());
+        isFirstWordLoad = (savedInstanceState == null);
+        int fallbackRound = progressManager.getFirstEnabledRound();
+        int initialRound = fallbackRound;
+        int initialWordIndex = 0;
+        if (savedInstanceState != null) {
+            int savedRound = savedInstanceState.getInt(STATE_ROUND, fallbackRound);
+            if (savedRound >= 1 && savedRound <= LevelRepository.getRoundCount()
+                    && progressManager.isRoundEnabled(savedRound)) {
+                initialRound = savedRound;
+                initialWordIndex = savedInstanceState.getInt(STATE_WORD_INDEX, 0);
+            }
+        }
+        selectRound(initialRound, initialWordIndex);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_ROUND, currentRound);
+        outState.putInt(STATE_WORD_INDEX, currentWordIndex);
     }
 
     private void bindViews() {
@@ -124,7 +145,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         btnReplayWord = findViewById(R.id.btnReplayWord);
         btnNextWord = findViewById(R.id.btnNextWord);
         tvStars = findViewById(R.id.tvStars);
-        lottieWordGlow = findViewById(R.id.lottieWordGlow);
+        celebrationWordGlow = findViewById(R.id.celebrationWordGlow);
         confettiView = findViewById(R.id.confettiView);
         bubblePartyView = findViewById(R.id.bubblePartyView);
 
@@ -151,7 +172,7 @@ public class WordBuilderActivity extends BaseChildActivity {
                 isWordCompleted = false;
                 soundManager.cancelSequence();
                 soundManager.playEffect(R.raw.snd_pop);
-                selectRound(r);
+                selectRound(r, 0);
             });
         }
 
@@ -216,20 +237,14 @@ public class WordBuilderActivity extends BaseChildActivity {
         }
     }
 
-    private void selectRound(int round) {
+    private void selectRound(int round, int initialWordIndex) {
         handler.removeCallbacksAndMessages(null);
         currentRound = round;
-        currentWordIndex = 0;
         roundWords = LevelRepository.getWordsForRound(round);
+        currentWordIndex = clampIndex(initialWordIndex, roundWords.size());
 
         for (int i = 0; i < roundPills.length; i++) {
-            boolean active = (i + 1) == round;
-            roundPills[i].setBackgroundResource(
-                    active ? R.drawable.bg_round_pill_active : R.drawable.bg_round_pill_inactive
-            );
-            roundPills[i].setTextColor(ContextCompat.getColor(
-                    this, active ? R.color.white : R.color.text_navy
-            ));
+            stylePillChip(roundPills[i], (i + 1) == round);
         }
 
         for (WordTask t : roundWords) {
@@ -247,7 +262,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         currentWordIndex++;
         if (currentWordIndex >= roundWords.size()) {
             int nextRound = findNextEnabledRound(currentRound);
-            selectRound(nextRound);
+            selectRound(nextRound, 0);
         } else {
             loadCurrentWord();
         }
@@ -277,7 +292,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         String word = task.getTargetWord();
         int len = word.length();
 
-        lottieWordGlow.setVisibility(View.GONE);
+        JuicyTouchHelper.resetCelebrationRing(celebrationWordGlow);
         ivCharacter.animate().cancel();
         bindCharacterImage(ivCharacter, task.getImageResId());
         android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
@@ -705,8 +720,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         ivCharacter.setAlpha(1f);
         playUniqueLivingSceneAnimation(word);
 
-        lottieWordGlow.setVisibility(View.VISIBLE);
-        lottieWordGlow.playAnimation();
+        JuicyTouchHelper.playCelebrationRingBurst(celebrationWordGlow);
 
         tvCharacterBadge.setBackgroundResource(R.drawable.bg_listen_pill);
         tvCharacterBadge.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
@@ -836,14 +850,11 @@ public class WordBuilderActivity extends BaseChildActivity {
         return new Rect(loc[0], loc[1], loc[0] + view.getWidth(), loc[1] + view.getHeight());
     }
 
-    private int dpToPx(int dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
-    }
-
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         cancelHintAnimation();
+        JuicyTouchHelper.resetCelebrationRing(celebrationWordGlow);
         super.onDestroy();
     }
 }

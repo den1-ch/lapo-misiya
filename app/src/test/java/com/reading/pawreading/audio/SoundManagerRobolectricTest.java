@@ -103,7 +103,7 @@ public class SoundManagerRobolectricTest {
         assertEquals(2415L, soundManager.getDurationMs(R.raw.snd_praise));
         assertEquals(826L, soundManager.getDurationMs(R.raw.snd_m_loop));
         assertEquals(826L, soundManager.getDurationMs(R.raw.snd_m_loop));
-        assertEquals("Не-RIFF ресурс дає fallback 600 мс", 600L, soundManager.getDurationMs(R.raw.confetti));
+        assertEquals("Не-RIFF ресурс дає fallback 600 мс", 600L, soundManager.getDurationMs(R.drawable.ic_launcher_foreground));
         assertEquals("Неіснуючий resId дає fallback 600 мс", 600L, soundManager.getDurationMs(999_999));
     }
 

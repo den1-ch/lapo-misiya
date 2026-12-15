@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
@@ -14,6 +15,7 @@ import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -36,6 +38,8 @@ import com.reading.pawreading.ui.view.PuppyMascotView;
  * - Керує емоціями живого цуценяти Тосі (PuppyMascotView), якщо воно присутнє на екрані
  */
 public abstract class BaseChildActivity extends AppCompatActivity {
+
+    static final String STATE_TASK_INDEX = "state_task_index";
 
     @Nullable
     protected PuppyMascotView mascotView;
@@ -112,6 +116,35 @@ public abstract class BaseChildActivity extends AppCompatActivity {
         } else {
             target.setImageResource(defaultDrawableRes);
         }
+    }
+
+    /**
+     * Безпечно відновлює індекс завдання з {@link Bundle} у межах {@code [0, size - 1]}.
+     */
+    protected static int restoreClampedIndex(@Nullable Bundle savedInstanceState, @NonNull String key, int size) {
+        if (savedInstanceState == null || size <= 0) {
+            return 0;
+        }
+        return clampIndex(savedInstanceState.getInt(key, 0), size);
+    }
+
+    /**
+     * Обмежує індекс у допустимі межі {@code [0, size - 1]} (або {@code 0}, якщо список порожній).
+     */
+    protected static int clampIndex(int index, int size) {
+        if (size <= 0) {
+            return 0;
+        }
+        return Math.max(0, Math.min(index, size - 1));
+    }
+
+    protected void stylePillChip(@NonNull TextView pill, boolean active) {
+        pill.setBackgroundResource(active ? R.drawable.bg_round_pill_active : R.drawable.bg_round_pill_inactive);
+        pill.setTextColor(ContextCompat.getColor(this, active ? R.color.white : R.color.text_navy));
+    }
+
+    protected int dpToPx(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     private void bindCommonChildUi() {

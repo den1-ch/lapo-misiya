@@ -24,6 +24,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
 import com.reading.pawreading.R;
@@ -99,11 +100,19 @@ public class SyllableTrainActivity extends BaseChildActivity {
         soundManager = SoundManager.getInstance(this);
         progressManager = new ProgressManager(this);
         tasks = LevelRepository.getTrainTasks();
+        currentTaskIdx = restoreClampedIndex(savedInstanceState, STATE_TASK_INDEX, tasks.size());
+        isFirstLoad = (savedInstanceState == null);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
         preloadTrainAudio();
         bindViews();
         loadTrainTask();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TASK_INDEX, currentTaskIdx);
     }
 
     private void preloadTrainAudio() {
@@ -570,10 +579,6 @@ public class SyllableTrainActivity extends BaseChildActivity {
         int[] loc = new int[2];
         view.getLocationOnScreen(loc);
         return new Rect(loc[0], loc[1], loc[0] + view.getWidth(), loc[1] + view.getHeight());
-    }
-
-    private int dpToPx(int dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     @Override

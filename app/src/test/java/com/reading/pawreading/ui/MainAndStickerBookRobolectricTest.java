@@ -4,11 +4,13 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.reading.pawreading.R;
@@ -26,10 +28,13 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowSoundPool;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -212,5 +217,88 @@ public class MainAndStickerBookRobolectricTest {
         assertNotNull(next);
         assertEquals(MainActivity.class.getName(), next.getComponent().getClassName());
         assertTrue(activity.isFinishing());
+    }
+
+    @Test
+    public void stickerBookRecreatePreservesActiveThemeWithoutReplayingPrompt() {
+        ProgressManager pm = new ProgressManager(appContext);
+        pm.unlockWordSticker("МАМА");
+        LevelRepository.ThemeInfo familyTheme = LevelRepository.getThemes().get(2);
+
+        try (ActivityScenario<StickerBookActivity> scenario = ActivityScenario.launch(StickerBookActivity.class)) {
+            scenario.onActivity(activity -> {
+                mainLooper.idleFor(Duration.ofMillis(350L));
+                LinearLayout rows = activity.findViewById(R.id.stickersRowsContainer);
+                TextView themeChip = null;
+                for (TextView tv : UiTestSupport.collectTextViews(rows)) {
+                    if (tv.getText() != null && tv.getText().toString().contains(familyTheme.title)) {
+                        themeChip = tv;
+                        break;
+                    }
+                }
+                assertNotNull(themeChip);
+                themeChip.performClick();
+                mainLooper.idle();
+                assertEquals(familyTheme.id, ReflectionHelpers.getField(activity, "activeThemeId"));
+            });
+
+            ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+            shadowPool.notifyResourceLoaded(R.raw.prompt_stickers, true);
+            shadowPool.clearPlayed();
+
+            scenario.recreate();
+            mainLooper.idleFor(Duration.ofMillis(450L));
+
+            scenario.onActivity(activity -> {
+                assertEquals("Після recreate() має зберегтися активна тема " + familyTheme.id,
+                        familyTheme.id, ReflectionHelpers.getField(activity, "activeThemeId"));
+                LinearLayout rows = activity.findViewById(R.id.stickersRowsContainer);
+                int expectedRows = 1 + (int) Math.ceil(LevelRepository.getWordsForTheme(familyTheme.id).size() / 3.0);
+                assertEquals("Сітка має показувати лише слова вибраної теми", expectedRows, rows.getChildCount());
+                assertNotNull(UiTestSupport.findFirstTextViewWithText(rows, "МАМА", false));
+            });
+            assertFalse("Після recreate() prompt_stickers не повинен програватися повторно",
+                    shadowPool.wasResourcePlayed(R.raw.prompt_stickers));
+        }
+    }
+
+    @Test
+    public void stickerBookCorruptedSavedInstanceStateFallsBackToAllThemeAndClampsBaseHelpers() {
+        // Порожній рядок теми -> фолбек на "all"
+        Bundle emptyTheme = new Bundle();
+        emptyTheme.putString(StickerBookActivity.STATE_ACTIVE_THEME, "");
+        stickerController = Robolectric.buildActivity(StickerBookActivity.class).setup(emptyTheme);
+        mainLooper.idle();
+        assertEquals("all", ReflectionHelpers.getField(stickerController.get(), "activeThemeId"));
+        UiTestSupport.destroyQuietly(stickerController);
+
+        // Відсутній (null) рядок теми -> фолбек на "all"
+        Bundle nullTheme = new Bundle();
+        stickerController = Robolectric.buildActivity(StickerBookActivity.class).setup(nullTheme);
+        mainLooper.idle();
+        assertEquals("all", ReflectionHelpers.getField(stickerController.get(), "activeThemeId"));
+        UiTestSupport.destroyQuietly(stickerController);
+
+        // Невідома тема -> фолбек на "all"
+        Bundle unknownTheme = new Bundle();
+        unknownTheme.putString(StickerBookActivity.STATE_ACTIVE_THEME, "corrupted_unknown_theme");
+        stickerController = Robolectric.buildActivity(StickerBookActivity.class).setup(unknownTheme);
+        mainLooper.idle();
+        assertEquals("all", ReflectionHelpers.getField(stickerController.get(), "activeThemeId"));
+        UiTestSupport.destroyQuietly(stickerController);
+
+        // Явний "all" -> лишається "all"
+        Bundle explicitAll = new Bundle();
+        explicitAll.putString(StickerBookActivity.STATE_ACTIVE_THEME, "all");
+        stickerController = Robolectric.buildActivity(StickerBookActivity.class).setup(explicitAll);
+        mainLooper.idle();
+        assertEquals("all", ReflectionHelpers.getField(stickerController.get(), "activeThemeId"));
+
+        // Граничні випадки спільних хелперів BaseChildActivity
+        assertEquals(0, BaseChildActivity.restoreClampedIndex(null, BaseChildActivity.STATE_TASK_INDEX, 5));
+        assertEquals(0, BaseChildActivity.restoreClampedIndex(explicitAll, BaseChildActivity.STATE_TASK_INDEX, 0));
+        assertEquals(0, BaseChildActivity.clampIndex(5, 0));
+        assertEquals(0, BaseChildActivity.clampIndex(-4, 5));
+        assertEquals(4, BaseChildActivity.clampIndex(99, 5));
     }
 }

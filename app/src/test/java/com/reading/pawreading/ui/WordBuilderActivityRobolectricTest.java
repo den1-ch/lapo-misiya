@@ -1,12 +1,16 @@
 package com.reading.pawreading.ui;
 
 import android.content.Context;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.core.content.ContextCompat;
+import androidx.lifecycle.Lifecycle;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.reading.pawreading.R;
@@ -23,6 +27,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowSoundPool;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
@@ -104,7 +109,7 @@ public class WordBuilderActivityRobolectricTest {
         View pool = activity.findViewById(R.id.lettersPoolContainer);
         TextView tvBadge = activity.findViewById(R.id.tvCharacterBadge);
         ImageView ivCharacter = activity.findViewById(R.id.ivCharacter);
-        View lottieGlow = activity.findViewById(R.id.lottieWordGlow);
+        View celebrationGlow = activity.findViewById(R.id.celebrationWordGlow);
 
         assertEquals(View.VISIBLE, btnNextWord.getVisibility());
         assertEquals(View.VISIBLE, wordActionRow.getVisibility());
@@ -124,8 +129,13 @@ public class WordBuilderActivityRobolectricTest {
                 tvBadge.getText().toString().startsWith(firstWord.getTargetWord()));
         assertNull("Кольоровий фільтр силуету має бути знятий", ivCharacter.getColorFilter());
         assertEquals(1.0f, ivCharacter.getAlpha(), 0.01f);
-        assertEquals(View.VISIBLE, lottieGlow.getVisibility());
+        assertEquals(View.VISIBLE, celebrationGlow.getVisibility());
         assertEquals(View.VISIBLE, btnNextWord.getVisibility());
+
+        // Після природного завершення ObjectAnimator кільце самостійно зникає
+        mainLooper.idleFor(Duration.ofMillis(1300L));
+        assertEquals(View.GONE, celebrationGlow.getVisibility());
+        assertNull(celebrationGlow.getTag());
     }
 
     @Test
@@ -228,6 +238,109 @@ public class WordBuilderActivityRobolectricTest {
         TextView firstSlot = (TextView) slots.getChildAt(0);
         assertEquals(String.valueOf(target.charAt(0)), firstSlot.getText().toString());
         firstSlot.performClick();
+    }
+
+    @Test
+    public void recreatePreservesRoundAndWordIndexWithoutReplayingInitialTutorial() {
+        List<WordTask> round3Words = LevelRepository.getWordsForRound(3);
+        try (ActivityScenario<WordBuilderActivity> scenario = ActivityScenario.launch(WordBuilderActivity.class)) {
+            scenario.onActivity(activity -> {
+                mainLooper.idle();
+                activity.findViewById(R.id.pillRound3).performClick();
+                mainLooper.idle();
+            });
+            scenario.moveToState(Lifecycle.State.STARTED);
+            scenario.moveToState(Lifecycle.State.RESUMED);
+            scenario.onActivity(activity -> {
+                mainLooper.idle();
+                completeCurrentWordByTapping(activity, round3Words.get(0).getTargetWord());
+                activity.findViewById(R.id.btnNextWord).performClick();
+                mainLooper.idle();
+            });
+            scenario.moveToState(Lifecycle.State.STARTED);
+            scenario.moveToState(Lifecycle.State.RESUMED);
+            scenario.onActivity(activity -> {
+                mainLooper.idle();
+                completeCurrentWordByTapping(activity, round3Words.get(1).getTargetWord());
+                activity.findViewById(R.id.btnNextWord).performClick();
+                mainLooper.idle();
+                assertEquals(3, (int) ReflectionHelpers.getField(activity, "currentRound"));
+                assertEquals(2, (int) ReflectionHelpers.getField(activity, "currentWordIndex"));
+            });
+
+            ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+            shadowPool.notifyResourceLoaded(R.raw.prompt_word, true);
+            shadowPool.clearPlayed();
+
+            scenario.recreate();
+            mainLooper.idleFor(Duration.ofMillis(600L));
+
+            scenario.onActivity(activity -> {
+                assertEquals("Після recreate() має зберегтися Раунд 3",
+                        3, (int) ReflectionHelpers.getField(activity, "currentRound"));
+                assertEquals("Після recreate() має зберегтися індекс слова 2",
+                        2, (int) ReflectionHelpers.getField(activity, "currentWordIndex"));
+                assertFalse("Після recreate() isFirstWordLoad має бути false",
+                        (boolean) ReflectionHelpers.getField(activity, "isFirstWordLoad"));
+                LinearLayout slots = activity.findViewById(R.id.slotsContainer);
+                assertEquals(round3Words.get(2).getTargetWord().length(), slots.getChildCount());
+                TextView pill3 = activity.findViewById(R.id.pillRound3);
+                TextView pill1 = activity.findViewById(R.id.pillRound1);
+                assertEquals(ContextCompat.getColor(activity, R.color.white), pill3.getCurrentTextColor());
+                assertEquals(ContextCompat.getColor(activity, R.color.text_navy), pill1.getCurrentTextColor());
+            });
+            assertFalse("Після recreate() довгий prompt_word не повинен програватися повторно",
+                    shadowPool.wasResourcePlayed(R.raw.prompt_word));
+        }
+    }
+
+    @Test
+    public void corruptedSavedInstanceStateClampsWordIndexAndFallsBackFromDisabledOrInvalidRound() {
+        List<WordTask> round2Words = LevelRepository.getWordsForRound(2);
+
+        // Завеликий індекс слова у валідному раунді клемпиться до останнього слова
+        Bundle tooLarge = new Bundle();
+        tooLarge.putInt(WordBuilderActivity.STATE_ROUND, 2);
+        tooLarge.putInt(WordBuilderActivity.STATE_WORD_INDEX, 999);
+        controller = Robolectric.buildActivity(WordBuilderActivity.class).setup(tooLarge);
+        mainLooper.idle();
+        WordBuilderActivity activity = controller.get();
+        assertEquals(2, (int) ReflectionHelpers.getField(activity, "currentRound"));
+        assertEquals(round2Words.size() - 1, (int) ReflectionHelpers.getField(activity, "currentWordIndex"));
+        assertFalse((boolean) ReflectionHelpers.getField(activity, "isFirstWordLoad"));
+        UiTestSupport.destroyQuietly(controller);
+
+        // Від'ємний індекс слова клемпиться до 0
+        Bundle negative = new Bundle();
+        negative.putInt(WordBuilderActivity.STATE_ROUND, 2);
+        negative.putInt(WordBuilderActivity.STATE_WORD_INDEX, -5);
+        controller = Robolectric.buildActivity(WordBuilderActivity.class).setup(negative);
+        mainLooper.idle();
+        assertEquals(2, (int) ReflectionHelpers.getField(controller.get(), "currentRound"));
+        assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentWordIndex"));
+        UiTestSupport.destroyQuietly(controller);
+
+        // Вимкнений раунд робить фолбек на getFirstEnabledRound() зі словом 0
+        ProgressManager pm = new ProgressManager(appContext);
+        assertTrue(pm.setRoundEnabled(1, false));
+        assertTrue(pm.setRoundEnabled(2, false));
+        Bundle disabledRound = new Bundle();
+        disabledRound.putInt(WordBuilderActivity.STATE_ROUND, 2);
+        disabledRound.putInt(WordBuilderActivity.STATE_WORD_INDEX, 3);
+        controller = Robolectric.buildActivity(WordBuilderActivity.class).setup(disabledRound);
+        mainLooper.idle();
+        assertEquals(3, (int) ReflectionHelpers.getField(controller.get(), "currentRound"));
+        assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentWordIndex"));
+        UiTestSupport.destroyQuietly(controller);
+
+        // Неіснуючий номер раунду робить фолбек на getFirstEnabledRound()
+        Bundle invalidRound = new Bundle();
+        invalidRound.putInt(WordBuilderActivity.STATE_ROUND, 99);
+        invalidRound.putInt(WordBuilderActivity.STATE_WORD_INDEX, 4);
+        controller = Robolectric.buildActivity(WordBuilderActivity.class).setup(invalidRound);
+        mainLooper.idle();
+        assertEquals(3, (int) ReflectionHelpers.getField(controller.get(), "currentRound"));
+        assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentWordIndex"));
     }
 
     private WordBuilderActivity launchActivity() {

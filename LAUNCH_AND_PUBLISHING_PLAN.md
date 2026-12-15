@@ -1,6 +1,6 @@
 # План запуску та публікації «Лапо-Місія» (PawReading)
 
-**Версія плану:** 1.2 (оновлено до збірки `v5.10` / `versionCode 37`)  
+**Версія плану:** 1.3 (оновлено до збірки `v5.11` / `versionCode 38`)  
 **Дата:** 2026-12-14  
 **Цільові платформи:**  
 1. **Фаза 1:** Публічний Web / PWA на **Cloudflare** (`https://read.orbitatomlab.com`)  
@@ -175,9 +175,9 @@ flowchart LR
   - [x] Додати захист від подвійного кліку (`isLaunching`) в `MainActivity.animateCardLaunch()`.
   - [x] Замінити `PorterDuff.Mode.SRC_IN` у `StickerBookActivity.java` на м'який ч/б силует (як на iPadOS).
   - [x] Виправити `android:contentDescription` кнопок `btnHome` (замінити `@string/app_name` на `@string/btn_home_desc` — «На головну»).
-- [ ] **2.6 Оптимізація розміру бандла (`~14 MB → ~5 MB`):**
-  - Опційно замінити `confetti.json` (719 байт) на нативний `ObjectAnimator` і прибрати залежність `com.airbnb.android:lottie:6.4.0`.
-  - Опційно конвертувати 153 неголосових/незациклених `.wav` для Android у `.ogg` (додавши build-time таблицю тривалостей замість 44-байтного RIFF-парсера у `SoundManager.java`).
+- [x] **2.6 Оптимізація розміру бандла (`app-release.aab` < 9 MiB, без порушення SSOT `.wav`):** *(виконано у `v5.11` / `vc 38`: замінено 719-байтний `confetti.json` та `LottieAnimationView` у `SyllableBridgeActivity` і `WordBuilderActivity` на нативний `bg_celebration_ring.xml` + `ObjectAnimator`/`AnimatorSet` у `JuicyTouchHelper`, вилучено `com.airbnb.android:lottie:6.4.0` з `app/build.gradle` та правило Lottie з `app/proguard-rules.pro`; фінальний `app-release.aab` зменшився з `9 436 047` байт (`9.00 MiB`) до **`9 207 418` байт (`8.78 MiB`, `-223 КіБ`)**. Конвертацію `.wav` → `.ogg` на Android свідомо пропущено, оскільки бандл уже `< 9 MiB`, а відмова від `.ogg` зберігає єдине джерело аудіо SSOT `shared-assets/res/raw/*.wav` за `AGENTS.md` Rule 1.1)*
+  - [x] Замінити `confetti.json` (719 байт) на нативний `ObjectAnimator` і прибрати залежність `com.airbnb.android:lottie:6.4.0`.
+  - [x] *(Пропущено свідомо)* Конвертація 153 `.wav` → `.ogg` не потрібна: `app-release.aab` уже `8.78 MiB` (`< 9 MiB`), зберігаємо SSOT `shared-assets/res/raw/*.wav` та 44-байтний RIFF-парсер у `SoundManager.java`.
 
 ### 5.3 Вітрина Google Play та Closed Testing (12 тестерів / 14 днів)
 - [ ] **2.7 Підготовка креативів і текстів (UK + EN):**
@@ -241,7 +241,7 @@ flowchart LR
 
 ## 8. Трекер тестування, покриття та QA-готовності до сторів
 
-> Єдиний чекліст за результатами технічного аудиту тестування (`v5.7` → `v5.10`), узгоджений із 4-рівневою моделлю `Рівень 4 → 3 → 2 → 1` та `Session Size Budget` (`.agent/rules/architecture-and-policy.md`).
+> Єдиний чекліст за результатами технічного аудиту тестування (`v5.7` → `v5.11`), узгоджений із 4-рівневою моделлю `Рівень 4 → 3 → 2 → 1` та `Session Size Budget` (`.agent/rules/architecture-and-policy.md`).
 
 ### 8.1 Критичні ризики перед сторами (P0 / P1)
 
@@ -253,7 +253,7 @@ flowchart LR
 - [x] **P0 #4 — Захист `FamilyPhotoStore.java` від OOM / втрати фото при збої I/O:** виконано в `v5.10` (Сесія 3A-1) — `catch (Throwable)` у `savePhotoFromUri()`, безпечний atomic swap через `Files.move(..., REPLACE_EXISTING, ATOMIC_MOVE)` із фолбеком без видалення старого файлу до успішного збереження нового, гарантований `medallion.recycle()`, `getCachedBitmap()` і фонове декодування портретів на `photoExecutor` у `ParentDashboardActivity` із контролем покоління та захистом від `RejectedExecutionException`.
 - [ ] **P0 #7 — Capacitor iOS Kids Review (`target="_blank"` на відносні `*.html` + подвійний splash):** реалізувати в межах Фази 3 (`3.3`) разом із `npx cap add ios`.
 - [x] **P1 #8 — Нескінченний `postInvalidateOnAnimation()` у 5 Android Custom Views (блокер Espresso):** виконано в `v5.10` (Сесія 3A-1) — додано `ValueAnimator.areAnimatorsEnabled()` у `onDraw()` для `AdventureValleyMapView`, `PuppyMascotView`, `BalloonSkySceneView`, `FoilBalloonView` і `TrainLandscapeView` із Robolectric-регресією.
-- [ ] **P1 #9 — Поворот екрана та подвійний клік на Android:** `isLaunching` у `MainActivity` виконано в `v5.9` (`0ef132e`); залишився `onSaveInstanceState` для збереження раунду/індексу в 5 ігрових Activity *(Сесія 3A)*.
+- [x] **P1 #9 — Поворот екрана та подвійний клік на Android:** `isLaunching` у `MainActivity` виконано в `v5.9` (`0ef132e`); у `v5.11` (Сесія 3A-2) додано `onSaveInstanceState` і безпечне відновлення стану (з bounds-клемпом і без повтору довгого туторіалу) в усіх 5 ігрових Activity (`WordBuilderActivity`, `SyllableBridgeActivity`, `BalloonPopActivity`, `SyllableTrainActivity`, `StickerBookActivity`) із Robolectric-регресіями `scenario.recreate()` і пошкоджених `Bundle`.
 - [ ] **P1 #10 — Сліпа зона CSS/layout Web, мок `audio-manifest.json`, `DomainGuard` (`0%`) та Accessibility `btnHome`:** `btnHome` `contentDescription` виконано в `v5.9` (`0ef132e`); решта закривається у Сесіях `1B`, `1C`, `3C`.
 
 ### 8.2 Чекліст QA-сесій (`Етапи 1–3`, формат `🟢 Green Zone`)
@@ -266,7 +266,7 @@ flowchart LR
 - [ ] **Сесія 1B (Web Vitest `3.2+` + `@vitest/coverage-v8` + `happy-dom`):** чесний V8 line/branch coverage за `~1.2 с`; тести `DomainGuard.ts`, `DataLayer` (`QuotaExceededError`, битий JSON), `AudioAndEngine` (реальний плоский `audio-manifest.json`), `ParentDashboardModal` (`keydown`, 2-кроковий Reset).
 - [ ] **Сесія 2C (Web Service Worker P0 #5):** фікс `ipad-app/public/sw.js` (санітизація `redirected: true` для Cloudflare `308`, офлайн-мапінг `/privacy` ↔ `/privacy.html`, `/support` ↔ `/support.html`) + runtime-тести `ServiceWorker.test.ts` (перевіривши фактичні HTTP-статуси `read.orbitatomlab.com`).
 - [ ] **Сесія 1C (Швидкість QA `< 4 с` + Linux CI + Kids Policy TS):** розділити `tools/qa_verify_all.py` на `--fast` (`< 4 с`) і `--full`, прибрати хардкод `NODE_BIN`/`JSC_BIN`, додати `.github/workflows/ci.yml` (Node 22 + Temurin JDK 21), Kids Policy скан для TS та фільтр свіжості `ipad-session.jsonl`.
-- [ ] **Сесія 3A (Android Hardening):** P0 #4 і P1 #8 виконано в `v5.10` (Сесія 3A-1); залишився P1 #9 (`onSaveInstanceState` у 5 ігрових Activity) з Robolectric-регресіями *(Сесія 3A-2)*.
+- [x] **Сесія 3A (Android Hardening):** P0 #4 і P1 #8 виконано в `v5.10` (Сесія 3A-1); P1 #9 (`onSaveInstanceState` у 5 ігрових Activity + Robolectric-регресії `recreate()` і пошкоджених `Bundle`) виконано в `v5.11` (Сесія 3A-2).
 - [ ] **Сесія 3B (Android Instrumented Espresso + R8 Smoke):** `app/src/androidTest/` для 7 Activity у portrait + landscape + tablet (`sw600dp`), перевірка `WindowInsets`/`displayCutout`, Gradle Managed Devices (`pixel6Api35`, `pixelTabletApi36`) + димовий прогін мініфікованого `app-release.aab`.
 - [ ] **Сесія 3C (Real Browser Playwright E2E):** ізольований `e2e-playwright/` (`webkit` + `chromium` проти прод Vite `ipad-app/dist/` — 7 реальних viewport-ів CSS, справжній офлайн `sw.js`, Canvas-кроп «Сімейних фото», Батьківський шлюз).
 

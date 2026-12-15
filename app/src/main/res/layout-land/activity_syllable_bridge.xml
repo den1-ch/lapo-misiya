@@ -393,14 +393,14 @@
         </LinearLayout>
     </FrameLayout>
 
-    <com.airbnb.lottie.LottieAnimationView
-        android:id="@+id/lottieBurst"
-        android:layout_width="180dp"
-        android:layout_height="180dp"
+    <View
+        android:id="@+id/celebrationBurstRing"
+        android:layout_width="116dp"
+        android:layout_height="116dp"
+        android:background="@drawable/bg_celebration_ring"
         android:elevation="15dp"
-        android:visibility="gone"
-        app:lottie_loop="false"
-        app:lottie_rawRes="@raw/confetti" />
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
     <com.reading.pawreading.ui.view.ConfettiView
         android:id="@+id/confettiView"

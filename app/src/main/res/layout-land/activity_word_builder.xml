@@ -66,14 +66,14 @@
                     android:background="@drawable/bg_character_stage"
                     android:clipChildren="false">
 
-                    <com.airbnb.lottie.LottieAnimationView
-                        android:id="@+id/lottieWordGlow"
-                        android:layout_width="@dimen/word_character_stage_size"
-                        android:layout_height="@dimen/word_character_stage_size"
+                    <View
+                        android:id="@+id/celebrationWordGlow"
+                        android:layout_width="@dimen/word_character_img_size"
+                        android:layout_height="@dimen/word_character_img_size"
                         android:layout_gravity="center"
-                        android:visibility="gone"
-                        app:lottie_loop="false"
-                        app:lottie_rawRes="@raw/confetti" />
+                        android:background="@drawable/bg_celebration_ring"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
 
                     <ImageView
                         android:id="@+id/ivCharacter"

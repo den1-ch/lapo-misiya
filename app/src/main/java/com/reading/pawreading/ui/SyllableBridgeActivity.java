@@ -19,10 +19,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 
-import com.airbnb.lottie.LottieAnimationView;
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
@@ -47,6 +45,8 @@ import java.util.Random;
  * - Світловий райдужний промінь «Acoustic Fusion Beam» між приголосною машинки та голосною острова
  */
 public class SyllableBridgeActivity extends BaseChildActivity {
+
+    static final String STATE_BRIDGE_MODE = "state_bridge_mode";
 
     private View playgroundContainer;
     private BridgeRiverView bridgeRiverView;
@@ -75,7 +75,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
     private ImageView ivMergedWordPic;
     private View bottomActionRow;
 
-    private LottieAnimationView lottieBurst;
+    private View celebrationBurstRing;
     private ConfettiView confettiView;
     private BubblePartyOverlayView bubblePartyView;
 
@@ -134,8 +134,12 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         soundManager = SoundManager.getInstance(this);
         progressManager = new ProgressManager(this);
         tasks = LevelRepository.getSyllableTasks();
+        currentTaskIndex = restoreClampedIndex(savedInstanceState, STATE_TASK_INDEX, tasks.size());
+        currentBridgeMode = (savedInstanceState != null && savedInstanceState.getInt(STATE_BRIDGE_MODE, 1) == 2) ? 2 : 1;
 
         bindViews();
+        stylePillChip(pillBridgeMode1, currentBridgeMode == 1);
+        stylePillChip(pillBridgeMode2, currentBridgeMode == 2);
         startAmbientSceneAnimations();
         preloadAllSyllableAudio();
         setupTouchControls();
@@ -143,13 +147,24 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         playgroundContainer.post(() -> {
             loadCurrentTask(true);
             SyllableTask first = tasks.get(currentTaskIndex);
-            mascotListen(2300L);
-            soundManager.playSequence(
-                    SoundManager.pauseStep(260L, null),
-                    SoundManager.step(R.raw.prompt_bridge, 480L),
-                    SoundManager.step(first.getSoundResultRes(), 0L)
-            );
+            mascotListen(savedInstanceState == null ? 2300L : 1500L);
+            if (savedInstanceState == null) {
+                soundManager.playSequence(
+                        SoundManager.pauseStep(260L, null),
+                        SoundManager.step(R.raw.prompt_bridge, 480L),
+                        SoundManager.step(first.getSoundResultRes(), 0L)
+                );
+            } else {
+                soundManager.playVoiceAfterPause(first.getSoundResultRes(), 260L);
+            }
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TASK_INDEX, currentTaskIndex);
+        outState.putInt(STATE_BRIDGE_MODE, currentBridgeMode);
     }
 
     private void bindViews() {
@@ -180,7 +195,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         ivMergedWordPic = findViewById(R.id.ivMergedWordPic);
         bottomActionRow = findViewById(R.id.bottomActionRow);
 
-        lottieBurst = findViewById(R.id.lottieBurst);
+        celebrationBurstRing = findViewById(R.id.celebrationBurstRing);
         confettiView = findViewById(R.id.confettiView);
         bubblePartyView = findViewById(R.id.bubblePartyView);
 
@@ -279,18 +294,8 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         soundManager.cancelSequence();
         soundManager.playEffect(R.raw.snd_pop);
         currentBridgeMode = mode;
-
-        boolean m1 = (mode == 1);
-        pillBridgeMode1.setBackgroundResource(
-                m1 ? R.drawable.bg_round_pill_active : R.drawable.bg_round_pill_inactive
-        );
-        pillBridgeMode1.setTextColor(ContextCompat.getColor(this, m1 ? R.color.white : R.color.text_navy));
-
-        pillBridgeMode2.setBackgroundResource(
-                !m1 ? R.drawable.bg_round_pill_active : R.drawable.bg_round_pill_inactive
-        );
-        pillBridgeMode2.setTextColor(ContextCompat.getColor(this, !m1 ? R.color.white : R.color.text_navy));
-
+        stylePillChip(pillBridgeMode1, mode == 1);
+        stylePillChip(pillBridgeMode2, mode == 2);
         bridgeRiverView.setForkMode(mode == 2);
         loadCurrentTask(false);
         mascotListen(1500L);
@@ -347,7 +352,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
         mergeResultBanner.setVisibility(View.GONE);
         bottomActionRow.setVisibility(View.GONE);
-        lottieBurst.setVisibility(View.GONE);
+        JuicyTouchHelper.resetCelebrationRing(celebrationBurstRing);
 
         targetIsOnUpperIsland = random.nextBoolean();
         bridgeRiverView.setForkMode(currentBridgeMode == 2);
@@ -677,10 +682,11 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
         JuicyTouchHelper.bounceJoyfully(targetIslandView);
 
-        lottieBurst.setX(targetIslandView.getX() + targetIslandView.getWidth() * 0.5f - dpToPx(110));
-        lottieBurst.setY(targetIslandView.getY() + targetIslandView.getHeight() * 0.5f - dpToPx(110));
-        lottieBurst.setVisibility(View.VISIBLE);
-        lottieBurst.playAnimation();
+        float ringHalfW = celebrationBurstRing.getLayoutParams().width * 0.5f;
+        float ringHalfH = celebrationBurstRing.getLayoutParams().height * 0.5f;
+        celebrationBurstRing.setX(targetIslandView.getX() + targetIslandView.getWidth() * 0.5f - ringHalfW);
+        celebrationBurstRing.setY(targetIslandView.getY() + targetIslandView.getHeight() * 0.5f - ringHalfH);
+        JuicyTouchHelper.playCelebrationRingBurst(celebrationBurstRing);
 
         mascotCelebrate();
         ivPuppyHelper.animate()
@@ -745,15 +751,12 @@ public class SyllableBridgeActivity extends BaseChildActivity {
                 .start();
     }
 
-    private int dpToPx(int dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
-    }
-
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if (cloudLeftAnim != null) cloudLeftAnim.cancel();
         if (cloudRightAnim != null) cloudRightAnim.cancel();
+        JuicyTouchHelper.resetCelebrationRing(celebrationBurstRing);
         super.onDestroy();
     }
 }

@@ -116,7 +116,7 @@ def gate_2_shared_assets_audit() -> None:
     java_text = ANDROID_LEVEL_REPO.read_text(encoding="utf-8")
     for m in re.finditer(r"\bR\.raw\.([a-z0-9_]+)\b", java_text):
         aid = m.group(1)
-        if aid != "confetti" and aid not in available_wavs:
+        if aid not in available_wavs:
             missing_audio.append(f"LevelRepository.java: R.raw.{aid}")
 
     if missing_audio:
@@ -420,6 +420,24 @@ def verify_svg_regressions() -> None:
         l_txt = layout_xml.read_text(encoding="utf-8")
         if re.search(r'id/btnHome"[^>]*contentDescription="@string/app_name"', l_txt, re.DOTALL):
             raise RuntimeError(f"❌ Регресія Фази 2.5: {layout_xml.relative_to(REPO_ROOT)} використовує @string/app_name для btnHome замість @string/btn_home_desc!")
+
+    # 12. Регресія Фази 2.6 (v5.11): вилучено Lottie + confetti.json, замінено на нативний bg_celebration_ring.xml + ObjectAnimator
+    confetti_json = android_res / "raw" / "confetti.json"
+    if confetti_json.exists():
+        raise RuntimeError("❌ Регресія Фази 2.6: застарілий app/src/main/res/raw/confetti.json має бути видалений!")
+    if "com.airbnb.android:lottie" in gradle_txt:
+        raise RuntimeError("❌ Регресія Фази 2.6: залежність com.airbnb.android:lottie має бути прибрана з app/build.gradle!")
+    proguard_txt = (REPO_ROOT / "app" / "proguard-rules.pro").read_text(encoding="utf-8")
+    if "com.airbnb.lottie" in proguard_txt:
+        raise RuntimeError("❌ Регресія Фази 2.6: правило Lottie має бути прибране з app/proguard-rules.pro!")
+    if not (android_res / "drawable" / "bg_celebration_ring.xml").exists():
+        raise RuntimeError("❌ Регресія Фази 2.6: відсутній нативний drawable bg_celebration_ring.xml!")
+    juicy_txt = (java_root / "ui" / "util" / "JuicyTouchHelper.java").read_text(encoding="utf-8")
+    if "playCelebrationRingBurst(" not in juicy_txt or "resetCelebrationRing(" not in juicy_txt:
+        raise RuntimeError("❌ Регресія Фази 2.6: JuicyTouchHelper.java втратив playCelebrationRingBurst/resetCelebrationRing!")
+    for src_file in list(java_root.rglob("*.java")) + list(android_res.glob("layout*/activity_*.xml")):
+        if "LottieAnimationView" in src_file.read_text(encoding="utf-8"):
+            raise RuntimeError(f"❌ Регресія Фази 2.6: знайдено залишок LottieAnimationView у {src_file.relative_to(REPO_ROOT)}!")
 
 
 def verify_p0_lifecycle_regressions() -> None:

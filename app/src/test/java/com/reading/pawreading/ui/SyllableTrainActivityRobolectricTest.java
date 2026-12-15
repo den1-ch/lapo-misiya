@@ -2,12 +2,14 @@ package com.reading.pawreading.ui;
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.reading.pawreading.R;
@@ -25,6 +27,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowSoundPool;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
@@ -167,6 +170,62 @@ public class SyllableTrainActivityRobolectricTest {
         assertTrue(activity.isFinishing());
 
         controller.pause().stop().destroy();
+    }
+
+    @Test
+    public void recreatePreservesTaskIndexWithoutReplayingInitialPrompt() {
+        try (ActivityScenario<SyllableTrainActivity> scenario = ActivityScenario.launch(SyllableTrainActivity.class)) {
+            scenario.onActivity(activity -> {
+                mainLooper.idle();
+                for (int idx = 0; idx < 2; idx++) {
+                    TextView correct = findWagon(activity, tasks.get(idx).getSecondSyllable(), true);
+                    assertNotNull(correct);
+                    UiTestSupport.dispatchTap(correct);
+                    activity.findViewById(R.id.btnNextTrain).performClick();
+                    mainLooper.idle();
+                }
+                assertEquals(2, (int) ReflectionHelpers.getField(activity, "currentTaskIdx"));
+            });
+
+            ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+            shadowPool.notifyResourceLoaded(R.raw.prompt_train, true);
+            shadowPool.clearPlayed();
+
+            scenario.recreate();
+            mainLooper.idleFor(Duration.ofMillis(600L));
+
+            scenario.onActivity(activity -> {
+                SyllableTrainTask expected = tasks.get(2);
+                assertEquals("Після recreate() має відновитися currentTaskIdx == 2",
+                        2, (int) ReflectionHelpers.getField(activity, "currentTaskIdx"));
+                assertFalse((boolean) ReflectionHelpers.getField(activity, "isFirstLoad"));
+                assertEquals(expected.getFirstSyllable(),
+                        ((TextView) activity.findViewById(R.id.tvLocomotiveSyllable)).getText().toString());
+            });
+            assertFalse("Після recreate() довгий prompt_train не має програватися повторно",
+                    shadowPool.wasResourcePlayed(R.raw.prompt_train));
+        }
+    }
+
+    @Test
+    public void corruptedSavedInstanceStateClampsTrainTaskIndex() {
+        Bundle tooLarge = new Bundle();
+        tooLarge.putInt(BaseChildActivity.STATE_TASK_INDEX, 999);
+        controller = Robolectric.buildActivity(SyllableTrainActivity.class).setup(tooLarge);
+        mainLooper.idle();
+        int lastIdx = tasks.size() - 1;
+        assertEquals(lastIdx, (int) ReflectionHelpers.getField(controller.get(), "currentTaskIdx"));
+        assertEquals(tasks.get(lastIdx).getFirstSyllable(),
+                ((TextView) controller.get().findViewById(R.id.tvLocomotiveSyllable)).getText().toString());
+        UiTestSupport.destroyQuietly(controller);
+
+        Bundle negative = new Bundle();
+        negative.putInt(BaseChildActivity.STATE_TASK_INDEX, -3);
+        controller = Robolectric.buildActivity(SyllableTrainActivity.class).setup(negative);
+        mainLooper.idle();
+        assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentTaskIdx"));
+        assertEquals(tasks.get(0).getFirstSyllable(),
+                ((TextView) controller.get().findViewById(R.id.tvLocomotiveSyllable)).getText().toString());
     }
 
     private SyllableTrainActivity launchActivity() {

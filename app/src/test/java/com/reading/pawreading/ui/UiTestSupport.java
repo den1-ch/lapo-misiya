@@ -3,21 +3,21 @@ package com.reading.pawreading.ui;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.media.SoundPool;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import androidx.test.core.app.ApplicationProvider;
-
-import com.airbnb.lottie.LottieCompositionFactory;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.FamilyPhotoStore;
 
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowSoundPool;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -44,13 +44,16 @@ final class UiTestSupport {
         ShadowChoreographer.reset();
         SoundManager.resetInstanceForTesting();
         ReflectionHelpers.callStaticMethod(FamilyPhotoStore.class, "resetInstanceForTesting");
-        Context appContext = ApplicationProvider.getApplicationContext();
-        LottieCompositionFactory.clearCache(appContext);
     }
 
     static void enableDeterministicChoreographer() {
         ShadowChoreographer.setPaused(true);
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16L));
+    }
+
+    static ShadowSoundPool getShadowSoundPool(Context context) {
+        SoundPool pool = ReflectionHelpers.getField(SoundManager.getInstance(context), "soundPool");
+        return Shadows.shadowOf(pool);
     }
 
     static <T extends Activity> void destroyQuietly(ActivityController<T> controller) {

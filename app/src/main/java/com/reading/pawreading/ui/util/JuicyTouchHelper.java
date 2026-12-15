@@ -1,9 +1,14 @@
 package com.reading.pawreading.ui.util;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 
 import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
@@ -113,5 +118,68 @@ public final class JuicyTouchHelper {
         sy.setStartVelocity(3.6f);
         sx.start();
         sy.start();
+    }
+
+    /**
+     * Нативна заміна Lottie confetti.json: плавне розширення золотого кільця (scale 0.2 → 1.3)
+     * із м'яким згасанням (alpha 1.0 → 0.0) та автоматичним приховуванням після завершення.
+     */
+    public static void playCelebrationRingBurst(View ringView) {
+        if (ringView == null) return;
+        resetCelebrationRing(ringView);
+
+        ringView.setVisibility(View.VISIBLE);
+        ringView.setScaleX(0.2f);
+        ringView.setScaleY(0.2f);
+        ringView.setAlpha(1f);
+
+        ObjectAnimator scaleX = ObjectAnimator.ofFloat(ringView, View.SCALE_X, 0.2f, 1.3f);
+        scaleX.setDuration(1000L);
+        scaleX.setInterpolator(new DecelerateInterpolator());
+
+        ObjectAnimator scaleY = ObjectAnimator.ofFloat(ringView, View.SCALE_Y, 0.2f, 1.3f);
+        scaleY.setDuration(1000L);
+        scaleY.setInterpolator(new DecelerateInterpolator());
+
+        ObjectAnimator alpha = ObjectAnimator.ofFloat(ringView, View.ALPHA, 1f, 0f);
+        alpha.setDuration(1200L);
+
+        AnimatorSet set = new AnimatorSet();
+        set.playTogether(scaleX, scaleY, alpha);
+        final boolean[] cancelled = {false};
+        set.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                cancelled[0] = true;
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (ringView.getTag() == set) {
+                    ringView.setTag(null);
+                }
+                if (!cancelled[0]) {
+                    ringView.setVisibility(View.GONE);
+                }
+            }
+        });
+        ringView.setTag(set);
+        set.start();
+    }
+
+    /**
+     * Скасовує активну анімацію святкового кільця (якщо триває) та приховує View.
+     */
+    public static void resetCelebrationRing(View ringView) {
+        if (ringView == null) return;
+        Object existing = ringView.getTag();
+        if (existing instanceof AnimatorSet) {
+            ((AnimatorSet) existing).cancel();
+        }
+        ringView.setTag(null);
+        ringView.setVisibility(View.GONE);
+        ringView.setScaleX(1f);
+        ringView.setScaleY(1f);
+        ringView.setAlpha(1f);
     }
 }

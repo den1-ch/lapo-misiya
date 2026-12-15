@@ -3,10 +3,13 @@ package com.reading.pawreading.ui;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
 
+import androidx.core.content.ContextCompat;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.reading.pawreading.R;
@@ -22,7 +25,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowSoundPool;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
@@ -166,7 +171,9 @@ public class SyllableBridgeActivityRobolectricTest {
         assertTrue((boolean) ReflectionHelpers.getField(activity, "isMerged"));
         assertEquals(View.VISIBLE, activity.findViewById(R.id.mergeResultBanner).getVisibility());
         assertEquals(View.VISIBLE, activity.findViewById(R.id.bottomActionRow).getVisibility());
-        assertEquals(View.VISIBLE, activity.findViewById(R.id.lottieBurst).getVisibility());
+        View celebrationRing = activity.findViewById(R.id.celebrationBurstRing);
+        assertEquals(View.VISIBLE, celebrationRing.getVisibility());
+        assertNotNull("Анімація золотого кільця має бути запущена через AnimatorSet", celebrationRing.getTag());
         assertEquals(first.getResultSyllable(),
                 ((TextView) activity.findViewById(R.id.tvWinSyllable)).getText().toString());
 
@@ -180,12 +187,82 @@ public class SyllableBridgeActivityRobolectricTest {
         mainLooper.idle();
         assertFalse((boolean) ReflectionHelpers.getField(activity, "isMerged"));
         assertEquals(View.GONE, activity.findViewById(R.id.mergeResultBanner).getVisibility());
+        assertEquals(View.GONE, celebrationRing.getVisibility());
+        assertEquals(null, celebrationRing.getTag());
 
         activity.findViewById(R.id.btnNextSyllable).performClick();
         mainLooper.idle();
         assertEquals(1, (int) ReflectionHelpers.getField(activity, "currentTaskIndex"));
         assertEquals(tasks.get(1).getConsonant(),
                 ((TextView) activity.findViewById(R.id.tvCarLetter)).getText().toString());
+    }
+
+    @Test
+    public void recreatePreservesTaskIndexAndBridgeModeWithoutReplayingTutorial() {
+        ShadowChoreographer.reset();
+        try (ActivityScenario<SyllableBridgeActivity> scenario = ActivityScenario.launch(SyllableBridgeActivity.class)) {
+            scenario.onActivity(activity -> {
+                mainLooper.idle();
+                activity.findViewById(R.id.pillBridgeMode2).performClick();
+                activity.findViewById(R.id.btnNextSyllable).performClick();
+                activity.findViewById(R.id.btnNextSyllable).performClick();
+                mainLooper.idle();
+                assertEquals(2, (int) ReflectionHelpers.getField(activity, "currentTaskIndex"));
+                assertEquals(2, (int) ReflectionHelpers.getField(activity, "currentBridgeMode"));
+            });
+
+            ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+            shadowPool.notifyResourceLoaded(R.raw.prompt_bridge, true);
+            shadowPool.clearPlayed();
+
+            scenario.recreate();
+            mainLooper.idleFor(Duration.ofMillis(600L));
+
+            scenario.onActivity(activity -> {
+                SyllableTask expected = tasks.get(2);
+                assertEquals(2, (int) ReflectionHelpers.getField(activity, "currentTaskIndex"));
+                assertEquals(2, (int) ReflectionHelpers.getField(activity, "currentBridgeMode"));
+                assertEquals(expected.getConsonant(),
+                        ((TextView) activity.findViewById(R.id.tvCarLetter)).getText().toString());
+                assertEquals(expected.getVowel(),
+                        ((TextView) activity.findViewById(R.id.tvTargetLetter)).getText().toString());
+                assertEquals(expected.getDistractorVowel(),
+                        ((TextView) activity.findViewById(R.id.tvSecondTargetLetter)).getText().toString());
+                assertEquals(View.VISIBLE, activity.findViewById(R.id.secondIslandView).getVisibility());
+                TextView pill1 = activity.findViewById(R.id.pillBridgeMode1);
+                TextView pill2 = activity.findViewById(R.id.pillBridgeMode2);
+                assertEquals(ContextCompat.getColor(activity, R.color.text_navy), pill1.getCurrentTextColor());
+                assertEquals(ContextCompat.getColor(activity, R.color.white), pill2.getCurrentTextColor());
+            });
+            assertFalse("Після recreate() довгий prompt_bridge не має програватися повторно",
+                    shadowPool.wasResourcePlayed(R.raw.prompt_bridge));
+        }
+    }
+
+    @Test
+    public void corruptedSavedInstanceStateClampsTaskIndexAndSanitizesBridgeMode() {
+        Bundle tooLarge = new Bundle();
+        tooLarge.putInt(BaseChildActivity.STATE_TASK_INDEX, 999);
+        tooLarge.putInt(SyllableBridgeActivity.STATE_BRIDGE_MODE, 42);
+        controller = Robolectric.buildActivity(SyllableBridgeActivity.class).setup(tooLarge);
+        mainLooper.idleFor(Duration.ofMillis(20L));
+        SyllableBridgeActivity activity = controller.get();
+        int lastIdx = tasks.size() - 1;
+        assertEquals(lastIdx, (int) ReflectionHelpers.getField(activity, "currentTaskIndex"));
+        assertEquals(1, (int) ReflectionHelpers.getField(activity, "currentBridgeMode"));
+        assertEquals(tasks.get(lastIdx).getConsonant(),
+                ((TextView) activity.findViewById(R.id.tvCarLetter)).getText().toString());
+        assertEquals(View.GONE, activity.findViewById(R.id.secondIslandView).getVisibility());
+        UiTestSupport.destroyQuietly(controller);
+
+        Bundle negative = new Bundle();
+        negative.putInt(BaseChildActivity.STATE_TASK_INDEX, -7);
+        negative.putInt(SyllableBridgeActivity.STATE_BRIDGE_MODE, 2);
+        controller = Robolectric.buildActivity(SyllableBridgeActivity.class).setup(negative);
+        mainLooper.idleFor(Duration.ofMillis(20L));
+        assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentTaskIndex"));
+        assertEquals(2, (int) ReflectionHelpers.getField(controller.get(), "currentBridgeMode"));
+        assertEquals(View.VISIBLE, controller.get().findViewById(R.id.secondIslandView).getVisibility());
     }
 
     private SyllableBridgeActivity launchActivity() {

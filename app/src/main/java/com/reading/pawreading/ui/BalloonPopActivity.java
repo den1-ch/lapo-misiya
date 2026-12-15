@@ -20,6 +20,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
@@ -120,6 +122,7 @@ public class BalloonPopActivity extends BaseChildActivity {
         soundManager = SoundManager.getInstance(this);
         progressManager = new ProgressManager(this);
         tasks = LevelRepository.getBalloonTasks();
+        currentIndex = restoreClampedIndex(savedInstanceState, STATE_TASK_INDEX, tasks.size());
 
         balloonSkySceneView = findViewById(R.id.balloonSkySceneView);
         balloonsStage = findViewById(R.id.balloonsStage);
@@ -141,7 +144,13 @@ public class BalloonPopActivity extends BaseChildActivity {
         preloadAudio();
         setupControls();
 
-        balloonsStage.post(() -> startBalloonRound(true));
+        balloonsStage.post(() -> startBalloonRound(savedInstanceState == null));
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TASK_INDEX, currentIndex);
     }
 
     private void preloadAudio() {
@@ -454,10 +463,6 @@ public class BalloonPopActivity extends BaseChildActivity {
             dot.setAlpha(lit ? 1.0f : 0.25f);
             seriesProgressRow.addView(dot);
         }
-    }
-
-    private int dpToPx(int dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     @Override

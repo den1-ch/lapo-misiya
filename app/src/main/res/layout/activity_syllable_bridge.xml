@@ -406,15 +406,15 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Салют іскор над островом -->
-    <com.airbnb.lottie.LottieAnimationView
-        android:id="@+id/lottieBurst"
-        android:layout_width="220dp"
-        android:layout_height="220dp"
+    <!-- Святкове золоте кільце над островом (нативна заміна Lottie) -->
+    <View
+        android:id="@+id/celebrationBurstRing"
+        android:layout_width="140dp"
+        android:layout_height="140dp"
+        android:background="@drawable/bg_celebration_ring"
         android:elevation="15dp"
-        android:visibility="gone"
-        app:lottie_loop="false"
-        app:lottie_rawRes="@raw/confetti" />
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
     <!-- Конфеті та Свято бульбашок кожні 5 зірочок -->
     <com.reading.pawreading.ui.view.ConfettiView

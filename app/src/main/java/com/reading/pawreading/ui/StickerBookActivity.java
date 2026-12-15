@@ -16,6 +16,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.reading.pawreading.R;
@@ -34,6 +36,8 @@ import java.util.List;
  * При натисканні на відкритого друга він підстрибує і вимовляє своє слово!
  */
 public class StickerBookActivity extends BaseChildActivity {
+
+    static final String STATE_ACTIVE_THEME = "state_active_theme";
 
     private SoundManager soundManager;
     private ProgressManager progressManager;
@@ -69,8 +73,32 @@ public class StickerBookActivity extends BaseChildActivity {
         btnListen.setOnClickListener(v -> soundManager.playSound(R.raw.prompt_stickers));
         JuicyTouchHelper.attachToAll(btnHome, btnListen);
 
+        if (savedInstanceState != null) {
+            activeThemeId = sanitizeThemeId(savedInstanceState.getString(STATE_ACTIVE_THEME));
+        }
+
         populateStickersGrid();
-        rowsContainer.postDelayed(() -> soundManager.playSound(R.raw.prompt_stickers), 300L);
+        if (savedInstanceState == null) {
+            rowsContainer.postDelayed(() -> soundManager.playSound(R.raw.prompt_stickers), 300L);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_ACTIVE_THEME, activeThemeId);
+    }
+
+    private static String sanitizeThemeId(@Nullable String themeId) {
+        if (themeId == null || themeId.isEmpty() || "all".equals(themeId)) {
+            return "all";
+        }
+        for (LevelRepository.ThemeInfo ti : LevelRepository.getThemes()) {
+            if (ti.id.equals(themeId)) {
+                return themeId;
+            }
+        }
+        return "all";
     }
 
     private void populateStickersGrid() {
@@ -227,13 +255,12 @@ public class StickerBookActivity extends BaseChildActivity {
         lp.setMarginEnd(dpToPx(8));
         chip.setLayoutParams(lp);
         boolean active = themeId.equals(activeThemeId);
-        chip.setBackgroundResource(active ? R.drawable.bg_round_pill_active : R.drawable.bg_round_pill_inactive);
+        stylePillChip(chip, active);
         chip.setGravity(Gravity.CENTER);
         chip.setPadding(dpToPx(14), 0, dpToPx(14), 0);
         chip.setText(title);
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         chip.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
-        chip.setTextColor(ContextCompat.getColor(this, active ? R.color.white : R.color.text_navy));
         JuicyTouchHelper.attach(chip);
         chip.setOnClickListener(v -> {
             if (!themeId.equals(activeThemeId)) {
@@ -243,9 +270,5 @@ public class StickerBookActivity extends BaseChildActivity {
             }
         });
         return chip;
-    }
-
-    private int dpToPx(int dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 }

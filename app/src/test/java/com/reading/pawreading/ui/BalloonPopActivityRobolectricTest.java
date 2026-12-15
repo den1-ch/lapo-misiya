@@ -3,12 +3,15 @@ package com.reading.pawreading.ui;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import androidx.lifecycle.Lifecycle;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.reading.pawreading.R;
@@ -27,7 +30,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowSoundPool;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
@@ -219,6 +224,67 @@ public class BalloonPopActivityRobolectricTest {
 
         controller.pause().stop().destroy();
         assertFalse("onDestroy має скасовувати flightAnimator", flightAnimator.isRunning());
+    }
+
+    @Test
+    public void recreatePreservesCurrentIndexWithoutReplayingInitialPrompt() {
+        ShadowChoreographer.reset();
+        try (ActivityScenario<BalloonPopActivity> scenario = ActivityScenario.launch(BalloonPopActivity.class)) {
+            mainLooper.idleFor(Duration.ofMillis(20L));
+            // Проходимо 2 раунди, щоб опинитися на currentIndex == 2
+            for (int expectedIdx = 0; expectedIdx < 2; expectedIdx++) {
+                final int idx = expectedIdx;
+                scenario.moveToState(Lifecycle.State.STARTED);
+                scenario.moveToState(Lifecycle.State.RESUMED);
+                mainLooper.idleFor(Duration.ofMillis(20L));
+                scenario.onActivity(activity -> {
+                    View correct = findBalloonBox(activity, tasks.get(idx).getTargetText(), true);
+                    assertNotNull(correct);
+                    correct.performClick();
+                });
+                scenario.moveToState(Lifecycle.State.STARTED);
+                scenario.moveToState(Lifecycle.State.RESUMED);
+                mainLooper.idleFor(Duration.ofMillis(20L));
+            }
+
+            scenario.onActivity(activity ->
+                    assertEquals(2, (int) ReflectionHelpers.getField(activity, "currentIndex")));
+
+            ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+            shadowPool.notifyResourceLoaded(R.raw.prompt_balloon, true);
+            shadowPool.clearPlayed();
+
+            scenario.recreate();
+            mainLooper.idleFor(Duration.ofMillis(600L));
+
+            scenario.onActivity(activity -> {
+                assertEquals("Після recreate() має відновитися currentIndex == 2",
+                        2, (int) ReflectionHelpers.getField(activity, "currentIndex"));
+                assertNotNull("Сцена має містити цільову кульку раунду 2",
+                        findBalloonBox(activity, tasks.get(2).getTargetText(), true));
+            });
+            assertFalse("Після recreate() довгий prompt_balloon не має програватися повторно",
+                    shadowPool.wasResourcePlayed(R.raw.prompt_balloon));
+        }
+    }
+
+    @Test
+    public void corruptedSavedInstanceStateClampsBalloonTaskIndex() {
+        Bundle tooLarge = new Bundle();
+        tooLarge.putInt(BaseChildActivity.STATE_TASK_INDEX, 999);
+        controller = Robolectric.buildActivity(BalloonPopActivity.class).setup(tooLarge);
+        mainLooper.idleFor(Duration.ofMillis(20L));
+        int lastIdx = tasks.size() - 1;
+        assertEquals(lastIdx, (int) ReflectionHelpers.getField(controller.get(), "currentIndex"));
+        assertNotNull(findBalloonBox(controller.get(), tasks.get(lastIdx).getTargetText(), true));
+        UiTestSupport.destroyQuietly(controller);
+
+        Bundle negative = new Bundle();
+        negative.putInt(BaseChildActivity.STATE_TASK_INDEX, -10);
+        controller = Robolectric.buildActivity(BalloonPopActivity.class).setup(negative);
+        mainLooper.idleFor(Duration.ofMillis(20L));
+        assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentIndex"));
+        assertNotNull(findBalloonBox(controller.get(), tasks.get(0).getTargetText(), true));
     }
 
     private BalloonPopActivity launchActivity() {

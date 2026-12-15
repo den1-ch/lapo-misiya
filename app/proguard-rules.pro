@@ -17,7 +17,3 @@
     void set*(***);
     *** get*();
 }
-
-# 4. Lottie (буде видалено у Сесії 2C після заміни на нативний ObjectAnimator)
--keep class com.airbnb.lottie.** { *; }
--dontwarn javax.annotation.Nullable
