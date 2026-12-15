@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Start job timer
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -45,13 +48,54 @@ jobs:
         run: npm ci
 
       - name: Run full QA verification (Gates 1–7 + Vitest V8 + Prod Hygiene)
-        run: python3 tools/qa_verify_all.py --full --require-tsc
+        id: tests
+        run: |
+          echo "TEST_START=$(date +%s)" >> "$GITHUB_ENV"
+          trap 'echo "TEST_END=$(date +%s)" >> "$GITHUB_ENV"' EXIT
+          python3 tools/qa_verify_all.py --full --require-tsc
+
+      - name: Publish timing summary
+        if: always()
+        env:
+          JOB_NAME: Web & Shared QA
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          WARN_THRESHOLD_SEC: 300
+        run: |
+          NOW=$(date +%s)
+          TOTAL_SEC=$(( NOW - ${JOB_START:-$NOW} ))
+          if [ -n "${TEST_START:-}" ]; then
+            SETUP_SEC=$(( TEST_START - ${JOB_START:-$TEST_START} ))
+            TEST_SEC=$(( ${TEST_END:-$NOW} - TEST_START ))
+          else
+            SETUP_SEC=$TOTAL_SEC
+            TEST_SEC=0
+          fi
+          fmt() { printf "%dm %02ds" $(( $1 / 60 )) $(( $1 % 60 )); }
+          STATUS="✅ pass"
+          if [ "$TEST_OUTCOME" != "success" ]; then
+            STATUS="❌ ${TEST_OUTCOME:-failed}"
+          fi
+          SPEED="🟢 OK (≤ $(fmt $WARN_THRESHOLD_SEC))"
+          if [ "$TOTAL_SEC" -gt "$WARN_THRESHOLD_SEC" ]; then
+            SPEED="⚠️ Slow (> $(fmt $WARN_THRESHOLD_SEC))"
+            echo "::warning title=Slow CI job (${JOB_NAME})::${JOB_NAME} took $(fmt $TOTAL_SEC) (threshold: $(fmt $WARN_THRESHOLD_SEC))."
+          fi
+          {
+            echo "### ⏱️ ${JOB_NAME}"
+            echo ""
+            echo "| Статус | Setup | Тести | Загалом | Оцінка |"
+            echo "| :--- | :---: | :---: | :---: | :--- |"
+            echo "| ${STATUS} | $(fmt $SETUP_SEC) | $(fmt $TEST_SEC) | **$(fmt $TOTAL_SEC)** | ${SPEED} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   android-unit-jacoco:
     name: Android Unit & JaCoCo Coverage
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Start job timer
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -63,13 +107,54 @@ jobs:
           cache: 'gradle'
 
       - name: Run Android JUnit/Robolectric tests & JaCoCo coverage verification
-        run: ./gradlew jacocoTestCoverageVerification --no-daemon --stacktrace
+        id: tests
+        run: |
+          echo "TEST_START=$(date +%s)" >> "$GITHUB_ENV"
+          trap 'echo "TEST_END=$(date +%s)" >> "$GITHUB_ENV"' EXIT
+          ./gradlew jacocoTestCoverageVerification --no-daemon --stacktrace
+
+      - name: Publish timing summary
+        if: always()
+        env:
+          JOB_NAME: Android Unit & JaCoCo Coverage
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          WARN_THRESHOLD_SEC: 600
+        run: |
+          NOW=$(date +%s)
+          TOTAL_SEC=$(( NOW - ${JOB_START:-$NOW} ))
+          if [ -n "${TEST_START:-}" ]; then
+            SETUP_SEC=$(( TEST_START - ${JOB_START:-$TEST_START} ))
+            TEST_SEC=$(( ${TEST_END:-$NOW} - TEST_START ))
+          else
+            SETUP_SEC=$TOTAL_SEC
+            TEST_SEC=0
+          fi
+          fmt() { printf "%dm %02ds" $(( $1 / 60 )) $(( $1 % 60 )); }
+          STATUS="✅ pass"
+          if [ "$TEST_OUTCOME" != "success" ]; then
+            STATUS="❌ ${TEST_OUTCOME:-failed}"
+          fi
+          SPEED="🟢 OK (≤ $(fmt $WARN_THRESHOLD_SEC))"
+          if [ "$TOTAL_SEC" -gt "$WARN_THRESHOLD_SEC" ]; then
+            SPEED="⚠️ Slow (> $(fmt $WARN_THRESHOLD_SEC))"
+            echo "::warning title=Slow CI job (${JOB_NAME})::${JOB_NAME} took $(fmt $TOTAL_SEC) (threshold: $(fmt $WARN_THRESHOLD_SEC))."
+          fi
+          {
+            echo "### ⏱️ ${JOB_NAME}"
+            echo ""
+            echo "| Статус | Setup | Тести | Загалом | Оцінка |"
+            echo "| :--- | :---: | :---: | :---: | :--- |"
+            echo "| ${STATUS} | $(fmt $SETUP_SEC) | $(fmt $TEST_SEC) | **$(fmt $TOTAL_SEC)** | ${SPEED} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   web-playwright-e2e:
     name: Web Playwright E2E
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Start job timer
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -100,8 +185,12 @@ jobs:
           npx playwright install --with-deps chromium webkit
 
       - name: Run Playwright E2E suite (Chromium + WebKit)
+        id: tests
         working-directory: e2e-playwright
-        run: npm test
+        run: |
+          echo "TEST_START=$(date +%s)" >> "$GITHUB_ENV"
+          trap 'echo "TEST_END=$(date +%s)" >> "$GITHUB_ENV"' EXIT
+          npm test
 
       - name: Upload Playwright report on failure
         if: ${{ !cancelled() && failure() }}
@@ -110,3 +199,37 @@ jobs:
           name: playwright-report
           path: e2e-playwright/playwright-report/
           retention-days: 7
+
+      - name: Publish timing summary
+        if: always()
+        env:
+          JOB_NAME: Web Playwright E2E
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          WARN_THRESHOLD_SEC: 600
+        run: |
+          NOW=$(date +%s)
+          TOTAL_SEC=$(( NOW - ${JOB_START:-$NOW} ))
+          if [ -n "${TEST_START:-}" ]; then
+            SETUP_SEC=$(( TEST_START - ${JOB_START:-$TEST_START} ))
+            TEST_SEC=$(( ${TEST_END:-$NOW} - TEST_START ))
+          else
+            SETUP_SEC=$TOTAL_SEC
+            TEST_SEC=0
+          fi
+          fmt() { printf "%dm %02ds" $(( $1 / 60 )) $(( $1 % 60 )); }
+          STATUS="✅ pass"
+          if [ "$TEST_OUTCOME" != "success" ]; then
+            STATUS="❌ ${TEST_OUTCOME:-failed}"
+          fi
+          SPEED="🟢 OK (≤ $(fmt $WARN_THRESHOLD_SEC))"
+          if [ "$TOTAL_SEC" -gt "$WARN_THRESHOLD_SEC" ]; then
+            SPEED="⚠️ Slow (> $(fmt $WARN_THRESHOLD_SEC))"
+            echo "::warning title=Slow CI job (${JOB_NAME})::${JOB_NAME} took $(fmt $TOTAL_SEC) (threshold: $(fmt $WARN_THRESHOLD_SEC))."
+          fi
+          {
+            echo "### ⏱️ ${JOB_NAME}"
+            echo ""
+            echo "| Статус | Setup | Тести | Загалом | Оцінка |"
+            echo "| :--- | :---: | :---: | :---: | :--- |"
+            echo "| ${STATUS} | $(fmt $SETUP_SEC) | $(fmt $TEST_SEC) | **$(fmt $TOTAL_SEC)** | ${SPEED} |"
+          } >> "$GITHUB_STEP_SUMMARY"
