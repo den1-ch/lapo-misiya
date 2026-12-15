@@ -585,6 +585,10 @@ def gate_3_build_and_precache() -> None:
     assert "/cdn-cgi/" in sw_code, "dist/sw.js має пропускати /cdn-cgi/"
     assert "AbortController" in sw_code, "dist/sw.js має містити таймаут AbortController"
     assert "!fresh.redirected" in sw_code and "fresh.type === 'basic'" in sw_code, "dist/sw.js має перевіряти !fresh.redirected && fresh.type === 'basic'"
+    # Регресія P0 #5 (Сесія 2C): санітизація Cloudflare 308 (redirected: true), аліаси /privacy та /support, без сирого cache.add/cache.addAll
+    assert "sanitizeResponse" in sw_code, "Регресія P0 #5: dist/sw.js має містити sanitizeResponse()"
+    assert "HTML_ALIAS_MAP" in sw_code and "'/privacy'" in sw_code and "'/support'" in sw_code, "Регресія P0 #5: dist/sw.js має містити мапінг аліасів /privacy та /support"
+    assert "cache.add(" not in sw_code and "cache.addAll(" not in sw_code, "Регресія P0 #5: dist/sw.js не повинен використовувати сирий cache.add()/cache.addAll()!"
 
     if JSC_BIN.exists():
         r_sw = subprocess.run([str(JSC_BIN), "-e", f"new Function({sw_code!r})"], capture_output=True, text=True)

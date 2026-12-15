@@ -21,6 +21,7 @@ export default defineConfig({
         'src/ports/**/*.ts',
         'src/screens/ParentDashboardModal.ts',
         'src/screens/ScreenRouter.ts',
+        'public/sw.js',
       ],
       thresholds: {
         // KPI з docs/qa/testing-and-coverage.md (4-рівнева архітектура):
@@ -30,6 +31,7 @@ export default defineConfig({
         'src/ports/**': { lines: 90, branches: 80 },
         'src/screens/ParentDashboardModal.ts': { lines: 85 },
         'src/screens/ScreenRouter.ts': { lines: 90 },
+        'public/sw.js': { lines: 85, branches: 80 },
       },
     },
   },

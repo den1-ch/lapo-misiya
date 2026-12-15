@@ -1,6 +1,6 @@
 # План запуску та публікації «Лапо-Місія» (PawReading)
 
-**Версія плану:** 1.4 (оновлено до збірки `v5.12` / `versionCode 39`)  
+**Версія плану:** 1.4 (оновлено до збірки `v5.13` / `versionCode 40`)  
 **Дата:** 2026-12-14  
 **Цільові платформи:**
 1. **Фаза 1:** Публічний Web / PWA на **Cloudflare Pages** (`https://read.orbitatomlab.com`) — ✅ Запущено
@@ -50,7 +50,7 @@ flowchart LR
 
 ### 3.2 Уніфікована продакшн-збірка (Linux CI) та надійний Service Worker (P0)
 - [x] **1.3 Сумісність збірки з Linux-раннером Cloudflare Pages (`export_assets_for_ios.py` + `vite build`):** *(виконано в `v4.11`)* — готові вебкліпи у `shared-assets/web-audio/`, Vite-збірка `safari15`/`es2020`, генерація `dist/sw.js` + `precache-manifest.json`.
-- [x] **1.4 Поведінка `ipad-app/public/sw.js` та `main.ts`:** *(базова сумісність виконана в `v4.11`; фікс P0 #5 щодо `redirected: true` на `308` відстежується у [testing-and-coverage.md](../qa/testing-and-coverage.md), Сесія 2C)*
+- [x] **1.4 Поведінка `ipad-app/public/sw.js` та `main.ts`:** *(базова сумісність виконана в `v4.11`; фікс **P0 #5** виконано в `v5.13` / Сесія 2C — `sanitizeResponse` для Cloudflare `308`/`redirected: true`, офлайн-аліаси `/` ↔ `/index.html`, `/privacy` ↔ `/privacy.html`, `/support` ↔ `/support.html`, 7 runtime-тестів `ServiceWorker.test.ts` із V8 coverage `93.9%` line / `83.9%` branch)*
 
 ### 3.3 Батьківський шлюз та юридичні сторінки (P0)
 - [x] **1.5 Посилити Батьківський шлюз (`ParentDashboardModal.ts`):** *(виконано в `v4.10`)* — доросла арифметика з цифровою клавіатурою та новим прикладом при помилці.
