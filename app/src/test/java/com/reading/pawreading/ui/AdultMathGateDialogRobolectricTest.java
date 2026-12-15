@@ -174,15 +174,37 @@ public class AdultMathGateDialogRobolectricTest {
     @Test
     public void correctAnswerDismissesDialogAndInvokesOnUnlockedOnce() {
         AtomicInteger unlocked = new AtomicInteger();
-        AdultMathGateDialog.show(activity, soundManager, unlocked::incrementAndGet);
+        AlertDialog returned = AdultMathGateDialog.show(activity, soundManager, unlocked::incrementAndGet);
+        assertNotNull(returned);
         GateViews views = captureGateViews();
 
         int expectedAnswer = solveEquation(views.tvEquation.getText().toString());
         enterDigits(views.keypad, expectedAnswer);
-        clickKey(views.keypad, "OK");
+        // H4: подвійне натискання OK викликає onUnlocked рівно 1 раз
+        TextView okKey = findTextViewByExactText(views.keypad, "OK");
+        assertNotNull(okKey);
+        okKey.performClick();
+        okKey.performClick();
 
         assertFalse("Правильна відповідь закриває діалог", views.dialog.isShowing());
         assertEquals("Колбек onUnlocked викликається рівно 1 раз", 1, unlocked.get());
+    }
+
+    @Test
+    public void keypadContainersDisableMotionEventSplitting() {
+        AdultMathGateDialog.show(activity, soundManager, () -> {});
+        GateViews views = captureGateViews();
+
+        ViewGroup keypad = (ViewGroup) views.keypad;
+        ViewGroup container = (ViewGroup) keypad.getParent();
+        assertFalse("container має вимикати splitMotionEvents", container.isMotionEventSplittingEnabled());
+        assertFalse("keypad має вимикати splitMotionEvents", keypad.isMotionEventSplittingEnabled());
+        assertEquals(4, keypad.getChildCount());
+        for (int i = 0; i < keypad.getChildCount(); i++) {
+            ViewGroup row = (ViewGroup) keypad.getChildAt(i);
+            assertFalse("Рядок клавіатури #" + i + " має вимикати splitMotionEvents",
+                    row.isMotionEventSplittingEnabled());
+        }
     }
 
     @Test

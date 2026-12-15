@@ -139,7 +139,8 @@
         android:layout_height="match_parent"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:elevation="13dp">
+        android:elevation="13dp"
+        android:splitMotionEvents="false">
 
         <!-- Верхня компактна панель + Перемикач режимів (1 • Місток / 2 • Острови) -->
         <LinearLayout
@@ -149,11 +150,13 @@
             android:orientation="vertical"
             android:paddingStart="@dimen/hud_side_margin"
             android:paddingTop="@dimen/hud_top_margin"
-            android:paddingEnd="@dimen/hud_side_margin">
+            android:paddingEnd="@dimen/hud_side_margin"
+            android:splitMotionEvents="false">
 
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:splitMotionEvents="false">
 
                 <ImageButton
                     android:id="@+id/btnHome"
@@ -232,7 +235,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:splitMotionEvents="false">
 
                 <TextView
                     android:id="@+id/pillBridgeMode1"
@@ -379,6 +383,7 @@
             android:elevation="16dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
+            android:splitMotionEvents="false"
             android:visibility="gone">
 
             <TextView

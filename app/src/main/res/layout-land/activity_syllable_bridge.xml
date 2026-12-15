@@ -135,14 +135,16 @@
         android:layout_height="match_parent"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:elevation="13dp">
+        android:elevation="13dp"
+        android:splitMotionEvents="false">
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingStart="@dimen/hud_side_margin"
             android:paddingTop="@dimen/hud_top_margin"
-            android:paddingEnd="@dimen/hud_side_margin">
+            android:paddingEnd="@dimen/hud_side_margin"
+            android:splitMotionEvents="false">
 
             <ImageButton
                 android:id="@+id/btnHome"
@@ -162,7 +164,8 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:splitMotionEvents="false">
 
                 <LinearLayout
                     android:id="@+id/btnListen"
@@ -366,6 +369,7 @@
             android:elevation="16dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
+            android:splitMotionEvents="false"
             android:visibility="gone">
 
             <TextView

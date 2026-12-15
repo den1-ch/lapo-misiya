@@ -1,7 +1,6 @@
 package com.reading.pawreading.ui;
 
 import android.animation.ObjectAnimator;
-import android.content.Intent;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Typeface;
@@ -11,7 +10,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.animation.CycleInterpolator;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -60,14 +58,8 @@ public class StickerBookActivity extends BaseChildActivity {
 
         soundManager.preload(R.raw.prompt_stickers);
 
-        ImageButton btnHome = findViewById(R.id.btnHome);
-        btnHome.setOnClickListener(v -> {
-            soundManager.playSound(R.raw.snd_pop);
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-            finish();
-        });
+        View btnHome = findViewById(R.id.btnHome);
+        btnHome.setOnClickListener(v -> navigateToHome(soundManager, false, MainActivity.class));
 
         View btnListen = findViewById(R.id.btnListen);
         btnListen.setOnClickListener(v -> soundManager.playSound(R.raw.prompt_stickers));
@@ -110,6 +102,7 @@ public class StickerBookActivity extends BaseChildActivity {
         // Верхня стрічка тематичних вкладок колекцій із Золотими значками 🏆
         HorizontalScrollView tabsScroll = new HorizontalScrollView(this);
         tabsScroll.setHorizontalScrollBarEnabled(false);
+        tabsScroll.setMotionEventSplittingEnabled(false);
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -119,6 +112,7 @@ public class StickerBookActivity extends BaseChildActivity {
 
         LinearLayout tabsRow = new LinearLayout(this);
         tabsRow.setOrientation(LinearLayout.HORIZONTAL);
+        tabsRow.setMotionEventSplittingEnabled(false);
         tabsRow.addView(createThemeTabChip("all", "🌟 Усі (" + totalUnlocked + "/" + totalList.size() + ")"));
         for (LevelRepository.ThemeInfo ti : LevelRepository.getThemes()) {
             int themeTotal = LevelRepository.getWordsForTheme(ti.id).size();
@@ -142,6 +136,7 @@ public class StickerBookActivity extends BaseChildActivity {
             if (i % columns == 0) {
                 currentRow = new LinearLayout(this);
                 currentRow.setOrientation(LinearLayout.HORIZONTAL);
+                currentRow.setMotionEventSplittingEnabled(false);
                 LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT

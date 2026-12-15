@@ -2,9 +2,13 @@ package com.reading.pawreading.ui;
 
 import android.animation.AnimatorSet;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -403,6 +407,151 @@ public class WordBuilderActivityRobolectricTest {
         assertEquals(ConfettiView.Theme.RAINBOW_STARS,
                 ReflectionHelpers.callInstanceMethod(activity, "pickThemeForWord",
                         ReflectionHelpers.ClassParameter.from(WordTask.class, bounceTask)));
+    }
+
+    @Test
+    public void twoFingerReleaseAndMismatchedUpNeverDeadlockLetterTiles() {
+        WordBuilderActivity activity = launchActivity();
+        unlockIntroViaPauseResume();
+
+        WordTask firstWord = LevelRepository.getWordsForRound(1).get(0);
+        String target = firstWord.getTargetWord();
+        String firstLetter = String.valueOf(target.charAt(0));
+        String secondLetter = String.valueOf(target.charAt(1));
+        LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
+
+        TextView wrongTile = null;
+        for (int i = 0; i < pool.getChildCount(); i++) {
+            TextView cand = (TextView) pool.getChildAt(i);
+            if (!firstLetter.equals(cand.getText().toString())) {
+                wrongTile = cand;
+                break;
+            }
+        }
+        assertNotNull(wrongTile);
+
+        // C1: 1-й палець відпускається через ACTION_POINTER_UP, 2-й через ACTION_UP -> без deadlock
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTwoFingerPrimaryLiftFirst(wrongTile, 0f, 0f);
+        assertEquals("activeDragPointerId має скидатися після ACTION_POINTER_UP + ACTION_UP",
+                MotionEvent.INVALID_POINTER_ID,
+                (int) ReflectionHelpers.getField(activity, "activeDragPointerId"));
+
+        // C1: 2-й палець відпускається першим, потім 1-й завершує вибір правильної літери
+        TextView firstTile = UiTestSupport.findFirstTextViewWithText(pool, firstLetter, true);
+        assertNotNull(firstTile);
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTwoFingerSecondaryLiftFirst(firstTile, 0f, 0f);
+        LinearLayout slots = activity.findViewById(R.id.slotsContainer);
+        assertEquals(firstLetter, ((TextView) slots.getChildAt(0)).getText().toString());
+        assertEquals(MotionEvent.INVALID_POINTER_ID,
+                (int) ReflectionHelpers.getField(activity, "activeDragPointerId"));
+
+        // C1: аномальний ACTION_UP від іншого pointerId без попереднього ACTION_POINTER_UP теж скидає стан
+        TextView secondTile = UiTestSupport.findFirstTextViewWithText(pool, secondLetter, true);
+        assertNotNull(secondTile);
+        UiTestSupport.dispatchMismatchedUpWithoutPointerUp(secondTile);
+        mainLooper.idleFor(Duration.ofMillis(250L));
+        assertEquals(MotionEvent.INVALID_POINTER_ID,
+                (int) ReflectionHelpers.getField(activity, "activeDragPointerId"));
+        assertEquals(0f, secondTile.getTranslationX(), 0.01f);
+        assertEquals(1f, secondTile.getScaleX(), 0.01f);
+
+        // Після цього звичайний тап по наступній правильній літері працює без блокування
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTap(secondTile);
+        assertEquals(secondLetter, ((TextView) slots.getChildAt(1)).getText().toString());
+    }
+
+    @Test
+    public void actionCancelNeutrallyResetsTileWithoutScoringOrWrongAttempt() {
+        WordBuilderActivity activity = launchActivity();
+        unlockIntroViaPauseResume();
+
+        WordTask firstWord = LevelRepository.getWordsForRound(1).get(0);
+        String firstLetter = String.valueOf(firstWord.getTargetWord().charAt(0));
+        LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
+        TextView firstTile = UiTestSupport.findFirstTextViewWithText(pool, firstLetter, true);
+        assertNotNull(firstTile);
+
+        ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+        shadowPool.notifyResourceLoaded(R.raw.snd_snap, true);
+        shadowPool.notifyResourceLoaded(R.raw.snd_wrong, true);
+        shadowPool.clearPlayed();
+
+        // C2: ACTION_CANCEL на правильній плитці не зараховує відповідь і не створює помилки
+        UiTestSupport.dispatchDragAndCancel(firstTile, 65f, -40f);
+        mainLooper.idleFor(Duration.ofMillis(250L));
+
+        LinearLayout slots = activity.findViewById(R.id.slotsContainer);
+        assertEquals("_", ((TextView) slots.getChildAt(0)).getText().toString());
+        assertEquals(MotionEvent.INVALID_POINTER_ID,
+                (int) ReflectionHelpers.getField(activity, "activeDragPointerId"));
+        assertEquals(0, (int) ReflectionHelpers.getField(activity, "wrongAttemptsForCurrentSlot"));
+        assertEquals(0, (int) ReflectionHelpers.getField(activity, "totalWrongAttemptsInWord"));
+        assertNull(ReflectionHelpers.getField(activity, "activeHintAnim"));
+        assertFalse("ACTION_CANCEL не має відтворювати snd_snap", shadowPool.wasResourcePlayed(R.raw.snd_snap));
+        assertFalse("ACTION_CANCEL не має відтворювати snd_wrong", shadowPool.wasResourcePlayed(R.raw.snd_wrong));
+        assertEquals(0f, firstTile.getTranslationX(), 0.01f);
+        assertEquals(0f, firstTile.getTranslationY(), 0.01f);
+        assertEquals(0f, firstTile.getRotation(), 0.01f);
+        assertEquals(1f, firstTile.getScaleX(), 0.01f);
+        assertEquals(1f, firstTile.getScaleY(), 0.01f);
+        assertEquals(0f, firstTile.getTranslationZ(), 0.01f);
+    }
+
+    @Test
+    public void actionDownClearsWrongEndActionAndContainersDisableSplitMotionAndDoubleHome() {
+        WordBuilderActivity activity = launchActivity();
+        unlockIntroViaPauseResume();
+
+        WordTask firstWord = LevelRepository.getWordsForRound(1).get(0);
+        String firstLetter = String.valueOf(firstWord.getTargetWord().charAt(0));
+        LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
+        TextView wrongTile = null;
+        for (int i = 0; i < pool.getChildCount(); i++) {
+            TextView cand = (TextView) pool.getChildAt(i);
+            if (!firstLetter.equals(cand.getText().toString())) {
+                wrongTile = cand;
+                break;
+            }
+        }
+        assertNotNull(wrongTile);
+
+        // H6: швидкий ACTION_DOWN під час повернення помилкової плитки очищає withEndAction і не запускає shake
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        UiTestSupport.dispatchTap(wrongTile);
+        mainLooper.idleFor(Duration.ofMillis(60L));
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, 10f, 10f, 0);
+        MotionEvent cancel = MotionEvent.obtain(now, now + 300L, MotionEvent.ACTION_CANCEL, 10f, 10f, 0);
+        try {
+            wrongTile.dispatchTouchEvent(down);
+            mainLooper.idleFor(Duration.ofMillis(260L));
+            assertNull("Під час активного перетягування shake-аніматор не має стартувати", wrongTile.getTag());
+            wrongTile.dispatchTouchEvent(cancel);
+        } finally {
+            down.recycle();
+            cancel.recycle();
+        }
+
+        // H5: вкладені інтерактивні контейнери блокують splitMotionEvents
+        assertFalse(((ViewGroup) activity.findViewById(R.id.slotsContainer)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.wordActionRow)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.lettersPoolContainer)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.pillRound1).getParent()).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.btnHome).getParent()).isMotionEventSplittingEnabled());
+
+        // H4: повторний клік по btnHome при isFinishing() ігнорується
+        View btnHome = activity.findViewById(R.id.btnHome);
+        btnHome.performClick();
+        btnHome.performClick();
+        Intent first = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(first);
+        assertEquals(MainActivity.class.getName(), first.getComponent().getClassName());
+        assertNull("Повторний клік по btnHome не повинен стартувати другу Activity",
+                shadowOf(activity).getNextStartedActivity());
+        assertTrue(activity.isFinishing());
     }
 
     private WordBuilderActivity launchActivity() {

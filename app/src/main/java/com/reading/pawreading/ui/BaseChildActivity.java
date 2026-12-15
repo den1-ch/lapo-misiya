@@ -1,7 +1,9 @@
 package com.reading.pawreading.ui;
 
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -145,6 +147,38 @@ public abstract class BaseChildActivity extends AppCompatActivity {
 
     protected int dpToPx(int dp) {
         return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    protected static Rect getScreenRect(@NonNull View view) {
+        int[] loc = new int[2];
+        view.getLocationOnScreen(loc);
+        return new Rect(loc[0], loc[1], loc[0] + view.getWidth(), loc[1] + view.getHeight());
+    }
+
+    /**
+     * Безпечно повертає дитину на головний екран без подвійного {@code finish()}
+     * (усуває {@code W/ActivityTaskManager: Duplicate finish request} при поверненні до вже наявної MainActivity).
+     */
+    protected void navigateToHome(
+            @NonNull SoundManager soundManager,
+            boolean cancelSequenceFirst,
+            @NonNull Class<? extends AppCompatActivity> homeActivityClass
+    ) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (cancelSequenceFirst) {
+            soundManager.cancelSequence();
+            soundManager.playEffect(R.raw.snd_pop);
+        } else {
+            soundManager.playSound(R.raw.snd_pop);
+        }
+        if (isTaskRoot()) {
+            Intent intent = new Intent(this, homeActivityClass);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+        }
+        finish();
     }
 
     private void bindCommonChildUi() {

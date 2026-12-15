@@ -8,11 +8,16 @@ import android.annotation.SuppressLint;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.CycleInterpolator;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 
 import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
+
+import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * Тактильна «желейна» фізика (Squash & Stretch + м'який Haptic Feedback)
@@ -263,5 +268,102 @@ public final class JuicyTouchHelper {
         }
         target.setTag(null);
         target.animate().cancel();
+    }
+
+    /**
+     * Повертає екранну координату X вказаного pointerIndex (сумісно з minSdk 26).
+     */
+    public static float getPointerRawX(MotionEvent event, int pointerIndex) {
+        if (pointerIndex <= 0 || pointerIndex >= event.getPointerCount()) {
+            return event.getRawX();
+        }
+        return event.getX(pointerIndex) + (event.getRawX() - event.getX(0));
+    }
+
+    /**
+     * Повертає екранну координату Y вказаного pointerIndex (сумісно з minSdk 26).
+     */
+    public static float getPointerRawY(MotionEvent event, int pointerIndex) {
+        if (pointerIndex <= 0 || pointerIndex >= event.getPointerCount()) {
+            return event.getRawY();
+        }
+        return event.getY(pointerIndex) + (event.getRawY() - event.getY(0));
+    }
+
+    /**
+     * Скасовує будь-який активний Animator у тегу View та очищає ViewPropertyAnimator разом із withEndAction.
+     */
+    public static void cancelPendingViewAnimations(View view) {
+        if (view == null) return;
+        Object tag = view.getTag();
+        if (tag instanceof Animator) {
+            ((Animator) tag).cancel();
+            view.setTag(null);
+        }
+        view.animate().withEndAction(null).cancel();
+    }
+
+    public static void cancelAllViewAnimations(List<? extends View> views) {
+        if (views == null) return;
+        for (View v : views) {
+            cancelPendingViewAnimations(v);
+        }
+    }
+
+    /**
+     * Нейтрально повертає перетягувану плитку/вагончик у вихідне положення (для ACTION_CANCEL або анти-спаму)
+     * без побічних ігрових ефектів, звуків і трясіння.
+     */
+    public static void settleDraggedViewNeutrally(View view) {
+        if (view == null) return;
+        cancelPendingViewAnimations(view);
+        view.animate()
+                .translationX(0f)
+                .translationY(0f)
+                .rotation(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationZ(0f)
+                .setDuration(180L)
+                .start();
+    }
+
+    /**
+     * М'яко повертає помилковий елемент на місце й запускає коротке трясіння лише якщо
+     * View досі прикріплений до вікна і немає активного перетягування.
+     */
+    public static void animateWrongReturnWithShake(
+            View target, float shakeOffsetPx, long shakeDurationMs, BooleanSupplier canShake
+    ) {
+        if (target == null) return;
+        cancelPendingViewAnimations(target);
+        target.animate()
+                .translationX(0f)
+                .translationY(0f)
+                .rotation(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationZ(0f)
+                .setDuration(240L)
+                .setInterpolator(new OvershootInterpolator())
+                .withEndAction(() -> {
+                    if (!target.isAttachedToWindow() || (canShake != null && !canShake.getAsBoolean())) {
+                        return;
+                    }
+                    ObjectAnimator shake = ObjectAnimator.ofFloat(target, "translationX", 0f, shakeOffsetPx);
+                    shake.setDuration(shakeDurationMs);
+                    shake.setInterpolator(new CycleInterpolator(2f));
+                    shake.addListener(new AnimatorListenerAdapter() {
+                        @Override
+                        public void onAnimationEnd(Animator animation) {
+                            if (target.getTag() == shake) {
+                                target.setTag(null);
+                            }
+                        }
+                    });
+                    target.setTag(shake);
+                    shake.start();
+                })
+                .start();
     }
 }

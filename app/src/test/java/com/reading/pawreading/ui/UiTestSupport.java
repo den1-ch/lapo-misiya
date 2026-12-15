@@ -111,6 +111,120 @@ final class UiTestSupport {
         }
     }
 
+    static void dispatchDragAndCancel(View target, float dx, float dy) {
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, 10f, 10f, 0);
+        MotionEvent move = MotionEvent.obtain(downTime, downTime + 16L, MotionEvent.ACTION_MOVE, 10f + dx, 10f + dy, 0);
+        MotionEvent cancel = MotionEvent.obtain(downTime, downTime + 32L, MotionEvent.ACTION_CANCEL, 10f + dx, 10f + dy, 0);
+        try {
+            target.dispatchTouchEvent(down);
+            target.dispatchTouchEvent(move);
+            target.dispatchTouchEvent(cancel);
+        } finally {
+            down.recycle();
+            move.recycle();
+            cancel.recycle();
+        }
+    }
+
+    static void dispatchTwoFingerPrimaryLiftFirst(View target, float dx, float dy) {
+        long t0 = SystemClock.uptimeMillis();
+        MotionEvent down = obtainPointers(t0, t0, MotionEvent.ACTION_DOWN,
+                new int[]{0}, new float[]{10f}, new float[]{10f});
+        MotionEvent ptrDown = obtainPointers(t0, t0 + 16L,
+                MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{0, 1}, new float[]{10f, 70f}, new float[]{10f, 10f});
+        // Міняємо індекси (ptr 1 на індексі 0, активний ptr 0 на індексі 1), щоб перевірити findPointerIndex
+        MotionEvent move = obtainPointers(t0, t0 + 32L, MotionEvent.ACTION_MOVE,
+                new int[]{1, 0}, new float[]{75f, 10f + dx}, new float[]{10f, 10f + dy});
+        MotionEvent ptrUpPrimary = obtainPointers(t0, t0 + 48L,
+                MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{1, 0}, new float[]{75f, 10f + dx}, new float[]{10f, 10f + dy});
+        MotionEvent upSecondary = obtainPointers(t0, t0 + 64L, MotionEvent.ACTION_UP,
+                new int[]{1}, new float[]{75f}, new float[]{10f});
+        try {
+            target.dispatchTouchEvent(down);
+            target.dispatchTouchEvent(ptrDown);
+            target.dispatchTouchEvent(move);
+            target.dispatchTouchEvent(ptrUpPrimary);
+            target.dispatchTouchEvent(upSecondary);
+        } finally {
+            down.recycle();
+            ptrDown.recycle();
+            move.recycle();
+            ptrUpPrimary.recycle();
+            upSecondary.recycle();
+        }
+    }
+
+    static void dispatchTwoFingerSecondaryLiftFirst(View target, float dx, float dy) {
+        long t0 = SystemClock.uptimeMillis();
+        MotionEvent down = obtainPointers(t0, t0, MotionEvent.ACTION_DOWN,
+                new int[]{0}, new float[]{10f}, new float[]{10f});
+        MotionEvent ptrDown = obtainPointers(t0, t0 + 16L,
+                MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{0, 1}, new float[]{10f, 70f}, new float[]{10f, 10f});
+        MotionEvent ptrUpSecondary = obtainPointers(t0, t0 + 32L,
+                MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{0, 1}, new float[]{10f, 70f}, new float[]{10f, 10f});
+        MotionEvent move = obtainPointers(t0, t0 + 48L, MotionEvent.ACTION_MOVE,
+                new int[]{0}, new float[]{10f + dx}, new float[]{10f + dy});
+        MotionEvent up = obtainPointers(t0, t0 + 64L, MotionEvent.ACTION_UP,
+                new int[]{0}, new float[]{10f + dx}, new float[]{10f + dy});
+        try {
+            target.dispatchTouchEvent(down);
+            target.dispatchTouchEvent(ptrDown);
+            target.dispatchTouchEvent(ptrUpSecondary);
+            target.dispatchTouchEvent(move);
+            target.dispatchTouchEvent(up);
+        } finally {
+            down.recycle();
+            ptrDown.recycle();
+            ptrUpSecondary.recycle();
+            move.recycle();
+            up.recycle();
+        }
+    }
+
+    static void dispatchMismatchedUpWithoutPointerUp(View target) {
+        long t0 = SystemClock.uptimeMillis();
+        MotionEvent down = obtainPointers(t0, t0, MotionEvent.ACTION_DOWN,
+                new int[]{0}, new float[]{10f}, new float[]{10f});
+        MotionEvent move = obtainPointers(t0, t0 + 16L, MotionEvent.ACTION_MOVE,
+                new int[]{0}, new float[]{60f}, new float[]{25f});
+        MotionEvent mismatchedUp = obtainPointers(t0, t0 + 32L, MotionEvent.ACTION_UP,
+                new int[]{1}, new float[]{60f}, new float[]{25f});
+        try {
+            target.dispatchTouchEvent(down);
+            target.dispatchTouchEvent(move);
+            target.dispatchTouchEvent(mismatchedUp);
+        } finally {
+            down.recycle();
+            move.recycle();
+            mismatchedUp.recycle();
+        }
+    }
+
+    private static MotionEvent obtainPointers(
+            long downTime, long eventTime, int action, int[] ids, float[] xs, float[] ys
+    ) {
+        int count = ids.length;
+        MotionEvent.PointerProperties[] props = new MotionEvent.PointerProperties[count];
+        MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[count];
+        for (int i = 0; i < count; i++) {
+            props[i] = new MotionEvent.PointerProperties();
+            props[i].id = ids[i];
+            props[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            coords[i] = new MotionEvent.PointerCoords();
+            coords[i].x = xs[i];
+            coords[i].y = ys[i];
+            coords[i].pressure = 1f;
+            coords[i].size = 1f;
+        }
+        return MotionEvent.obtain(downTime, eventTime, action, count, props, coords,
+                0, 0, 1f, 1f, 0, 0, 0, 0);
+    }
+
     static TextView findFirstTextViewWithText(View root, String exactText, boolean requireEnabled) {
         for (TextView tv : collectTextViews(root)) {
             CharSequence text = tv.getText();

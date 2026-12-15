@@ -3,9 +3,7 @@ package com.reading.pawreading.ui;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
-import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.PorterDuff;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -19,7 +17,6 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.animation.CycleInterpolator;
 import android.view.animation.OvershootInterpolator;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -89,6 +86,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
     private boolean hadWrongTryInTask = false;
     private boolean isFirstLoad = true;
     private ObjectAnimator activeHintAnim;
+    private ObjectAnimator activeChugAnim;
 
     private final Runnable idleHintRunnable = this::showWagonSmartHint;
 
@@ -153,14 +151,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
         View characterStage = findViewById(R.id.characterStage);
         JuicyTouchHelper.attachToAll(locomotiveCard, characterStage, btnNextTrain);
 
-        ImageButton btnHome = findViewById(R.id.btnHome);
-        btnHome.setOnClickListener(v -> {
-            soundManager.playSound(R.raw.snd_pop);
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-            finish();
-        });
+        findViewById(R.id.btnHome).setOnClickListener(v ->
+                navigateToHome(soundManager, false, MainActivity.class));
 
         View btnListen = findViewById(R.id.btnListen);
         btnListen.setOnClickListener(v -> {
@@ -211,10 +203,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
     private void loadTrainTask() {
         handler.removeCallbacksAndMessages(null);
-        if (activeHintAnim != null) {
-            activeHintAnim.cancel();
-            activeHintAnim = null;
-        }
+        cancelHintAnimation();
+        if (activeChugAnim != null) { activeChugAnim.cancel(); activeChugAnim = null; }
         isCoupled = false;
         activePointerId = MotionEvent.INVALID_POINTER_ID;
         wrongWagonTries = 0;
@@ -279,6 +269,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
 
     private void showWagonSmartHint() {
         if (isCoupled) return;
+        cancelHintAnimation();
         mascotHint();
         for (int i = 0; i < currentOptions.size(); i++) {
             if (currentOptions.get(i).isCorrect() && i < wagonViews.size()) {
@@ -295,7 +286,20 @@ public class SyllableTrainActivity extends BaseChildActivity {
         }
     }
 
+    private void cancelHintAnimation() {
+        if (activeHintAnim != null) {
+            activeHintAnim.cancel();
+            activeHintAnim = null;
+        }
+        for (int i = 0; i < wagonViews.size(); i++) {
+            TextView wv = wagonViews.get(i);
+            wv.setRotation(0f);
+            wv.setBackgroundResource(WAGON_BGS[i % WAGON_BGS.length]);
+        }
+    }
+
     private void buildWagons(SyllableTrainTask task) {
+        JuicyTouchHelper.cancelAllViewAnimations(wagonViews);
         wagonsPoolContainer.removeAllViews();
         wagonViews.clear();
         currentOptions.clear();
@@ -341,10 +345,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
                 case MotionEvent.ACTION_DOWN: {
                     if (activePointerId != MotionEvent.INVALID_POINTER_ID) return false;
                     resetHintTimer();
-                    if (activeHintAnim != null) {
-                        activeHintAnim.cancel();
-                        v.setRotation(0f);
-                    }
+                    cancelHintAnimation();
+                    JuicyTouchHelper.cancelPendingViewAnimations(v);
                     activePointerId = event.getPointerId(0);
                     downRaw[0] = event.getRawX();
                     downRaw[1] = event.getRawY();
@@ -363,9 +365,10 @@ public class SyllableTrainActivity extends BaseChildActivity {
                 }
 
                 case MotionEvent.ACTION_MOVE: {
-                    if (event.getPointerId(0) != activePointerId) return true;
-                    float rawX = event.getRawX();
-                    float rawY = event.getRawY();
+                    int pIdx = event.findPointerIndex(activePointerId);
+                    if (pIdx < 0) return true;
+                    float rawX = JuicyTouchHelper.getPointerRawX(event, pIdx);
+                    float rawY = JuicyTouchHelper.getPointerRawY(event, pIdx);
                     float velX = rawX - lastMoveX[0];
                     lastMoveX[0] = rawX;
 
@@ -399,38 +402,53 @@ public class SyllableTrainActivity extends BaseChildActivity {
                     return true;
                 }
 
-                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_POINTER_UP:
+                case MotionEvent.ACTION_UP: {
+                    int pIdx = event.getActionIndex();
+                    if (event.getPointerId(pIdx) == activePointerId) {
+                        finishWagonRelease((TextView) v, option,
+                                JuicyTouchHelper.getPointerRawX(event, pIdx) - downRaw[0],
+                                JuicyTouchHelper.getPointerRawY(event, pIdx) - downRaw[1]);
+                    } else if (action == MotionEvent.ACTION_UP) {
+                        if (activePointerId != MotionEvent.INVALID_POINTER_ID) cancelWagonDragNeutrally(v);
+                        activePointerId = MotionEvent.INVALID_POINTER_ID;
+                    }
+                    return true;
+                }
+
                 case MotionEvent.ACTION_CANCEL: {
-                    activePointerId = MotionEvent.INVALID_POINTER_ID;
-                    v.setRotation(0f);
-                    tvWagonSlot.setScaleX(1f);
-                    tvWagonSlot.setScaleY(1f);
-
-                    double dist = Math.hypot(
-                            event.getRawX() - downRaw[0],
-                            event.getRawY() - downRaw[1]
-                    );
-
-                    boolean droppedNearSlot;
-                    if (dist >= touchSlop * 1.5) {
-                        Rect wRect = getScreenRect(v);
-                        Rect sRect = getScreenRect(tvWagonSlot);
-                        sRect.inset(-dpToPx(42), -dpToPx(42));
-                        droppedNearSlot = Rect.intersects(wRect, sRect);
-                    } else {
-                        droppedNearSlot = true; // Тап одразу пробує причепити вагончик
-                    }
-
-                    if (droppedNearSlot && option.isCorrect()) {
-                        onWagonCoupled((TextView) v, option);
-                    } else {
-                        onWrongWagon((TextView) v, dist >= touchSlop * 1.5);
-                    }
+                    cancelWagonDragNeutrally(v);
                     return true;
                 }
             }
             return false;
         });
+    }
+
+    private void finishWagonRelease(TextView wagon, SyllableTrainTask.WagonOption option, float dx, float dy) {
+        activePointerId = MotionEvent.INVALID_POINTER_ID;
+        wagon.setRotation(0f);
+        tvWagonSlot.setScaleX(1f);
+        tvWagonSlot.setScaleY(1f);
+        double dist = Math.hypot(dx, dy);
+        boolean droppedNearSlot = true;
+        if (dist >= touchSlop * 1.5) {
+            Rect sRect = getScreenRect(tvWagonSlot);
+            sRect.inset(-dpToPx(42), -dpToPx(42));
+            droppedNearSlot = Rect.intersects(getScreenRect(wagon), sRect);
+        }
+        if (droppedNearSlot && option.isCorrect()) {
+            onWagonCoupled(wagon, option);
+        } else {
+            onWrongWagon(wagon, dist >= touchSlop * 1.5);
+        }
+    }
+
+    private void cancelWagonDragNeutrally(View v) {
+        activePointerId = MotionEvent.INVALID_POINTER_ID;
+        tvWagonSlot.setScaleX(1f);
+        tvWagonSlot.setScaleY(1f);
+        JuicyTouchHelper.settleDraggedViewNeutrally(v);
     }
 
     private void onWrongWagon(TextView wagon, boolean wasDragged) {
@@ -440,22 +458,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
         if (wasDragged || wrongWagonTries > 0) {
             soundManager.playSound(R.raw.snd_wrong);
         }
-        wagon.animate()
-                .translationX(0f)
-                .translationY(0f)
-                .rotation(0f)
-                .scaleX(1f)
-                .scaleY(1f)
-                .translationZ(0f)
-                .setDuration(240)
-                .setInterpolator(new OvershootInterpolator())
-                .withEndAction(() -> {
-                    ObjectAnimator shake = ObjectAnimator.ofFloat(wagon, "translationX", 0f, dpToPx(8));
-                    shake.setDuration(250);
-                    shake.setInterpolator(new CycleInterpolator(2f));
-                    shake.start();
-                })
-                .start();
+        JuicyTouchHelper.animateWrongReturnWithShake(wagon, dpToPx(8), 250L,
+                () -> !isCoupled && activePointerId == MotionEvent.INVALID_POINTER_ID);
 
         if (wrongWagonTries >= 2) {
             wrongWagonTries = 0;
@@ -469,6 +473,8 @@ public class SyllableTrainActivity extends BaseChildActivity {
         if (isCoupled) return;
         isCoupled = true;
         handler.removeCallbacks(idleHintRunnable);
+        cancelHintAnimation();
+        JuicyTouchHelper.cancelPendingViewAnimations(wagon);
         wagon.performHapticFeedback(
                 HapticFeedbackConstants.KEYBOARD_TAP,
                 HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
@@ -531,10 +537,11 @@ public class SyllableTrainActivity extends BaseChildActivity {
                         trainLandscapeView.triggerDepartureCelebration(true);
                     }
                     // Живий рух зчепленого потяга по колії («чух-чух»)!
-                    ObjectAnimator chug = ObjectAnimator.ofFloat(trainAssemblyRow, "translationX", 0f, -dpToPx(16));
-                    chug.setDuration(460);
-                    chug.setInterpolator(new CycleInterpolator(2f));
-                    chug.start();
+                    if (activeChugAnim != null) activeChugAnim.cancel();
+                    activeChugAnim = ObjectAnimator.ofFloat(trainAssemblyRow, "translationX", 0f, -dpToPx(16));
+                    activeChugAnim.setDuration(460);
+                    activeChugAnim.setInterpolator(new CycleInterpolator(2f));
+                    activeChugAnim.start();
                 }),
                 SoundManager.step(R.raw.snd_success, 350L),
                 SoundManager.step(soundManager.pickRandomPraiseResId(), 600L)
@@ -575,16 +582,12 @@ public class SyllableTrainActivity extends BaseChildActivity {
         }, 200L);
     }
 
-    private Rect getScreenRect(View view) {
-        int[] loc = new int[2];
-        view.getLocationOnScreen(loc);
-        return new Rect(loc[0], loc[1], loc[0] + view.getWidth(), loc[1] + view.getHeight());
-    }
-
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if (activeHintAnim != null) activeHintAnim.cancel();
+        cancelHintAnimation();
+        if (activeChugAnim != null) { activeChugAnim.cancel(); activeChugAnim = null; }
+        JuicyTouchHelper.cancelAllViewAnimations(wagonViews);
         super.onDestroy();
     }
 }

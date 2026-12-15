@@ -3,7 +3,6 @@ package com.reading.pawreading.ui;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
-import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,7 +13,6 @@ import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.CycleInterpolator;
 import android.view.animation.OvershootInterpolator;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -197,15 +195,8 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
         tvStars.setText(String.valueOf(progressManager.getStars()));
 
-        ImageButton btnHome = findViewById(R.id.btnHome);
-        btnHome.setOnClickListener(v -> {
-            soundManager.cancelSequence();
-            soundManager.playEffect(R.raw.snd_pop);
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-            finish();
-        });
+        findViewById(R.id.btnHome).setOnClickListener(v ->
+                navigateToHome(soundManager, true, MainActivity.class));
 
         View btnListen = findViewById(R.id.btnListen);
         btnListen.setOnClickListener(v -> {

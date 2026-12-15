@@ -78,28 +78,32 @@ public final class AdultMathGateDialog {
         return new Challenge("7 × 8 = ?", 56);
     }
 
-    public static void show(
+    @Nullable
+    public static AlertDialog show(
             @NonNull Activity activity,
             @NonNull SoundManager soundManager,
             @NonNull Runnable onUnlocked
     ) {
         if (activity.isFinishing() || activity.isDestroyed()) {
-            return;
+            return null;
         }
         soundManager.playSound(R.raw.snd_pop);
 
         final Random rng = new Random();
         final Challenge[] current = {generateChallenge(rng, null)};
         final StringBuilder entered = new StringBuilder();
+        final boolean[] unlocked = {false};
         final Typeface roundedBold = Typeface.create("sans-serif-rounded", Typeface.BOLD);
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setMotionEventSplittingEnabled(false);
 
         LinearLayout container = new LinearLayout(activity);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setGravity(Gravity.CENTER_HORIZONTAL);
+        container.setMotionEventSplittingEnabled(false);
         int pad = dp(activity, 18);
         container.setPadding(pad, pad, pad, pad);
         container.setBackgroundResource(R.drawable.bg_modal_card);
@@ -156,6 +160,9 @@ public final class AdultMathGateDialog {
         Runnable refreshAnswer = () -> tvAnswer.setText(entered.length() == 0 ? "—" : entered.toString());
 
         Runnable submitAnswer = () -> {
+            if (unlocked[0]) {
+                return;
+            }
             if (entered.length() == 0) {
                 soundManager.playSound(R.raw.snd_wrong);
                 tvError.setText(R.string.parent_gate_empty_error);
@@ -168,6 +175,7 @@ public final class AdultMathGateDialog {
                 parsed = Integer.MIN_VALUE;
             }
             if (parsed == current[0].answer) {
+                unlocked[0] = true;
                 soundManager.playSound(R.raw.snd_snap);
                 dialog.dismiss();
                 onUnlocked.run();
@@ -184,6 +192,7 @@ public final class AdultMathGateDialog {
         // Компактна цифрова клавіатура 3×4 (0–9, ⌫, OK)
         LinearLayout keypad = new LinearLayout(activity);
         keypad.setOrientation(LinearLayout.VERTICAL);
+        keypad.setMotionEventSplittingEnabled(false);
         LinearLayout.LayoutParams kpLp = new LinearLayout.LayoutParams(
                 dp(activity, 264), LinearLayout.LayoutParams.WRAP_CONTENT);
         keypad.setLayoutParams(kpLp);
@@ -194,6 +203,7 @@ public final class AdultMathGateDialog {
         for (int r = 0; r < KEYPAD_ROWS.length; r++) {
             LinearLayout row = new LinearLayout(activity);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setMotionEventSplittingEnabled(false);
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             if (r > 0) rowLp.topMargin = keyGap;
@@ -261,7 +271,7 @@ public final class AdultMathGateDialog {
         if (activity instanceof LifecycleOwner) {
             final Lifecycle lifecycle = ((LifecycleOwner) activity).getLifecycle();
             if (lifecycle.getCurrentState() == Lifecycle.State.DESTROYED) {
-                return;
+                return null;
             }
             final DefaultLifecycleObserver destroyObserver = new DefaultLifecycleObserver() {
                 @Override
@@ -277,6 +287,7 @@ public final class AdultMathGateDialog {
         }
 
         dialog.show();
+        return dialog;
     }
 
     private static TextView makeText(

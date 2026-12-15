@@ -73,7 +73,8 @@
                 android:id="@+id/balloonsStage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipChildren="false" />
+                android:clipChildren="false"
+                android:splitMotionEvents="false" />
 
             <!-- Живий помічник-цуценя Тося внизу -->
             <com.reading.pawreading.ui.view.PuppyMascotView
@@ -97,7 +98,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/hud_side_margin"
             android:layout_marginTop="@dimen/hud_top_margin"
-            android:layout_marginEnd="@dimen/hud_side_margin">
+            android:layout_marginEnd="@dimen/hud_side_margin"
+            android:splitMotionEvents="false">
 
             <ImageButton
                 android:id="@+id/btnHome"

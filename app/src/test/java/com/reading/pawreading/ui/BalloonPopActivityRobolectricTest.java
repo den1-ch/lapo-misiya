@@ -176,6 +176,24 @@ public class BalloonPopActivityRobolectricTest {
     }
 
     @Test
+    public void stageAndHudDisableSplitMotionAndHomeButtonGuardsDoubleTap() {
+        BalloonPopActivity activity = launchActivity();
+        launchFlightByIntroPauseResume();
+
+        assertFalse(((ViewGroup) activity.findViewById(R.id.balloonsStage)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.btnHome).getParent()).isMotionEventSplittingEnabled());
+
+        View btnHome = activity.findViewById(R.id.btnHome);
+        btnHome.performClick();
+        btnHome.performClick();
+        Intent next = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(next);
+        assertEquals(MainActivity.class.getName(), next.getComponent().getClassName());
+        assertEquals(null, shadowOf(activity).getNextStartedActivity());
+        assertTrue(activity.isFinishing());
+    }
+
+    @Test
     public void playTargetPromptIgnoredAfterRoundSolvedAndWrongTapsTriggerHint() {
         BalloonPopActivity activity = launchActivity();
         launchFlightByIntroPauseResume();

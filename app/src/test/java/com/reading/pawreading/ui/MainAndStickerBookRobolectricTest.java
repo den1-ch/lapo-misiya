@@ -1,12 +1,17 @@
 package com.reading.pawreading.ui;
 
 import android.app.Dialog;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -14,6 +19,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.reading.pawreading.R;
+import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.ui.view.AdventureValleyMapView;
@@ -300,5 +306,110 @@ public class MainAndStickerBookRobolectricTest {
         assertEquals(0, BaseChildActivity.clampIndex(5, 0));
         assertEquals(0, BaseChildActivity.clampIndex(-4, 5));
         assertEquals(4, BaseChildActivity.clampIndex(99, 5));
+    }
+
+    public static class NonRootChildActivity extends BaseChildActivity {
+        @Override
+        public boolean isTaskRoot() {
+            return false;
+        }
+    }
+
+    @Test
+    public void parentGateAndStationLaunchMutuallyExcludeAndManifestUsesSingleTop() throws Exception {
+        mainController = Robolectric.buildActivity(MainActivity.class).setup();
+        mainLooper.idle();
+        MainActivity activity = mainController.get();
+
+        // H4: подвійний клік по btnParentGate відкриває лише один діалог
+        View btnGate = activity.findViewById(R.id.btnParentGate);
+        btnGate.performClick();
+        btnGate.performClick();
+        assertEquals("Подвійний тап по шлюзу не має відкривати два діалоги",
+                1, ShadowDialog.getShownDialogs().size());
+        Dialog gateDialog = ShadowDialog.getLatestDialog();
+        assertNotNull(gateDialog);
+        assertTrue(gateDialog.isShowing());
+
+        // H4: поки відкрито шлюз, тапи по станції та зірочках заблоковані
+        activity.findViewById(R.id.cardWords).performClick();
+        activity.findViewById(R.id.starsPill).performClick();
+        mainLooper.idleFor(Duration.ofMillis(200L));
+        assertNull("Гра не має запускатися поверх відкритого батьківського шлюзу",
+                shadowOf(activity).getNextStartedActivity());
+
+        // Після закриття шлюзу запуск станції працює, а швидкий тап по шлюзу під час isLaunching блокується
+        gateDialog.dismiss();
+        activity.findViewById(R.id.cardBalloons).performClick();
+        btnGate.performClick();
+        assertEquals("Під час isLaunching діалог шлюзу не має відкриватися",
+                1, ShadowDialog.getShownDialogs().size());
+        mainLooper.idleFor(Duration.ofMillis(160L));
+        Intent launched = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(launched);
+        assertEquals(BalloonPopActivity.class.getName(), launched.getComponent().getClassName());
+
+        // H5: верхня панель та контейнери карток MainActivity вимикають splitMotionEvents
+        assertFalse(((ViewGroup) btnGate.getParent()).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.ivMascotBadge).getParent()).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.cardSyllables).getParent()).isMotionEventSplittingEnabled());
+
+        // H4: усі 6 дочірніх Activity мають android:launchMode="singleTop"
+        PackageManager pm = appContext.getPackageManager();
+        Class<?>[] childActivities = {
+                SyllableBridgeActivity.class,
+                BalloonPopActivity.class,
+                SyllableTrainActivity.class,
+                WordBuilderActivity.class,
+                StickerBookActivity.class,
+                ParentDashboardActivity.class
+        };
+        for (Class<?> cls : childActivities) {
+            ActivityInfo info = pm.getActivityInfo(new ComponentName(appContext, cls), 0);
+            assertEquals("Очікується singleTop для " + cls.getSimpleName(),
+                    ActivityInfo.LAUNCH_SINGLE_TOP, info.launchMode);
+        }
+
+        mainController.pause().stop().destroy();
+    }
+
+    @Test
+    public void stickerBookDisablesSplitMotionAndNonRootNavigateToHomeFinishesWithoutDuplicateStart() {
+        stickerController = Robolectric.buildActivity(StickerBookActivity.class).setup();
+        mainLooper.idle();
+        StickerBookActivity activity = stickerController.get();
+
+        // H5: контейнери й програмно створені рядки вимикають splitMotionEvents
+        LinearLayout rows = activity.findViewById(R.id.stickersRowsContainer);
+        assertFalse(rows.isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.btnHome).getParent()).isMotionEventSplittingEnabled());
+        HorizontalScrollView tabsScroll = (HorizontalScrollView) rows.getChildAt(0);
+        assertFalse(tabsScroll.isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) tabsScroll.getChildAt(0)).isMotionEventSplittingEnabled());
+        assertTrue(rows.getChildCount() >= 2);
+        for (int i = 1; i < rows.getChildCount(); i++) {
+            assertFalse("Рядок наклейок #" + i + " має вимикати splitMotionEvents",
+                    ((ViewGroup) rows.getChildAt(i)).isMotionEventSplittingEnabled());
+        }
+
+        // H4: подвійний клік по btnHome запускає перехід лише один раз
+        View btnHome = activity.findViewById(R.id.btnHome);
+        btnHome.performClick();
+        btnHome.performClick();
+        assertNotNull(shadowOf(activity).getNextStartedActivity());
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        assertTrue(activity.isFinishing());
+
+        // H4: при !isTaskRoot() (типовий стек [MainActivity -> гра]) navigateToHome викликає лише finish()
+        ActivityController<NonRootChildActivity> nonRootCtrl =
+                Robolectric.buildActivity(NonRootChildActivity.class).create().start().resume();
+        NonRootChildActivity nonRoot = nonRootCtrl.get();
+        SoundManager sm = SoundManager.getInstance(appContext);
+        nonRoot.navigateToHome(sm, true, MainActivity.class);
+        nonRoot.navigateToHome(sm, false, MainActivity.class);
+        assertTrue(nonRoot.isFinishing());
+        assertNull("При !isTaskRoot() не має бути зайвого startActivity(CLEAR_TOP)",
+                shadowOf(nonRoot).getNextStartedActivity());
+        UiTestSupport.destroyQuietly(nonRootCtrl);
     }
 }

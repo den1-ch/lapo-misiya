@@ -1,10 +1,14 @@
 package com.reading.pawreading.ui;
 
+import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -35,6 +39,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -231,6 +236,167 @@ public class SyllableTrainActivityRobolectricTest {
         assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentTaskIdx"));
         assertEquals(tasks.get(0).getFirstSyllable(),
                 ((TextView) controller.get().findViewById(R.id.tvLocomotiveSyllable)).getText().toString());
+    }
+
+    @Test
+    public void twoFingerWagonDragAndMismatchedUpAvoidDeadlock() {
+        SyllableTrainActivity activity = launchActivity();
+        SyllableTrainTask firstTask = tasks.get(0);
+
+        TextView wrongWagon = findWagon(activity, firstTask.getSecondSyllable(), false);
+        TextView correctWagon = findWagon(activity, firstTask.getSecondSyllable(), true);
+        assertNotNull(wrongWagon);
+        assertNotNull(correctWagon);
+
+        // M4: 2 пальці з відпусканням активного через ACTION_POINTER_UP -> activePointerId скинуто
+        UiTestSupport.dispatchTwoFingerPrimaryLiftFirst(wrongWagon, 0f, 0f);
+        assertEquals(MotionEvent.INVALID_POINTER_ID,
+                (int) ReflectionHelpers.getField(activity, "activePointerId"));
+        assertFalse((boolean) ReflectionHelpers.getField(activity, "isCoupled"));
+
+        // M4: аномальний ACTION_UP від іншого pointerId без попереднього ACTION_POINTER_UP
+        UiTestSupport.dispatchMismatchedUpWithoutPointerUp(correctWagon);
+        mainLooper.idleFor(Duration.ofMillis(250L));
+        assertEquals(MotionEvent.INVALID_POINTER_ID,
+                (int) ReflectionHelpers.getField(activity, "activePointerId"));
+        assertEquals(0f, correctWagon.getTranslationX(), 0.01f);
+        assertEquals(1f, correctWagon.getScaleX(), 0.01f);
+
+        // M4: 2-й палець відпускається першим, потім 1-й завершує зчеплення правильного вагончика
+        UiTestSupport.dispatchTwoFingerSecondaryLiftFirst(correctWagon, 0f, 0f);
+        assertTrue((boolean) ReflectionHelpers.getField(activity, "isCoupled"));
+    }
+
+    @Test
+    public void actionCancelNeutrallyResetsWagonAndSlotWithoutCouplingOrWrongAttempt() {
+        SyllableTrainActivity activity = launchActivity();
+        SyllableTrainTask firstTask = tasks.get(0);
+        TextView correctWagon = findWagon(activity, firstTask.getSecondSyllable(), true);
+        assertNotNull(correctWagon);
+
+        TextView tvWagonSlot = activity.findViewById(R.id.tvWagonSlot);
+        tvWagonSlot.setScaleX(1.09f);
+        tvWagonSlot.setScaleY(1.09f);
+
+        ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+        shadowPool.notifyResourceLoaded(R.raw.snd_snap, true);
+        shadowPool.notifyResourceLoaded(R.raw.snd_wrong, true);
+        shadowPool.clearPlayed();
+
+        // C2: ACTION_CANCEL не зчіплює вагончик, не нараховує помилку і повертає масштаб слота
+        UiTestSupport.dispatchDragAndCancel(correctWagon, 50f, -35f);
+        mainLooper.idleFor(Duration.ofMillis(250L));
+
+        assertFalse((boolean) ReflectionHelpers.getField(activity, "isCoupled"));
+        assertEquals(MotionEvent.INVALID_POINTER_ID,
+                (int) ReflectionHelpers.getField(activity, "activePointerId"));
+        assertEquals(0, (int) ReflectionHelpers.getField(activity, "wrongWagonTries"));
+        assertFalse((boolean) ReflectionHelpers.getField(activity, "hadWrongTryInTask"));
+        assertEquals(1f, tvWagonSlot.getScaleX(), 0.01f);
+        assertEquals(1f, tvWagonSlot.getScaleY(), 0.01f);
+        assertEquals(0f, correctWagon.getTranslationX(), 0.01f);
+        assertEquals(0f, correctWagon.getTranslationY(), 0.01f);
+        assertEquals(0f, correctWagon.getRotation(), 0.01f);
+        assertEquals(1f, correctWagon.getScaleX(), 0.01f);
+        assertEquals(1f, correctWagon.getScaleY(), 0.01f);
+        assertEquals(0f, correctWagon.getTranslationZ(), 0.01f);
+        assertFalse(shadowPool.wasResourcePlayed(R.raw.snd_snap));
+        assertFalse(shadowPool.wasResourcePlayed(R.raw.snd_wrong));
+    }
+
+    @Test
+    public void hintAndChugAnimatorsCancelCleanlyAndContainersDisableSplitMotionAndDoubleHome() {
+        SyllableTrainActivity activity = launchActivity();
+        SyllableTrainTask firstTask = tasks.get(0);
+        TextView correctWagon = findWagon(activity, firstTask.getSecondSyllable(), true);
+        TextView wrongWagon = findWagon(activity, firstTask.getSecondSyllable(), false);
+        assertNotNull(correctWagon);
+        assertNotNull(wrongWagon);
+
+        // H6: повторний showWagonSmartHint скасовує попередній activeHintAnim
+        activity.findViewById(R.id.ivPuppyHelper).performClick();
+        ObjectAnimator firstHint = ReflectionHelpers.getField(activity, "activeHintAnim");
+        assertNotNull(firstHint);
+        assertTrue(firstHint.isRunning());
+
+        activity.findViewById(R.id.ivPuppyHelper).performClick();
+        ObjectAnimator secondHint = ReflectionHelpers.getField(activity, "activeHintAnim");
+        assertNotNull(secondHint);
+        assertFalse("Попередній activeHintAnim має бути скасований", firstHint.isRunning());
+        assertTrue(secondHint.isRunning());
+
+        // H6: дотик до іншого (помилкового) вагончика скидає rotation=0 і фон підказки на ПРАВИЛЬНОМУ вагончику
+        correctWagon.setRotation(5f);
+        long t0 = SystemClock.uptimeMillis();
+        MotionEvent downWrong = MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, 10f, 10f, 0);
+        MotionEvent cancelWrong = MotionEvent.obtain(t0, t0 + 16L, MotionEvent.ACTION_CANCEL, 10f, 10f, 0);
+        try {
+            wrongWagon.dispatchTouchEvent(downWrong);
+            assertNull(ReflectionHelpers.getField(activity, "activeHintAnim"));
+            assertFalse(secondHint.isRunning());
+            assertEquals(0f, correctWagon.getRotation(), 0.01f);
+            assertNotEquals("Фон підказки має зніматися з усіх вагончиків",
+                    R.drawable.bg_tile_hint_glow,
+                    shadowOf(correctWagon.getBackground()).getCreatedFromResId());
+            wrongWagon.dispatchTouchEvent(cancelWrong);
+        } finally {
+            downWrong.recycle();
+            cancelWrong.recycle();
+        }
+
+        // H6: ACTION_DOWN під час повернення помилкового вагончика очищає withEndAction (без shake)
+        UiTestSupport.dispatchTap(wrongWagon);
+        mainLooper.idleFor(Duration.ofMillis(60L));
+        long t1 = SystemClock.uptimeMillis();
+        MotionEvent reDown = MotionEvent.obtain(t1, t1, MotionEvent.ACTION_DOWN, 10f, 10f, 0);
+        MotionEvent reCancel = MotionEvent.obtain(t1, t1 + 300L, MotionEvent.ACTION_CANCEL, 10f, 10f, 0);
+        try {
+            wrongWagon.dispatchTouchEvent(reDown);
+            mainLooper.idleFor(Duration.ofMillis(260L));
+            assertNull("Shake не має стартувати під час нового перетягування", wrongWagon.getTag());
+            wrongWagon.dispatchTouchEvent(reCancel);
+        } finally {
+            reDown.recycle();
+            reCancel.recycle();
+        }
+
+        // H6: activeChugAnim скасовується у loadTrainTask() та onDestroy()
+        ObjectAnimator mockChug = ObjectAnimator.ofFloat(
+                activity.findViewById(R.id.trainAssemblyRow), "translationX", 0f, -16f);
+        mockChug.setDuration(2000L);
+        mockChug.start();
+        ReflectionHelpers.setField(activity, "activeChugAnim", mockChug);
+        assertTrue(mockChug.isRunning());
+
+        activity.findViewById(R.id.btnReplayTrain).performClick();
+        mainLooper.idle();
+        assertFalse("loadTrainTask() має скасовувати activeChugAnim", mockChug.isRunning());
+        assertNull(ReflectionHelpers.getField(activity, "activeChugAnim"));
+
+        // H5: вкладені контейнери блокують splitMotionEvents
+        assertFalse(((ViewGroup) activity.findViewById(R.id.trainAssemblyRow)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.trainActionRow)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.wagonsPoolContainer)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.btnHome).getParent()).isMotionEventSplittingEnabled());
+
+        // H4: подвійний клік по btnHome ігнорується
+        View btnHome = activity.findViewById(R.id.btnHome);
+        btnHome.performClick();
+        btnHome.performClick();
+        Intent next = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(next);
+        assertEquals(MainActivity.class.getName(), next.getComponent().getClassName());
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        assertTrue(activity.isFinishing());
+
+        // H6: onDestroy скасовує activeChugAnim
+        ObjectAnimator chugOnDestroy = ObjectAnimator.ofFloat(
+                activity.findViewById(R.id.trainAssemblyRow), "translationX", 0f, -16f);
+        chugOnDestroy.setDuration(2000L);
+        chugOnDestroy.start();
+        ReflectionHelpers.setField(activity, "activeChugAnim", chugOnDestroy);
+        controller.pause().stop().destroy();
+        assertFalse("onDestroy() має скасовувати activeChugAnim", chugOnDestroy.isRunning());
     }
 
     private SyllableTrainActivity launchActivity() {

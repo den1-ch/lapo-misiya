@@ -36,7 +36,8 @@
                 android:paddingStart="@dimen/hud_side_margin"
                 android:paddingTop="@dimen/hud_top_margin"
                 android:paddingEnd="@dimen/hud_side_margin"
-                android:paddingBottom="4dp">
+                android:paddingBottom="4dp"
+                android:splitMotionEvents="false">
 
                 <ImageButton
                     android:id="@+id/btnParentGate"
@@ -55,7 +56,8 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:splitMotionEvents="false">
 
                     <com.reading.pawreading.ui.view.PuppyMascotView
                         android:id="@+id/ivMascotBadge"
@@ -139,7 +141,8 @@
                 android:clipToPadding="false"
                 android:fillViewport="true"
                 android:overScrollMode="never"
-                android:scrollbars="none">
+                android:scrollbars="none"
+                android:splitMotionEvents="false">
 
                 <LinearLayout
                     android:layout_width="match_parent"

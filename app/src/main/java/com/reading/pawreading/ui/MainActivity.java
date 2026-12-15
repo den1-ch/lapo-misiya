@@ -8,6 +8,7 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import com.reading.pawreading.R;
@@ -37,6 +38,7 @@ public class MainActivity extends BaseChildActivity {
     private SoundManager soundManager;
     private int totalStickersCount;
     private boolean isLaunching = false;
+    private AlertDialog parentGateDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,11 +100,7 @@ public class MainActivity extends BaseChildActivity {
         });
 
         starsPill.setOnClickListener(v -> animateCardLaunch(v, StickerBookActivity.class));
-        btnParentGate.setOnClickListener(v -> AdultMathGateDialog.show(
-                this,
-                soundManager,
-                () -> startActivity(new Intent(this, ParentDashboardActivity.class))
-        ));
+        btnParentGate.setOnClickListener(v -> openParentGate());
 
         cardSyllables.setOnClickListener(v -> animateCardLaunch(v, SyllableBridgeActivity.class));
         cardBalloons.setOnClickListener(v -> animateCardLaunch(v, BalloonPopActivity.class));
@@ -123,14 +121,36 @@ public class MainActivity extends BaseChildActivity {
         }
     }
 
+    private boolean isParentGateShowing() {
+        return parentGateDialog != null && parentGateDialog.isShowing();
+    }
+
+    private void openParentGate() {
+        if (isLaunching || isParentGateShowing() || isFinishing() || isDestroyed()) {
+            return;
+        }
+        parentGateDialog = AdultMathGateDialog.show(
+                this,
+                soundManager,
+                () -> {
+                    parentGateDialog = null;
+                    if (isLaunching || isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    isLaunching = true;
+                    startActivity(new Intent(this, ParentDashboardActivity.class));
+                }
+        );
+    }
+
     private void animateCardLaunch(View card, Class<?> targetActivity) {
-        if (isLaunching || isFinishing() || isDestroyed()) return;
+        if (isLaunching || isParentGateShowing() || isFinishing() || isDestroyed()) return;
         isLaunching = true;
         soundManager.playSound(R.raw.snd_pop);
         mascotCelebrate();
         JuicyTouchHelper.bounceJoyfully(card);
         card.postDelayed(() -> {
-            if (isFinishing() || isDestroyed()) {
+            if (isFinishing() || isDestroyed() || isParentGateShowing()) {
                 isLaunching = false;
                 return;
             }
@@ -148,5 +168,11 @@ public class MainActivity extends BaseChildActivity {
                 progressManager.getUnlockedWordsCount(),
                 totalStickersCount
         ));
+    }
+
+    @Override
+    protected void onDestroy() {
+        parentGateDialog = null;
+        super.onDestroy();
     }
 }

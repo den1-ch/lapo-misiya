@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -309,6 +310,25 @@ public class SyllableBridgeActivityRobolectricTest {
         assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentTaskIndex"));
         assertEquals(2, (int) ReflectionHelpers.getField(controller.get(), "currentBridgeMode"));
         assertEquals(View.VISIBLE, controller.get().findViewById(R.id.secondIslandView).getVisibility());
+    }
+
+    @Test
+    public void nestedContainersDisableSplitMotionAndHomeButtonGuardsDoubleTap() {
+        SyllableBridgeActivity activity = launchActivity();
+
+        assertFalse(((ViewGroup) activity.findViewById(R.id.safeContentContainer)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.bottomActionRow)).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.pillBridgeMode1).getParent()).isMotionEventSplittingEnabled());
+        assertFalse(((ViewGroup) activity.findViewById(R.id.btnHome).getParent()).isMotionEventSplittingEnabled());
+
+        View btnHome = activity.findViewById(R.id.btnHome);
+        btnHome.performClick();
+        btnHome.performClick();
+        Intent next = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(next);
+        assertEquals(MainActivity.class.getName(), next.getComponent().getClassName());
+        assertEquals(null, shadowOf(activity).getNextStartedActivity());
+        assertTrue(activity.isFinishing());
     }
 
     private SyllableBridgeActivity launchActivity() {

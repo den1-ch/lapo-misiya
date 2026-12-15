@@ -27,7 +27,8 @@
             android:paddingStart="16dp"
             android:paddingTop="12dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="6dp">
+            android:paddingBottom="6dp"
+            android:splitMotionEvents="false">
 
             <ImageButton
                 android:id="@+id/btnParentGate"
@@ -46,7 +47,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:splitMotionEvents="false">
 
                 <com.reading.pawreading.ui.view.PuppyMascotView
                     android:id="@+id/ivMascotBadge"
@@ -137,7 +139,8 @@
             android:clipToPadding="false"
             android:fillViewport="true"
             android:overScrollMode="never"
-            android:scrollbars="none">
+            android:scrollbars="none"
+            android:splitMotionEvents="false">
 
             <LinearLayout
                 android:layout_width="match_parent"

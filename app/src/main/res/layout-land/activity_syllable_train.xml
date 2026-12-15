@@ -44,7 +44,8 @@
                 android:elevation="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="10dp">
+                android:padding="10dp"
+                android:splitMotionEvents="false">
 
                 <com.reading.pawreading.ui.view.PuppyMascotView
                     android:id="@+id/ivPuppyHelper"
@@ -95,7 +96,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="14dp"
                     android:layout_weight="1"
-                    android:clipChildren="false">
+                    android:clipChildren="false"
+                    android:splitMotionEvents="false">
 
                     <com.reading.pawreading.ui.view.TrainLandscapeView
                         android:id="@+id/trainLandscapeView"
@@ -138,7 +140,8 @@
                         android:gravity="center"
                         android:orientation="horizontal"
                         android:paddingTop="10dp"
-                        android:paddingBottom="12dp">
+                        android:paddingBottom="12dp"
+                        android:splitMotionEvents="false">
 
                         <LinearLayout
                             android:id="@+id/locomotiveCard"
@@ -198,7 +201,8 @@
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:elevation="12dp"
-                android:padding="8dp">
+                android:padding="8dp"
+                android:splitMotionEvents="false">
 
                 <LinearLayout
                     android:id="@+id/wagonsPoolContainer"
@@ -217,6 +221,7 @@
                     android:layout_gravity="center"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
+                    android:splitMotionEvents="false"
                     android:visibility="gone">
 
                     <TextView
@@ -253,6 +258,7 @@
             android:layout_marginStart="@dimen/hud_side_margin"
             android:layout_marginTop="@dimen/hud_top_margin"
             android:layout_marginEnd="@dimen/hud_side_margin"
+            android:splitMotionEvents="false"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"

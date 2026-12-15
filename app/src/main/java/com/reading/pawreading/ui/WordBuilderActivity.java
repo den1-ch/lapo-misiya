@@ -3,7 +3,6 @@ package com.reading.pawreading.ui;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
-import android.content.Intent;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -15,9 +14,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
-import android.view.animation.CycleInterpolator;
 import android.view.animation.OvershootInterpolator;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -176,14 +173,8 @@ public class WordBuilderActivity extends BaseChildActivity {
             });
         }
 
-        ImageButton btnHome = findViewById(R.id.btnHome);
-        btnHome.setOnClickListener(v -> {
-            soundManager.playSound(R.raw.snd_pop);
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-            finish();
-        });
+        findViewById(R.id.btnHome).setOnClickListener(v ->
+                navigateToHome(soundManager, false, MainActivity.class));
 
         View btnListen = findViewById(R.id.btnListen);
         btnListen.setOnClickListener(this::playCurrentWordPrompt);
@@ -439,6 +430,7 @@ public class WordBuilderActivity extends BaseChildActivity {
     }
 
     private void buildLetterTiles(WordTask task) {
+        JuicyTouchHelper.cancelAllViewAnimations(tileViews);
         lettersPoolContainer.removeAllViews();
         tileViews.clear();
         List<String> letters = task.buildShuffledLettersPool();
@@ -493,6 +485,7 @@ public class WordBuilderActivity extends BaseChildActivity {
                     }
                     resetIdleHintTimer();
                     cancelHintAnimation();
+                    JuicyTouchHelper.cancelPendingViewAnimations(v);
 
                     activeDragPointerId = event.getPointerId(0);
                     startRaw[0] = event.getRawX();
@@ -513,9 +506,10 @@ public class WordBuilderActivity extends BaseChildActivity {
                 }
 
                 case MotionEvent.ACTION_MOVE: {
-                    if (event.getPointerId(0) != activeDragPointerId) return true;
-                    float rawX = event.getRawX();
-                    float rawY = event.getRawY();
+                    int pIdx = event.findPointerIndex(activeDragPointerId);
+                    if (pIdx < 0) return true;
+                    float rawX = JuicyTouchHelper.getPointerRawX(event, pIdx);
+                    float rawY = JuicyTouchHelper.getPointerRawY(event, pIdx);
                     float velX = rawX - prevRawX[0];
                     prevRawX[0] = rawX;
 
@@ -528,24 +522,22 @@ public class WordBuilderActivity extends BaseChildActivity {
                     return true;
                 }
 
-                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_POINTER_UP:
+                case MotionEvent.ACTION_UP: {
+                    int pIdx = event.getActionIndex();
+                    if (event.getPointerId(pIdx) == activeDragPointerId) {
+                        finishTileRelease((TextView) v, letter,
+                                JuicyTouchHelper.getPointerRawX(event, pIdx) - startRaw[0],
+                                JuicyTouchHelper.getPointerRawY(event, pIdx) - startRaw[1]);
+                    } else if (action == MotionEvent.ACTION_UP) {
+                        if (activeDragPointerId != MotionEvent.INVALID_POINTER_ID) cancelTileDragNeutrally(v);
+                        activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
+                    }
+                    return true;
+                }
+
                 case MotionEvent.ACTION_CANCEL: {
-                    if (event.getPointerId(event.getActionIndex()) != activeDragPointerId
-                            && action != MotionEvent.ACTION_CANCEL) {
-                        return true;
-                    }
-                    activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
-                    v.setRotation(0f);
-
-                    float totalDx = event.getRawX() - startRaw[0];
-                    float totalDy = event.getRawY() - startRaw[1];
-                    double distance = Math.hypot(totalDx, totalDy);
-
-                    if (distance < touchSlop * 1.5) {
-                        handleTileTap((TextView) v, letter);
-                    } else {
-                        handleTileDrop((TextView) v, letter);
-                    }
+                    cancelTileDragNeutrally(v);
                     return true;
                 }
             }
@@ -553,11 +545,26 @@ public class WordBuilderActivity extends BaseChildActivity {
         });
     }
 
+    private void finishTileRelease(TextView tile, String letter, float totalDx, float totalDy) {
+        activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
+        tile.setRotation(0f);
+        if (Math.hypot(totalDx, totalDy) < touchSlop * 1.5) {
+            handleTileTap(tile, letter);
+        } else {
+            handleTileDrop(tile, letter);
+        }
+    }
+
+    private void cancelTileDragNeutrally(View v) {
+        activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
+        JuicyTouchHelper.settleDraggedViewNeutrally(v);
+    }
+
     private void handleTileTap(TextView tile, String letter) {
         long now = SystemClock.uptimeMillis();
         // Анти-спам: ігноруємо хаотичні кліки частіше ніж раз на 340мс, але повертаємо плашку в спокійний стан
         if (now - lastTapTimestamp < 340L) {
-            tile.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).translationZ(0f).setDuration(140).start();
+            JuicyTouchHelper.settleDraggedViewNeutrally(tile);
             return;
         }
         lastTapTimestamp = now;
@@ -626,13 +633,18 @@ public class WordBuilderActivity extends BaseChildActivity {
         wrongAttemptsForCurrentSlot = 0;
         soundManager.playSound(R.raw.snd_snap);
 
+        JuicyTouchHelper.cancelPendingViewAnimations(tile);
         tile.setEnabled(false);
         tile.animate()
                 .alpha(0f)
                 .scaleX(0.4f)
                 .scaleY(0.4f)
                 .setDuration(150)
-                .withEndAction(() -> tile.setVisibility(View.INVISIBLE))
+                .withEndAction(() -> {
+                    if (tile.isAttachedToWindow()) {
+                        tile.setVisibility(View.INVISIBLE);
+                    }
+                })
                 .start();
 
         TextView slot = slotViews.get(slotIndex);
@@ -663,23 +675,12 @@ public class WordBuilderActivity extends BaseChildActivity {
 
     private void animateGentleWrongTile(TextView tile) {
         soundManager.playSound(R.raw.snd_wrong);
-
-        tile.animate()
-                .translationX(0f)
-                .translationY(0f)
-                .rotation(0f)
-                .scaleX(1f)
-                .scaleY(1f)
-                .translationZ(0f)
-                .setDuration(240)
-                .setInterpolator(new OvershootInterpolator())
-                .withEndAction(() -> {
-                    ObjectAnimator shake = ObjectAnimator.ofFloat(tile, "translationX", 0f, dpToPx(8));
-                    shake.setDuration(260);
-                    shake.setInterpolator(new CycleInterpolator(2f));
-                    shake.start();
-                })
-                .start();
+        JuicyTouchHelper.animateWrongReturnWithShake(
+                tile,
+                dpToPx(8),
+                260L,
+                () -> !isWordCompleted && activeDragPointerId == MotionEvent.INVALID_POINTER_ID
+        );
     }
 
     private void onAllLettersPlaced() {
@@ -687,6 +688,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         isWordCompleted = true;
         isPromptPlaying = false;
         handler.removeCallbacks(idleHintRunnable);
+        cancelHintAnimation();
 
         WordTask task = roundWords.get(currentWordIndex);
         String word = task.getTargetWord();
@@ -790,16 +792,11 @@ public class WordBuilderActivity extends BaseChildActivity {
         return ConfettiView.Theme.RAINBOW_STARS;
     }
 
-    private Rect getScreenRect(View view) {
-        int[] loc = new int[2];
-        view.getLocationOnScreen(loc);
-        return new Rect(loc[0], loc[1], loc[0] + view.getWidth(), loc[1] + view.getHeight());
-    }
-
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         cancelHintAnimation();
+        JuicyTouchHelper.cancelAllViewAnimations(tileViews);
         JuicyTouchHelper.resetCelebrationRing(celebrationWordGlow);
         JuicyTouchHelper.cancelWordRevival(ivCharacter);
         super.onDestroy();
