@@ -1,5 +1,6 @@
 package com.reading.pawreading.ui;
 
+import android.animation.AnimatorSet;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Looper;
@@ -17,6 +18,8 @@ import com.reading.pawreading.R;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.WordTask;
+import com.reading.pawreading.ui.util.JuicyTouchHelper;
+import com.reading.pawreading.ui.view.ConfettiView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -341,6 +344,50 @@ public class WordBuilderActivityRobolectricTest {
         mainLooper.idle();
         assertEquals(3, (int) ReflectionHelpers.getField(controller.get(), "currentRound"));
         assertEquals(0, (int) ReflectionHelpers.getField(controller.get(), "currentWordIndex"));
+    }
+
+    @Test
+    public void wordRevivalAnimationsSupportAllFiveModesAndParticleThemes() {
+        View target = new View(appContext);
+        String[] modes = {"WARM_HEARTS", "FLOAT_BUBBLES", "FLUTTER_FLY", "ZOOM_SPIN", "BOUNCE_JOY", null};
+        long[] expectedDurations = {760L, 620L, 600L, 560L, 520L, 520L};
+
+        for (int i = 0; i < modes.length; i++) {
+            AnimatorSet set = JuicyTouchHelper.playWordRevivalAnimation(target, modes[i]);
+            assertNotNull("Анімація має стартувати для режиму " + modes[i], set);
+            assertEquals(expectedDurations[i], set.getDuration());
+            assertEquals(set, target.getTag());
+            mainLooper.idleFor(Duration.ofMillis(expectedDurations[i] + 50L));
+            assertNull("Після завершення тег має очищатися", target.getTag());
+        }
+
+        // Перевірка cancelWordRevival та null-захисту
+        AnimatorSet running = JuicyTouchHelper.playWordRevivalAnimation(target, "WARM_HEARTS");
+        assertNotNull(running);
+        JuicyTouchHelper.cancelWordRevival(target);
+        assertNull(target.getTag());
+        assertNull(JuicyTouchHelper.playWordRevivalAnimation(null, "BOUNCE_JOY"));
+        JuicyTouchHelper.cancelWordRevival(null);
+
+        // Перевірка вибору тематики частинок у WordBuilderActivity за WordTask.getRevivalAnim()
+        WordBuilderActivity activity = launchActivity();
+        WordTask bubbleTask = new WordTask(1, "КИТ", "О", R.drawable.img_whale, R.raw.word_kyt, "animals", "FLOAT_BUBBLES");
+        WordTask flutterTask = new WordTask(1, "ОСА", "И", R.drawable.img_wasp, R.raw.word_osa, "animals", "FLUTTER_FLY");
+        WordTask forestTask = new WordTask(1, "ЛІС", "О", R.drawable.img_forest, R.raw.word_lis, "nature_food", "BOUNCE_JOY");
+        WordTask bounceTask = new WordTask(1, "КІТ", "О", R.drawable.img_cat, R.raw.word_kit, "animals", "BOUNCE_JOY");
+
+        assertEquals(ConfettiView.Theme.WATER_SPLASH,
+                ReflectionHelpers.callInstanceMethod(activity, "pickThemeForWord",
+                        ReflectionHelpers.ClassParameter.from(WordTask.class, bubbleTask)));
+        assertEquals(ConfettiView.Theme.DANDELION_PUFFS,
+                ReflectionHelpers.callInstanceMethod(activity, "pickThemeForWord",
+                        ReflectionHelpers.ClassParameter.from(WordTask.class, flutterTask)));
+        assertEquals(ConfettiView.Theme.DANDELION_PUFFS,
+                ReflectionHelpers.callInstanceMethod(activity, "pickThemeForWord",
+                        ReflectionHelpers.ClassParameter.from(WordTask.class, forestTask)));
+        assertEquals(ConfettiView.Theme.RAINBOW_STARS,
+                ReflectionHelpers.callInstanceMethod(activity, "pickThemeForWord",
+                        ReflectionHelpers.ClassParameter.from(WordTask.class, bounceTask)));
     }
 
     private WordBuilderActivity launchActivity() {

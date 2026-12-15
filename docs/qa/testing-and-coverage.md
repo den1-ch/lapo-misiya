@@ -1,6 +1,6 @@
 # Трекер тестування, QA-ризиків та покриття коду
 
-Єдиний чекліст якості та готовності до сторів (`v5.7` → `v5.11`), узгоджений із 4-рівневою архітектурою (`Рівень 4 → 3 → 2 → 1`) та `Session Size Budget` ([`.agent/rules/architecture-and-policy.md`](../../.agent/rules/architecture-and-policy.md)).
+Єдиний чекліст якості та готовності до сторів (`v5.7` → `v5.12`), узгоджений із 4-рівневою архітектурою (`Рівень 4 → 3 → 2 → 1`) та `Session Size Budget` ([`.agent/rules/architecture-and-policy.md`](../../.agent/rules/architecture-and-policy.md)).
 
 > **Головна команда перевірки перед кожним комітом:**
 > ```bash
@@ -20,7 +20,7 @@
 - [x] **P0 #6 — Фальшиво-зелений `./gradlew testDebugUnitTest` (`0 tests`):** усунуто в Сесії 1A (`4d8535e`) + розширено в Сесіях 2A / 2B-1 / 2B-2 (`4a3ac18`, `3ec640c`, `6d9b1db`) — 18 JUnit/Robolectric тестових файлів із жорсткими порогами JaCoCo `0.8.14`.
 - [ ] **P0 #7 — Capacitor iOS Kids Review (`target="_blank"` на відносні `*.html` + подвійний splash):** реалізувати в межах Фази 3 ([launch-roadmap.md](../release/launch-roadmap.md) `3.3`) разом із `npx cap add ios`.
 - [x] **P1 #8 — Нескінченний `postInvalidateOnAnimation()` у 5 Android Custom Views (блокер Espresso):** виконано в `v5.10` (Сесія 3A-1) — додано `ValueAnimator.areAnimatorsEnabled()` у `onDraw()` для `AdventureValleyMapView`, `PuppyMascotView`, `BalloonSkySceneView`, `FoilBalloonView` і `TrainLandscapeView` із Robolectric-регресією.
-- [ ] **P1 #9 — Поворот екрана та подвійний клік на Android:** `isLaunching` у `MainActivity` виконано в `v5.9` (`0ef132e`); залишився `onSaveInstanceState` для збереження раунду/індексу в 5 ігрових Activity *(Сесія 3A-2)*.
+- [x] **P1 #9 — Поворот екрана та подвійний клік на Android:** `isLaunching` у `MainActivity` виконано в `v5.9` (`0ef132e`); `onSaveInstanceState` у 5 ігрових Activity + `ParentDashboardActivity` виконано в `v5.11` (`775e0b6`, Сесія `3A-2`) з Robolectric-регресіями.
 - [ ] **P1 #10 — Сліпа зона CSS/layout Web, мок `audio-manifest.json`, `DomainGuard` (`0%`) та Accessibility `btnHome`:** `btnHome` `contentDescription` виконано в `v5.9` (`0ef132e`); решта закривається у Сесіях `1B`, `1C`, `3C`.
 
 ---
@@ -35,7 +35,7 @@
 - [ ] **Сесія 1B (Web Vitest `3.2+` + `@vitest/coverage-v8` + `happy-dom`):** чесний V8 line/branch coverage за `~1.2 с`; тести `DomainGuard.ts`, `DataLayer` (`QuotaExceededError`, битий JSON), `AudioAndEngine` (реальний плоский `audio-manifest.json`), `ParentDashboardModal` (`keydown`, 2-кроковий Reset).
 - [ ] **Сесія 2C (Web Service Worker P0 #5):** фікс `ipad-app/public/sw.js` (санітизація `redirected: true` для Cloudflare `308`, офлайн-мапінг `/privacy` ↔ `/privacy.html`, `/support` ↔ `/support.html`) + runtime-тести `ServiceWorker.test.ts`.
 - [ ] **Сесія 1C (Швидкість QA `< 4 с` + Linux CI + Kids Policy TS):** розділити `tools/qa_verify_all.py` на `--fast` (`< 4 с`) і `--full`, прибрати хардкод `NODE_BIN`/`JSC_BIN`, додати `.github/workflows/ci.yml` (Node 22 + Temurin JDK 21), Kids Policy скан для TS та фільтр свіжості `ipad-session.jsonl`.
-- [ ] **Сесія 3A (Android Hardening):** P0 #4 і P1 #8 виконано в `v5.10` (Сесія 3A-1); залишився P1 #9 (`onSaveInstanceState` у 5 ігрових Activity) з Robolectric-регресіями *(Сесія 3A-2)*.
+- [x] **Сесія 3A (Android Hardening):** P0 #4 і P1 #8 виконано в `v5.10` (`9ce2db7`, Сесія `3A-1`); P1 #9 (`onSaveInstanceState` у 5 ігрових Activity) виконано в `v5.11` (`775e0b6`, Сесія `3A-2`) з Robolectric-регресіями.
 - [ ] **Сесія 3B (Android Instrumented Espresso + R8 Smoke):** `app/src/androidTest/` для 7 Activity у portrait + landscape + tablet (`sw600dp`), перевірка `WindowInsets`/`displayCutout`, Gradle Managed Devices (`pixel6Api35`, `pixelTabletApi36`) + димовий прогін мініфікованого `app-release.aab`.
 - [ ] **Сесія 3C (Real Browser Playwright E2E):** ізольований `e2e-playwright/` (`webkit` + `chromium` проти прод Vite `ipad-app/dist/` — 7 реальних viewport-ів CSS, справжній офлайн `sw.js`, Canvas-кроп «Сімейних фото», Батьківський шлюз).
 

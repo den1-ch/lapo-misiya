@@ -182,4 +182,86 @@ public final class JuicyTouchHelper {
         ringView.setScaleY(1f);
         ringView.setAlpha(1f);
     }
+
+    /**
+     * Відтворює індивідуальну анімацію оживлення слова з {@code WordTask.getRevivalAnim()}
+     * (1:1 паритет з iPadOS {@code GameSessionRules.playElementRevival}):
+     * {@code WARM_HEARTS}, {@code FLOAT_BUBBLES}, {@code FLUTTER_FLY}, {@code ZOOM_SPIN}, {@code BOUNCE_JOY}.
+     */
+    public static AnimatorSet playWordRevivalAnimation(View target, String revivalAnim) {
+        if (target == null) return null;
+        cancelWordRevival(target);
+
+        float density = target.getResources() != null
+                ? target.getResources().getDisplayMetrics().density
+                : 1f;
+        String mode = revivalAnim != null ? revivalAnim : "BOUNCE_JOY";
+
+        AnimatorSet set = new AnimatorSet();
+        if ("WARM_HEARTS".equals(mode)) {
+            set.playTogether(
+                    ObjectAnimator.ofFloat(target, View.SCALE_X, 1f, 1.18f, 1.12f, 1.16f, 1.06f),
+                    ObjectAnimator.ofFloat(target, View.SCALE_Y, 1f, 1.18f, 1.12f, 1.16f, 1.06f),
+                    ObjectAnimator.ofFloat(target, View.ROTATION, 0f, -4f, 4f, 0f, 0f)
+            );
+            set.setDuration(760L);
+        } else if ("FLOAT_BUBBLES".equals(mode)) {
+            set.playTogether(
+                    ObjectAnimator.ofFloat(target, View.TRANSLATION_Y, 0f, -14f * density, -4f * density, 0f),
+                    ObjectAnimator.ofFloat(target, View.ROTATION, 0f, 0f, 5f, 0f),
+                    ObjectAnimator.ofFloat(target, View.SCALE_X, 1f, 1.14f, 1.10f, 1.06f),
+                    ObjectAnimator.ofFloat(target, View.SCALE_Y, 1f, 1.14f, 1.10f, 1.06f)
+            );
+            set.setDuration(620L);
+        } else if ("FLUTTER_FLY".equals(mode)) {
+            set.playTogether(
+                    ObjectAnimator.ofFloat(target, View.TRANSLATION_Y, 0f, -12f * density, -16f * density, -8f * density, 0f),
+                    ObjectAnimator.ofFloat(target, View.ROTATION, 0f, -9f, 9f, -5f, 0f),
+                    ObjectAnimator.ofFloat(target, View.SCALE_X, 1f, 1.15f, 1.15f, 1.12f, 1.06f),
+                    ObjectAnimator.ofFloat(target, View.SCALE_Y, 1f, 1.15f, 1.15f, 1.12f, 1.06f)
+            );
+            set.setDuration(600L);
+        } else if ("ZOOM_SPIN".equals(mode)) {
+            set.playTogether(
+                    ObjectAnimator.ofFloat(target, View.TRANSLATION_X, 0f, 14f * density, -8f * density, 0f),
+                    ObjectAnimator.ofFloat(target, View.ROTATION, 0f, 8f, -6f, 0f),
+                    ObjectAnimator.ofFloat(target, View.SCALE_X, 1f, 1.16f, 1.14f, 1.06f),
+                    ObjectAnimator.ofFloat(target, View.SCALE_Y, 1f, 1.16f, 1.14f, 1.06f)
+            );
+            set.setDuration(560L);
+        } else {
+            set.playTogether(
+                    ObjectAnimator.ofFloat(target, View.SCALE_X, 1f, 1.20f, 1.08f, 1.06f),
+                    ObjectAnimator.ofFloat(target, View.SCALE_Y, 1f, 1.20f, 1.08f, 1.06f),
+                    ObjectAnimator.ofFloat(target, View.TRANSLATION_Y, 0f, -10f * density, 0f, 0f),
+                    ObjectAnimator.ofFloat(target, View.ROTATION, 0f, 0f, 5f, 0f)
+            );
+            set.setDuration(520L);
+        }
+        set.setInterpolator(new DecelerateInterpolator());
+        set.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (target.getTag() == set) {
+                    target.setTag(null);
+                }
+            }
+        });
+        target.setTag(set);
+        set.start();
+        return set;
+    }
+
+    /**
+     * Скасовує активну анімацію оживлення слова, якщо вона триває.
+     */
+    public static void cancelWordRevival(View target) {
+        if (target == null) return;
+        Object existing = target.getTag();
+        if (existing instanceof AnimatorSet) {
+            ((AnimatorSet) existing).cancel();
+        }
+        target.setTag(null);
+        target.animate().cancel();
+    }
 }

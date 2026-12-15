@@ -223,10 +223,7 @@ public class StickerBookActivity extends BaseChildActivity {
             if (unlocked) {
                 soundManager.playSound(task.getWordAudioResId());
                 JuicyTouchHelper.bounceJoyfully(v);
-                ObjectAnimator rock = ObjectAnimator.ofFloat(icon, "rotation", 0f, 10f);
-                rock.setDuration(420);
-                rock.setInterpolator(new CycleInterpolator(2f));
-                rock.start();
+                JuicyTouchHelper.playWordRevivalAnimation(icon, task.getRevivalAnim());
                 int[] loc = new int[2];
                 int[] overlayLoc = new int[2];
                 v.getLocationInWindow(loc);

@@ -2,7 +2,7 @@
 
 Цей документ фіксує поточний стан паритету між **Android (`app/`, Java 17)** та **Web / iPadOS (`ipad-app/`, TypeScript + Vite)** і правила синхронного внесення змін.
 
-> **Актуальний стан (`v5.11` / `versionCode 38`):** 60 слів (5 раундів, 4 тематики), 16 завдань «Містка складів», 26 «Повітряних кульок», 25 «Складового потяга», 170 WAV (`shared-assets/res/raw/`), 118 SVG (`shared-assets/svg/`).
+> **Актуальний стан (`v5.12` / `versionCode 39`):** 60 слів (5 раундів, 4 тематики), 16 завдань «Містка складів», 26 «Повітряних кульок», 25 «Складового потяга», 170 WAV (`shared-assets/res/raw/`), 118 SVG (`shared-assets/svg/`).
 
 ---
 
@@ -17,7 +17,7 @@
 | **Гра 1: «Місток складів»** *(16 завдань, 2 режими)* | `res/raw/snd_*_loop.wav`, `svg/img_*.svg` | `ui/SyllableBridgeActivity.java`, `BridgeRiverView.java` | `screens/SyllableBridgeScreen.ts`, `BridgeRiverCanvas.ts` | ✅ Повний паритет |
 | **Гра 2: «Повітряні кульки»** *(26 завдань, 5 3D-форм)* | `res/raw/snd_*.wav`, `word_*.wav` | `ui/BalloonPopActivity.java`, `BalloonSkySceneView.java`, `FoilBalloonView.java` | `screens/BalloonPopScreen.ts`, `BalloonSkyCanvas.ts`, `FoilBalloonCanvas.ts` | ✅ Повний паритет |
 | **Гра 3: «Складовий потяг»** *(25 завдань)* | `svg/img_train.svg`, `ic_railway_track.svg` | `ui/SyllableTrainActivity.java`, `TrainLandscapeView.java` | `screens/SyllableTrainScreen.ts`, `TrainLandscapeCanvas.ts` | ✅ Повний паритет |
-| **Гра 4: «Склади слово»** *(60 слів, 5 раундів, дуги Букваря)* | 60 `svg/img_*.svg` + 60 `word_*.wav` | `ui/WordBuilderActivity.java`, `SyllableArcsView.java` | `screens/WordBuilderScreen.ts`, `SyllableArcsCanvas.ts` | ⚠️ Невелика різниця *(див. §2)* |
+| **Гра 4: «Склади слово»** *(60 слів, 5 раундів, дуги Букваря, 5 режимів `revivalAnim`)* | 60 `svg/img_*.svg` + 60 `word_*.wav` | `ui/WordBuilderActivity.java`, `SyllableArcsView.java`, `JuicyTouchHelper.java` | `screens/WordBuilderScreen.ts`, `SyllableArcsCanvas.ts`, `FeedbackPorts.ts` | ✅ Повний паритет |
 | **Альбом друзів** *(60 наліпок, м'який силует)* | `svg/ic_sticker_book.svg` + 60 `img_*.svg` | `ui/StickerBookActivity.java` | `screens/StickerBookScreen.ts` | ✅ Повний паритет |
 | **Посилений Батьківський шлюз** *(доросла арифметика + numpad)* | — | `ui/AdultMathGateDialog.java` | `screens/ParentDashboardModal.ts` | ✅ Повний паритет |
 | **Батьківський куточок + «Сімейні фото» + Mute + посилання** | `svg/ic_parent_gate.svg` | `ui/ParentDashboardActivity.java`, `data/FamilyPhotoStore.java` (Photo Picker) | `screens/ParentDashboardModal.ts`, `views/FamilyPhotosSection.ts`, `data/FamilyPhotoStore.ts` | ✅ Повний паритет |
@@ -27,11 +27,9 @@
 
 ---
 
-## 2. Відомі точкові розбіжності (у беклозі)
+## 2. Відомі точкові розбіжності (Post-Launch полірування)
 
-- **Android `WordBuilderActivity` / `StickerBookActivity`:** підключити індивідуальні анімації `WordTask.getRevivalAnim()` (див. [docs/release/launch-roadmap.md](../release/launch-roadmap.md) §4.1).
-- **Android `onSaveInstanceState`:** збереження поточного раунду/індексу при повороті в 5 ігрових Activity (див. [docs/qa/testing-and-coverage.md](../qa/testing-and-coverage.md), P1 #9).
-- **Web доступність:** `prefers-reduced-motion`, клавіша `Escape` та focus-trap у модалках (див. [docs/release/launch-roadmap.md](../release/launch-roadmap.md) §4.1).
+- **Web доступність:** `prefers-reduced-motion`, повна підтримка `Escape` та focus-trap у модалках (див. [docs/release/launch-roadmap.md](../release/launch-roadmap.md) §6, `4.1`). *(На Android `onSaveInstanceState` завершено у `v5.11`, а індивідуальні анімації `WordTask.getRevivalAnim()` підключено у `v5.12`.)*
 
 ---
 

@@ -1,6 +1,6 @@
 # План запуску та публікації «Лапо-Місія» (PawReading)
 
-**Версія плану:** 1.3 (оновлено до збірки `v5.11` / `versionCode 38`)  
+**Версія плану:** 1.4 (оновлено до збірки `v5.12` / `versionCode 39`)  
 **Дата:** 2026-12-14  
 **Цільові платформи:**
 1. **Фаза 1:** Публічний Web / PWA на **Cloudflare Pages** (`https://read.orbitatomlab.com`) — ✅ Запущено
@@ -123,8 +123,9 @@ flowchart LR
 ## 6. Фаза 4 — Після релізу (Post-Launch та розвиток OrbitAtomLab)
 
 - [ ] **4.1 Повний паритет анімацій та доступності:**
-  - Підключити `WordTask.getRevivalAnim()` на Android (`WordBuilderActivity` + `StickerBookActivity`).
-  - Додати `prefers-reduced-motion`, `Escape` і focus-trap для модалок у Web/iPadOS та `onSaveInstanceState` на Android.
+  - [x] Підключити `WordTask.getRevivalAnim()` на Android (`JuicyTouchHelper.playWordRevivalAnimation` у `WordBuilderActivity` + `StickerBookActivity`, виконано в `v5.12`).
+  - [x] Додати `onSaveInstanceState` у 5 ігрових Activity на Android *(виконано в `v5.11`, `775e0b6`)*.
+  - [ ] Додати `prefers-reduced-motion`, повний `Escape` і focus-trap для модалок у Web/iPadOS.
 - [ ] **4.2 Програма Google Play Teacher Approved:** подати «Лапо-Місію» на експертну оцінку педагогів після виходу в Production.
 - [ ] **4.3 Гігієна скриптів:** прибрати захардкоджений локальний шлях до репозиторію у `scripts/generate_achird_v4_voice.py` *(реорганізацію та оновлення документації завершено)*.
 - [ ] **4.4 Запустити спільний блог на `orbitatomlab.com/blog`:** анонс «Лапо-Місії» та дорожня карта лінійки ігор OrbitAtomLab.

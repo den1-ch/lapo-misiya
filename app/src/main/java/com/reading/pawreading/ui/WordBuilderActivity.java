@@ -293,7 +293,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         int len = word.length();
 
         JuicyTouchHelper.resetCelebrationRing(celebrationWordGlow);
-        ivCharacter.animate().cancel();
+        JuicyTouchHelper.cancelWordRevival(ivCharacter);
         bindCharacterImage(ivCharacter, task.getImageResId());
         android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
         cm.setSaturation(0f);
@@ -718,7 +718,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         mascotCelebrate();
         ivCharacter.clearColorFilter();
         ivCharacter.setAlpha(1f);
-        playUniqueLivingSceneAnimation(word);
+        JuicyTouchHelper.playWordRevivalAnimation(ivCharacter, task.getRevivalAnim());
 
         JuicyTouchHelper.playCelebrationRingBurst(celebrationWordGlow);
 
@@ -727,7 +727,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         int streak = progressManager.getCurrentStreak();
         tvCharacterBadge.setText(progressManager.isStreakMilestone() ? (word + " • 🔥 " + streak + "!") : word);
 
-        confettiView.burstTheme(pickThemeForWord(word));
+        confettiView.burstTheme(pickThemeForWord(task));
         if (progressManager.isStreakMilestone()) confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
     }
 
@@ -774,74 +774,19 @@ public class WordBuilderActivity extends BaseChildActivity {
         );
     }
 
-    private ConfettiView.Theme pickThemeForWord(String word) {
-        if ("РИБА".equals(word) || "ЖАБА".equals(word) || "ВОДА".equals(word)) {
+    private ConfettiView.Theme pickThemeForWord(WordTask task) {
+        String anim = task.getRevivalAnim();
+        if ("FLOAT_BUBBLES".equals(anim)) {
             return ConfettiView.Theme.WATER_SPLASH;
         }
+        if ("FLUTTER_FLY".equals(anim)) {
+            return ConfettiView.Theme.DANDELION_PUFFS;
+        }
+        String word = task.getTargetWord();
         if ("ЛІС".equals(word) || "МАК".equals(word) || "СОНЦЕ".equals(word)) {
             return ConfettiView.Theme.DANDELION_PUFFS;
         }
         return ConfettiView.Theme.RAINBOW_STARS;
-    }
-
-    private void playUniqueLivingSceneAnimation(String word) {
-        if ("КОЛО".equals(word) || "СОНЦЕ".equals(word)) {
-            ivCharacter.animate()
-                    .scaleX(1.20f).scaleY(1.20f)
-                    .rotationBy(360f)
-                    .setDuration(860)
-                    .setInterpolator(new OvershootInterpolator())
-                    .start();
-        } else if ("РИБА".equals(word)) {
-            // Рибка весело пливе хвилькою та пірнає з водяними бризками!
-            ivCharacter.animate()
-                    .scaleX(1.20f).scaleY(1.20f)
-                    .translationY(-dpToPx(16))
-                    .setDuration(220)
-                    .withEndAction(() -> {
-                        ObjectAnimator swim = ObjectAnimator.ofFloat(ivCharacter, "rotation", -12f, 12f);
-                        swim.setDuration(560);
-                        swim.setInterpolator(new CycleInterpolator(2f));
-                        swim.start();
-                        ivCharacter.animate().translationY(0f).setDuration(320).start();
-                    })
-                    .start();
-        } else if ("ЖАБА".equals(word) || "КІТ".equals(word) || "ПЕС".equals(word) || "СОБАКА".equals(word)) {
-            ivCharacter.animate()
-                    .scaleX(1.20f).scaleY(1.20f)
-                    .translationY(-dpToPx(24))
-                    .setDuration(230)
-                    .withEndAction(() -> ivCharacter.animate()
-                            .translationY(0f)
-                            .setDuration(280)
-                            .setInterpolator(new OvershootInterpolator(2.5f))
-                            .start())
-                    .start();
-        } else if ("ПОЇЗД".equals(word) || "ЇЖАК".equals(word) || "МАШИНА".equals(word)) {
-            ivCharacter.animate()
-                    .scaleX(1.20f).scaleY(1.20f)
-                    .setDuration(260)
-                    .withEndAction(() -> {
-                        ObjectAnimator chug = ObjectAnimator.ofFloat(ivCharacter, "translationX", 0f, dpToPx(16));
-                        chug.setDuration(480);
-                        chug.setInterpolator(new CycleInterpolator(2f));
-                        chug.start();
-                    })
-                    .start();
-        } else {
-            ivCharacter.animate()
-                    .scaleX(1.20f)
-                    .scaleY(1.20f)
-                    .setDuration(350)
-                    .setInterpolator(new OvershootInterpolator(2.2f))
-                    .withEndAction(() -> {
-                        ObjectAnimator wiggle = ObjectAnimator.ofFloat(ivCharacter, "rotation", 0f, 9f);
-                        wiggle.setDuration(520);
-                        wiggle.setInterpolator(new CycleInterpolator(2f));
-                        wiggle.start();
-                    })
-                    .start();
-        }
     }
 
     private Rect getScreenRect(View view) {
@@ -855,6 +800,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         handler.removeCallbacksAndMessages(null);
         cancelHintAnimation();
         JuicyTouchHelper.resetCelebrationRing(celebrationWordGlow);
+        JuicyTouchHelper.cancelWordRevival(ivCharacter);
         super.onDestroy();
     }
 }
