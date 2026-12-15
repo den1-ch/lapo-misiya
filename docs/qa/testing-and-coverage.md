@@ -4,9 +4,10 @@
 
 > **Головна команда перевірки перед кожним комітом:**
 > ```bash
-> python3 tools/qa_verify_all.py --require-tsc
+> python3 tools/qa_verify_all.py --fast --require-tsc   # локальний pre-commit (< 4 с)
+> python3 tools/qa_verify_all.py --full --require-tsc   # повні Gates 1–7 + dist/ + Prod Hygiene (CI / реліз)
 > ```
-> У **Gate 1** автоматично запускається `cd ipad-app && npm run test:coverage` (5 Vitest-модулів, включно з `public/sw.js`, із порогами V8 coverage у `ipad-app/vitest.config.ts`).  
+> У **Gate 1** автоматично запускається Vitest + V8 coverage (`7` тестових модулів, включно з `PersistenceContract`, DOM-вью Рівня 3 та `public/sw.js`, із порогами у `ipad-app/vitest.config.ts`).  
 > Для Android-змін додатково обов'язково: `./gradlew jacocoTestCoverageVerification` (запускає всі JUnit/Robolectric тестові файли, звіт JaCoCo `0.8.14` і перевіряє пороги покриття в `app/build.gradle`).
 
 ---
@@ -22,7 +23,7 @@
 - [ ] **P0 #7 — Capacitor iOS Kids Review (`target="_blank"` на відносні `*.html` + подвійний splash):** реалізувати в межах Фази 3 ([launch-roadmap.md](../release/launch-roadmap.md) `3.3`) разом із `npx cap add ios`.
 - [x] **P1 #8 — Нескінченний `postInvalidateOnAnimation()` у 5 Android Custom Views (блокер Espresso):** виконано в `v5.10` (Сесія 3A-1) — додано `ValueAnimator.areAnimatorsEnabled()` у `onDraw()` для `AdventureValleyMapView`, `PuppyMascotView`, `BalloonSkySceneView`, `FoilBalloonView` і `TrainLandscapeView` із Robolectric-регресією.
 - [x] **P1 #9 — Поворот екрана та подвійний клік на Android:** `isLaunching` у `MainActivity` виконано в `v5.9` (`0ef132e`); `onSaveInstanceState` у 5 ігрових Activity + `ParentDashboardActivity` виконано в `v5.11` (`775e0b6`, Сесія `3A-2`) з Robolectric-регресіями.
-- [ ] **P1 #10 — Сліпа зона CSS/layout Web, мок `audio-manifest.json`, `DomainGuard` (`0%`) та Accessibility `btnHome`:** `btnHome` `contentDescription` виконано в `v5.9` (`0ef132e`); реальний плоский `audio-manifest.json` і `DomainGuard` (`96%` line) закрито в Сесії `1B`; залишилися сліпа зона CSS/layout та CI у Сесіях `1C`, `3C`.
+- [ ] **P1 #10 — Сліпа зона CSS/layout Web, мок `audio-manifest.json`, `DomainGuard` (`0%`) та Accessibility `btnHome`:** `btnHome` `contentDescription` виконано в `v5.9` (`0ef132e`); реальний плоский `audio-manifest.json` і `DomainGuard` (`96%` line) закрито в Сесії `1B`; GitHub Actions CI, Kids Policy TS та DOM-вью Рівня 3 закрито в Сесії `1C`; залишається лише Playwright E2E у Сесії `3C`.
 
 ---
 
@@ -35,7 +36,7 @@
 - [x] **Сесія 2B-2 (`6d9b1db`):** Android Robolectric `4.18.1` (нативна графіка) для всіх 10 Custom Views.
 - [x] **Сесія 1B (Web Vitest `3.2.7` + `@vitest/coverage-v8` + `happy-dom`):** 4 компактні модулі (`DomainGuard`, `DataLayer`, `AudioAndEngine`, `ParentDashboardAndRouter`, 52 тести за `~0.5 с`), реальний плоский `audio-manifest.json`, V8 coverage `97.4%` line / `88.9%` branch із активними порогами в `ipad-app/vitest.config.ts`.
 - [x] **Сесія 2C (Web Service Worker P0 #5, `v5.13`):** фікс `ipad-app/public/sw.js` (`sanitizeResponse` для Cloudflare `308`, `precacheUrl` без `cache.add`/`cache.addAll`, офлайн-мапінг `/` ↔ `/index.html`, `/privacy` ↔ `/privacy.html`, `/support` ↔ `/support.html`) + 7 runtime-тестів у `ServiceWorker.test.ts` із порогом V8 coverage у `vitest.config.ts` (`93.9%` line / `83.9%` branch / `100%` func) та регресійним гейтом у `tools/qa_verify_all.py`.
-- [ ] **Сесія 1C (Швидкість QA `< 4 с` + Linux CI + Kids Policy TS):** розділити `tools/qa_verify_all.py` на `--fast` (`< 4 с`) і `--full`, прибрати хардкод `NODE_BIN`/`JSC_BIN`, додати `.github/workflows/ci.yml` (Node 22 + Temurin JDK 21), Kids Policy скан для TS та фільтр свіжості `ipad-session.jsonl`.
+- [x] **Сесія 1C (Швидкість QA `< 4 с` + Linux CI + Kids Policy TS + Контракт сховища + DOM-вью Рівня 3):** `tools/qa_verify_all.py` розділено на `--fast` (`< 4 с` для `pre-commit`) і `--full` (Linux CI без хардкоду `NODE_BIN`/`JSC_BIN`), додано Kids Policy TS скан, Storage & Dictionary Contract (`localStorage`/`SharedPreferences`, заборона `Clear-Site-Data`/`localStorage.clear()`, захист 60 випущених слів), golden-snapshot `PersistenceContract.test.ts`, фільтр свіжості `--max-age-hours` у `triage_ipad_bugs.py`, `.github/workflows/ci.yml` (Node 22 + Temurin JDK 21) і тести DOM-вью `DomViews.test.ts` (`FamilyPhotosSection` `96.6%`, `WelcomeSplashOverlay` `100%`).
 - [x] **Сесія 3A (Android Hardening):** P0 #4 і P1 #8 виконано в `v5.10` (`9ce2db7`, Сесія `3A-1`); P1 #9 (`onSaveInstanceState` у 5 ігрових Activity) виконано в `v5.11` (`775e0b6`, Сесія `3A-2`) з Robolectric-регресіями.
 - [ ] **Сесія 3B (Android Instrumented Espresso + R8 Smoke):** `app/src/androidTest/` для 7 Activity у portrait + landscape + tablet (`sw600dp`), перевірка `WindowInsets`/`displayCutout`, Gradle Managed Devices (`pixel6Api35`, `pixelTabletApi36`) + димовий прогін мініфікованого `app-release.aab`.
 - [ ] **Сесія 3C (Real Browser Playwright E2E):** ізольований `e2e-playwright/` (`webkit` + `chromium` проти прод Vite `ipad-app/dist/` — 7 реальних viewport-ів CSS, справжній офлайн `sw.js`, Canvas-кроп «Сімейних фото», Батьківський шлюз).
@@ -48,5 +49,5 @@
 |---|---|---|
 | **Рівень 1 — Data & Content** (`data/`) | ✅ **Активний гейт:** `LevelRepository` ≥90%/85%, `ProgressManager` ≥95%/95%, `FamilyPhotoStore` ≥80%/70%, моделі ≥95%/90% | ✅ **Активний гейт (Сесія 1B):** `src/data/**` ≥ 92% line / ≥ 82% branch *(факт: 99.0% / 92.3%)* |
 | **Рівень 2 — Ports, Engine, Audio & Utils** (`ports/`, `engine/`, `audio/`, `ui/util/`) | ✅ **Активний гейт:** `ports` ≥90%/95%, `SoundManager` ≥85%/75%, `AdaptiveLayoutHelper` ≥95%/95% | ✅ **Активний гейт (Сесія 1B):** `engine/`, `audio/`, `ports/` ≥ 90% line / ≥ 80% branch *(факт: 97–100% / 85–100%)* |
-| **Рівень 3 — Views** (`ui/view/`, `views/`) | ✅ **Активний гейт:** пакет `ui.view` ≥90%/78% (усі 10 View ≥85–90% line) | 🎯 **Ціль:** ≥ 60% line (DOM-вью ≥ 80%; Canvas — Playwright visual/smoke) |
+| **Рівень 3 — Views** (`ui/view/`, `views/`) | ✅ **Активний гейт:** пакет `ui.view` ≥90%/78% (усі 10 View ≥85–90% line) | ✅ **Активний гейт DOM-вью (Сесія 1C):** `FamilyPhotosSection` ≥ 80% *(факт: 96.6% / 91.7%)*, `WelcomeSplashOverlay` ≥ 80% *(факт: 100% / 94.7%)*; Canvas — Playwright visual/smoke (`3C`) |
 | **Рівень 4 — Screens / Activities & `sw.js`** (`ui/`, `screens/`, `sw.js`) | ✅ **Активний гейт:** `AdultMathGateDialog` ≥85%/75%, `BaseChildActivity` ≥80%, 7 Activity ≥70–90% line | ✅ **Активний гейт (Сесії 1B–2C):** `ParentDashboardModal` ≥ 85% *(92.7%)*, `ScreenRouter` ≥ 90% *(94.4%)*, `public/sw.js` ≥ 85%/80% *(факт: 93.9% / 83.9%)* |

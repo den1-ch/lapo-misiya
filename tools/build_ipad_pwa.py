@@ -12,11 +12,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
-from typing import List, Set, Tuple
+from typing import List, Optional, Set, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IPAD_DIR = REPO_ROOT / "ipad-app"
@@ -139,25 +140,48 @@ def skip_type_expression(s: str, start: int, allow_arrow_fn: bool = True) -> int
     return i
 
 
+def build_env() -> dict:
+    env = dict(os.environ)
+    path_parts = [p for p in env.get("PATH", "").split(os.pathsep) if p]
+    for extra in ("/opt/homebrew/bin", "/usr/local/bin"):
+        if extra not in path_parts and Path(extra).is_dir():
+            path_parts.append(extra)
+    env["PATH"] = os.pathsep.join(path_parts)
+    return env
+
+
+def resolve_node_bin() -> Optional[Path]:
+    found = shutil.which("node", path=build_env()["PATH"])
+    if found:
+        return Path(found)
+    for cand in (Path("/opt/homebrew/bin/node"), Path("/usr/local/bin/node"), Path("/usr/bin/node")):
+        if cand.exists():
+            return cand
+    return None
+
+
 def strip_typescript_types(ts_code: str) -> str:
-    # Якщо доступний Node 22.6+ / 26+ (вбудований C++ Amaro/SWC парсер `node:module.stripTypeScriptTypes`),
+    # Якщо доступний Node 22.13+ / 26+ (вбудований C++ Amaro/SWC парсер `node:module.stripTypeScriptTypes`),
     # використовуємо його для 100% точної AST-транспіляції зі збереженням номерів рядків!
-    for node_cand in ("/opt/homebrew/bin/node", "/usr/local/bin/node"):
-        if Path(node_cand).exists():
-            res = subprocess.run(
-                [
-                    node_cand,
-                    "--no-warnings",
-                    "-e",
-                    "const fs=require('node:fs'),{stripTypeScriptTypes}=require('node:module');"
-                    "process.stdout.write(stripTypeScriptTypes(fs.readFileSync(0,'utf8')));",
-                ],
-                input=ts_code,
-                capture_output=True,
-                text=True,
-            )
-            if res.returncode == 0:
-                return res.stdout
+    node_bin = resolve_node_bin()
+    if node_bin:
+        res = subprocess.run(
+            [
+                str(node_bin),
+                "--no-warnings",
+                "-e",
+                "const fs=require('node:fs'),mod=require('node:module');"
+                "if(typeof mod.stripTypeScriptTypes!=='function'){process.exit(42);}"
+                "process.stdout.write(mod.stripTypeScriptTypes(fs.readFileSync(0,'utf8')));",
+            ],
+            input=ts_code,
+            capture_output=True,
+            text=True,
+            env=build_env(),
+        )
+        if res.returncode == 0:
+            return res.stdout
+        if res.returncode != 42:
             raise RuntimeError(f"❌ Node stripTypeScriptTypes виявив синтаксичну помилку TS:\n{res.stderr}")
 
     # Резервний однопрохідний сканер (якщо Node відсутній)
@@ -516,13 +540,11 @@ def verify_with_tsc_if_installed() -> bool:
     tsc_bin = IPAD_DIR / "node_modules" / ".bin" / "tsc"
     if not tsc_bin.exists():
         return False
-    env = dict(**__import__("os").environ)
-    env["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '')}"
     res = subprocess.run(
         [str(tsc_bin), "--noEmit", "-p", str(IPAD_DIR / "tsconfig.json")],
         capture_output=True,
         text=True,
-        env=env,
+        env=build_env(),
     )
     if res.returncode != 0:
         raise RuntimeError(f"❌ TypeScript (tsc --noEmit) виявив помилку типів:\n{res.stdout}\n{res.stderr}")
@@ -531,13 +553,18 @@ def verify_with_tsc_if_installed() -> bool:
 
 
 def verify_with_webkit_jsc(bundle_path: Path) -> None:
-    if not JSC_BIN.exists():
+    if JSC_BIN.exists():
+        res = subprocess.run([str(JSC_BIN), str(bundle_path)], capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(
+                f"❌ WebKit JavaScriptCore (jsc) виявив помилку в бандлі:\n{res.stderr}\n{res.stdout}"
+            )
         return
-    res = subprocess.run([str(JSC_BIN), str(bundle_path)], capture_output=True, text=True)
-    if res.returncode != 0:
-        raise RuntimeError(
-            f"❌ WebKit JavaScriptCore (jsc) виявив помилку в бандлі:\n{res.stderr}\n{res.stdout}"
-        )
+    node_bin = resolve_node_bin()
+    if node_bin:
+        res = subprocess.run([str(node_bin), "--check", str(bundle_path)], capture_output=True, text=True, env=build_env())
+        if res.returncode != 0:
+            raise RuntimeError(f"❌ Node --check виявив синтаксичну помилку в бандлі:\n{res.stderr}\n{res.stdout}")
 
 
 def build_dist(lan_dev: bool = False) -> Tuple[int, str]:

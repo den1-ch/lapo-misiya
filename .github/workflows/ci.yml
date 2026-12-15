@@ -1,0 +1,66 @@
+name: CI — Лапо-Місія (Web + Android)
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-shared-qa:
+    name: Web & Shared QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ipad-app/package-lock.json
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Temurin JDK 21 (for Android fast JVM tests in Gate 6)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Web dependencies
+        working-directory: ipad-app
+        run: npm ci
+
+      - name: Run full QA verification (Gates 1–7 + Vitest V8 + Prod Hygiene)
+        run: python3 tools/qa_verify_all.py --full --require-tsc
+
+  android-unit-jacoco:
+    name: Android Unit & JaCoCo Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Temurin JDK 21 & Gradle cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Run Android JUnit/Robolectric tests & JaCoCo coverage verification
+        run: ./gradlew jacocoTestCoverageVerification --no-daemon --stacktrace

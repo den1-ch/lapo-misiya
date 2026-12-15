@@ -29,21 +29,29 @@ class MemoryWebStorage implements Storage {
 }
 
 // Node 25/26 експонує експериментальний геттер globalThis.localStorage (undefined без --localstorage-file),
-// що конфліктує з happy-dom. Перевизначаємо без читання геттера Node, зберігаючи повний Web Storage API.
+// що конфліктує з happy-dom. Перевизначаємо localStorage та sessionStorage, зберігаючи повний Web Storage API.
 const memoryStorage = new MemoryWebStorage();
-Object.defineProperty(globalThis, 'localStorage', {
-  configurable: true,
-  writable: true,
-  value: memoryStorage,
-});
-if (typeof window !== 'undefined') {
-  Object.defineProperty(window, 'localStorage', {
+const memorySessionStorage = new MemoryWebStorage();
+
+for (const [prop, impl] of [
+  ['localStorage', memoryStorage],
+  ['sessionStorage', memorySessionStorage],
+] as const) {
+  Object.defineProperty(globalThis, prop, {
     configurable: true,
     writable: true,
-    value: memoryStorage,
+    value: impl,
   });
+  if (typeof window !== 'undefined') {
+    Object.defineProperty(window, prop, {
+      configurable: true,
+      writable: true,
+      value: impl,
+    });
+  }
 }
 
 afterEach(() => {
   memoryStorage.clear();
+  memorySessionStorage.clear();
 });

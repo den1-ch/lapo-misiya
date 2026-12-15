@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { loadMutedPreference, SOUND_MUTE_STORAGE_KEY } from '../../src/audio/AudioPreloadQueue';
+import { FAMILY_PORTRAIT_SLOTS, FamilyPhotoStore } from '../../src/data/FamilyPhotoStore';
+import { LevelRepository } from '../../src/data/LevelRepository';
+import { ProgressManager } from '../../src/data/ProgressManager';
+
+const PROGRESS_KEY = 'paw_reading_progress_v3';
+const FAMILY_PHOTOS_KEY = 'paw_reading_family_photos_v1';
+
+// Заморожений реалістичний продакшн-знімок користувача з версії v5.12
+const GOLDEN_V5_12_PROGRESS = Object.freeze({
+  totalStars: 23,
+  currentStreak: 4,
+  bestStreak: 9,
+  unlockedWords: ['ТАТО', 'МАМА', 'БАБА', 'ДІДО', 'КІТ', 'ПЕС', 'МАШИНА'],
+  masteredItems: ['БАБА', 'КІТ', 'МА', 'МАМА', 'ТАТО'],
+  practiceItems: ['ЇЖАК', 'ПОЇЗД'],
+  roundsEnabled: { 1: true, 2: true, 3: false, 4: true, 5: false },
+});
+
+const GOLDEN_V5_12_FAMILY_PHOTOS = Object.freeze({
+  img_dad: 'data:image/webp;base64,V512_DAD_PORTRAIT_DATA',
+  img_mom: 'data:image/jpeg;base64,V512_MOM_PORTRAIT_DATA',
+  img_grandma: 'data:image/webp;base64,V512_GRANDMA_PORTRAIT_DATA',
+  img_grandpa: 'data:image/jpeg;base64,V512_GRANDPA_PORTRAIT_DATA',
+});
+
+function seedV512ProductionLocalStorage(muted: '0' | '1' = '1'): void {
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify(GOLDEN_V5_12_PROGRESS));
+  localStorage.setItem(FAMILY_PHOTOS_KEY, JSON.stringify(GOLDEN_V5_12_FAMILY_PHOTOS));
+  localStorage.setItem(SOUND_MUTE_STORAGE_KEY, muted);
+}
+
+describe('Golden-Snapshot контракт зворотної сумісності сховища (v5.12 → актуальна версія)', () => {
+  it('без втрат читає всі поля v5.12 із localStorage (прогрес, сімейні фото, mute)', () => {
+    seedV512ProductionLocalStorage('1');
+
+    const pm = new ProgressManager();
+    expect(pm.getStars()).toBe(23);
+    expect(pm.getCurrentStreak()).toBe(4);
+    expect(pm.getBestStreak()).toBe(9);
+    expect(pm.getUnlockedWordsCount()).toBe(GOLDEN_V5_12_PROGRESS.unlockedWords.length);
+    for (const word of GOLDEN_V5_12_PROGRESS.unlockedWords) {
+      expect(pm.isWordUnlocked(word)).toBe(true);
+    }
+    expect(pm.getMasteredItems()).toEqual(GOLDEN_V5_12_PROGRESS.masteredItems);
+    expect(pm.getPracticeItems()).toEqual(GOLDEN_V5_12_PROGRESS.practiceItems);
+    expect(pm.isRoundEnabled(1)).toBe(true);
+    expect(pm.isRoundEnabled(2)).toBe(true);
+    expect(pm.isRoundEnabled(3)).toBe(false);
+    expect(pm.isRoundEnabled(4)).toBe(true);
+    expect(pm.isRoundEnabled(5)).toBe(false);
+
+    const photos = new FamilyPhotoStore();
+    for (const slot of FAMILY_PORTRAIT_SLOTS) {
+      expect(photos.hasCustomPhoto(slot.key)).toBe(true);
+      expect(photos.getPhoto(slot.key)).toBe(GOLDEN_V5_12_FAMILY_PHOTOS[slot.key]);
+      expect(photos.resolveImageSrc(slot.defaultSvg)).toBe(GOLDEN_V5_12_FAMILY_PHOTOS[slot.key]);
+    }
+
+    expect(loadMutedPreference()).toBe(true);
+    localStorage.setItem(SOUND_MUTE_STORAGE_KEY, '0');
+    expect(loadMutedPreference()).toBe(false);
+  });
+
+  it('після addStar() та unlockWordSticker() зберігає назад усі попередні дані без втрат', () => {
+    seedV512ProductionLocalStorage('1');
+
+    const pm = new ProgressManager();
+    expect(pm.addStar()).toBe(24);
+    pm.unlockWordSticker('СОВА');
+
+    const persistedRaw = localStorage.getItem(PROGRESS_KEY);
+    expect(persistedRaw).not.toBeNull();
+    const persisted = JSON.parse(persistedRaw!);
+    expect(persisted.totalStars).toBe(24);
+    expect(persisted.currentStreak).toBe(4);
+    expect(persisted.bestStreak).toBe(9);
+    expect(persisted.unlockedWords).toEqual([...GOLDEN_V5_12_PROGRESS.unlockedWords, 'СОВА']);
+    expect(persisted.masteredItems).toEqual(GOLDEN_V5_12_PROGRESS.masteredItems);
+    expect(persisted.practiceItems).toEqual(GOLDEN_V5_12_PROGRESS.practiceItems);
+    expect(persisted.roundsEnabled).toEqual(GOLDEN_V5_12_PROGRESS.roundsEnabled);
+
+    // Повторне завантаження у новій сесії має повністю зберегти прогрес, сімейні фото й mute
+    const reloadedPm = new ProgressManager();
+    expect(reloadedPm.getStars()).toBe(24);
+    expect(reloadedPm.isWordUnlocked('ТАТО')).toBe(true);
+    expect(reloadedPm.isWordUnlocked('СОВА')).toBe(true);
+    expect(reloadedPm.isRoundEnabled(3)).toBe(false);
+
+    const reloadedPhotos = new FamilyPhotoStore();
+    expect(reloadedPhotos.getPhoto('img_dad')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_dad);
+    expect(reloadedPhotos.getPhoto('img_mom')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_mom);
+    expect(reloadedPhotos.getPhoto('img_grandma')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_grandma);
+    expect(reloadedPhotos.getPhoto('img_grandpa')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_grandpa);
+    expect(loadMutedPreference()).toBe(true);
+  });
+
+  it('зберігає сумісність зі старим знімком без Раунду 5 та узгоджений зі словником LevelRepository', () => {
+    localStorage.setItem(
+      PROGRESS_KEY,
+      JSON.stringify({
+        totalStars: 12,
+        currentStreak: 2,
+        bestStreak: 5,
+        unlockedWords: ['ТАТО', 'МАМА', 'КІТ'],
+        masteredItems: ['КІТ'],
+        practiceItems: [],
+        roundsEnabled: { 1: true, 2: false, 3: true, 4: true },
+      })
+    );
+
+    const pm = new ProgressManager();
+    expect(pm.getStars()).toBe(12);
+    expect(pm.isRoundEnabled(2)).toBe(false);
+    expect(pm.isRoundEnabled(5)).toBe(true);
+
+    const knownWords = new Set(LevelRepository.getAllWordTasks().map((t) => t.targetWord));
+    for (const word of GOLDEN_V5_12_PROGRESS.unlockedWords) {
+      expect(knownWords.has(word)).toBe(true);
+    }
+  });
+});

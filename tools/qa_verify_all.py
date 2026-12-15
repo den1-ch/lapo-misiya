@@ -4,7 +4,7 @@
 
 Проганяє 7 незалежних рівнів захисту від регресій менш ніж за 3 секунди:
   [Gate 1] TypeScript, Node Check & Web Vitest V8 Coverage:
-           • перевіряє всі `.ts` файли через `/opt/homebrew/bin/node --check`
+           • перевіряє erasable TS-синтаксис через `node` (у `--full` або без `tsc`)
            • автоматично запускає суворий `tsc --noEmit` і `npm run test:coverage` (Vitest + пороги V8 coverage), щойно встановлено `ipad-app/node_modules`
   [Gate 2] Цілісність спільних ресурсів Android (`LevelRepository.java`) + iPad (`ipad-app/src/`):
            • 100% збіг усіх `snd_*`, `word_*`, `prompt_*` з реальними `.wav` у `shared-assets/res/raw/`
@@ -30,10 +30,12 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
-from typing import List, Set
+from typing import List, Optional, Set
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IPAD_DIR = REPO_ROOT / "ipad-app"
@@ -43,28 +45,81 @@ SHARED_RAW_DIR = REPO_ROOT / "shared-assets" / "res" / "raw"
 SHARED_SVG_DIR = REPO_ROOT / "shared-assets" / "svg"
 ANDROID_LEVEL_REPO = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "data" / "LevelRepository.java"
 JSC_BIN = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc")
-NODE_BIN = Path("/opt/homebrew/bin/node")
+
+# Заморожений мінімальний перелік випущених слів (v5.13, 60 слів) — захист наліпок і прогресу гравців
+RELEASED_TARGET_WORDS_V5_13: Set[str] = {
+    # Раунд 1 (20 слів)
+    "КІТ", "ПЕС", "ЛЕВ", "КИТ", "ЛИС", "РАК", "СІК", "ОСА", "МАК", "ДІМ",
+    "ЖУК", "СИР", "МЕД", "ЛІС", "НІС", "РОТ", "ОКО", "СУП", "ЧАЙ", "ЛІД",
+    # Раунд 2 (12 слів)
+    "МАМА", "ТАТО", "БАБА", "ДІДО", "КАША", "ЛЯЛЯ", "КИЦЯ", "ЛАПА", "РУКА", "НОГА", "КОЗА", "МИША",
+    # Раунд 3 (13 слів)
+    "РИБА", "СОВА", "ЖАБА", "ВОДА", "КОЛО", "ЗИМА", "ЛІТО", "НЕБО", "МОРЕ", "ГОРА", "МУХА", "ДИНЯ", "МИЛО",
+    # Раунд 4 (10 слів)
+    "ЇЖАК", "ПОЇЗД", "ҐАВА", "ЯМА", "БАНАН", "ЛИМОН", "КАВУН", "КОТИК", "ПЕСИК", "РАНОК",
+    # Раунд 5 (5 слів)
+    "МАШИНА", "МАЛИНА", "КОРОВА", "МОЛОКО", "РАКЕТА",
+}
 
 
 def build_env() -> dict:
     env = dict(os.environ)
-    env["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '')}"
+    path_parts = [p for p in env.get("PATH", "").split(os.pathsep) if p]
+    for extra in ("/opt/homebrew/bin", "/usr/local/bin"):
+        if extra not in path_parts and Path(extra).is_dir():
+            path_parts.append(extra)
+    env["PATH"] = os.pathsep.join(path_parts)
     return env
 
 
-def gate_1_typescript_checks(require_tsc: bool) -> None:
-    print("🔍 [Gate 1/7] Перевірка TypeScript модулів...")
+def resolve_node_bin() -> Optional[Path]:
+    found = shutil.which("node", path=build_env()["PATH"])
+    if found:
+        return Path(found)
+    for cand in (Path("/opt/homebrew/bin/node"), Path("/usr/local/bin/node"), Path("/usr/bin/node")):
+        if cand.exists():
+            return cand
+    return None
+
+
+def _run_node_ts_syntax_check(node_bin: Path, ts_files: List[Path]) -> None:
+    batch_script = (
+        "const fs=require('node:fs'),mod=require('node:module');"
+        "if(typeof mod.stripTypeScriptTypes!=='function'){process.exit(42);}"
+        "for(const f of process.argv.slice(1)){"
+        "try{mod.stripTypeScriptTypes(fs.readFileSync(f,'utf8'));}"
+        "catch(e){console.error(f+': '+(e&&e.message?e.message:e));process.exit(1);}"
+        "}"
+    )
+    res = subprocess.run(
+        [str(node_bin), "--no-warnings", "-e", batch_script, *[str(tf) for tf in ts_files]],
+        capture_output=True,
+        text=True,
+        env=build_env(),
+    )
+    if res.returncode == 0:
+        print(f"   ✅ Node ({node_bin}) перевірив erasable TS-синтаксис усіх {len(ts_files)} файлів за 1 прохід.")
+        return
+    if res.returncode == 42:
+        for tf in ts_files:
+            r = subprocess.run([str(node_bin), "--check", str(tf)], capture_output=True, text=True, env=build_env())
+            if r.returncode != 0:
+                raise RuntimeError(f"❌ Node TypeScript syntax error у {tf.relative_to(REPO_ROOT)}:\n{r.stderr}")
+        print(f"   ✅ Node ({node_bin}) перевірив синтаксис усіх {len(ts_files)} TypeScript-файлів.")
+        return
+    raise RuntimeError(f"❌ Node TypeScript syntax error:\n{res.stderr or res.stdout}")
+
+
+def gate_1_typescript_checks(require_tsc: bool, fast: bool = False) -> None:
+    print("🔍 [Gate 1/7] Перевірка TypeScript модулів та Web Vitest V8 Coverage...")
     ts_files = sorted(SRC_DIR.rglob("*.ts"))
     assert ts_files, "Не знайдено жодного .ts файлу в ipad-app/src/"
 
-    if NODE_BIN.exists():
-        for tf in ts_files:
-            res = subprocess.run([str(NODE_BIN), "--check", str(tf)], capture_output=True, text=True, env=build_env())
-            if res.returncode != 0:
-                raise RuntimeError(f"❌ Node TypeScript syntax error у {tf.relative_to(REPO_ROOT)}:\n{res.stderr}")
-        print(f"   ✅ Node {NODE_BIN} перевірив синтаксис усіх {len(ts_files)} TypeScript-файлів.")
-
     tsc_bin = IPAD_DIR / "node_modules" / ".bin" / "tsc"
+    node_bin = resolve_node_bin()
+    if node_bin and not (fast and tsc_bin.exists()):
+        _run_node_ts_syntax_check(node_bin, ts_files)
+
     if tsc_bin.exists():
         res = subprocess.run(
             [str(tsc_bin), "--noEmit", "-p", str(IPAD_DIR / "tsconfig.json")],
@@ -83,7 +138,7 @@ def gate_1_typescript_checks(require_tsc: bool) -> None:
     vitest_bin = IPAD_DIR / "node_modules" / ".bin" / "vitest"
     if vitest_bin.exists():
         res_cov = subprocess.run(
-            ["npm", "run", "test:coverage"],
+            [str(vitest_bin), "run", "--coverage"],
             cwd=str(IPAD_DIR),
             capture_output=True,
             text=True,
@@ -112,8 +167,102 @@ def gate_1_typescript_checks(require_tsc: bool) -> None:
         print("   ℹ️  `vitest` ще не встановлено — щоб увімкнути V8 coverage у Gate 1, виконайте раз: `cd ipad-app && npm install`")
 
 
-def gate_2_shared_assets_audit() -> None:
-    print("🔍 [Gate 2/7] Перевірка спільних звуків та SVG між Android та iPadOS...")
+def verify_kids_policy_ts() -> None:
+    """Сканує всі дитячі екрани та views у TypeScript на відсутність зовнішніх URL і target=\"_blank\"."""
+    excluded_screens = {"ParentDashboardModal.ts", "ScreenRouter.ts"}
+    forbidden_tokens = ("http://", "https://", "mailto:", 'target="_blank"', "target='_blank'")
+    targets: List[Path] = []
+    for p in sorted((SRC_DIR / "screens").glob("*.ts")):
+        if p.name not in excluded_screens:
+            targets.append(p)
+    targets.extend(sorted((SRC_DIR / "views").glob("*.ts")))
+
+    violations: List[str] = []
+    for path in targets:
+        lower_txt = path.read_text(encoding="utf-8").lower()
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        for tok in forbidden_tokens:
+            if tok in lower_txt:
+                violations.append(f"{rel} містить заборонений токен `{tok}`")
+
+    if violations:
+        raise RuntimeError("❌ Порушення Kids Policy у дитячих TypeScript екранах/views:\n  • " + "\n  • ".join(violations))
+    print(f"   ✅ Kids Policy TS скан: перевірено {len(targets)} дитячих екранів/views — 0 зовнішніх посилань!")
+
+
+def verify_storage_and_dictionary_contract() -> None:
+    """Захищає збережений прогрес гравців (ключі сховища, _headers, заборона clear/removeItem та 60 випущених слів)."""
+    errors: List[str] = []
+    java_data = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "data"
+
+    # 1. Незмінність продакшн-ключів сховища на Web TS та Android Java
+    key_checks = [
+        (SRC_DIR / "data" / "ProgressManager.ts", ("'paw_reading_progress_v3'",)),
+        (SRC_DIR / "data" / "FamilyPhotoStore.ts", ("'paw_reading_family_photos_v1'",)),
+        (SRC_DIR / "audio" / "AudioPreloadQueue.ts", ("'paw_reading_muted_v1'",)),
+        (java_data / "ProgressManager.java", ('"paw_reading_progress"', '"total_stars"', '"unlocked_words"')),
+        (java_data / "FamilyPhotoStore.java", ('"family_photos"',)),
+    ]
+    for fpath, required_tokens in key_checks:
+        txt = fpath.read_text(encoding="utf-8")
+        rel = fpath.relative_to(REPO_ROOT).as_posix()
+        for tok in required_tokens:
+            if tok not in txt:
+                errors.append(f"Контракт сховища: у {rel} відсутній обов'язковий ключ {tok}!")
+
+    # 2. Заборона Clear-Site-Data у ipad-app/public/_headers
+    headers_path = IPAD_DIR / "public" / "_headers"
+    if not headers_path.exists():
+        errors.append("Відсутній ipad-app/public/_headers!")
+    elif "clear-site-data" in headers_path.read_text(encoding="utf-8").lower():
+        errors.append("Заборонено заголовок Clear-Site-Data у ipad-app/public/_headers (стирає прогрес гравців)!")
+
+    # 3. Заборона localStorage.clear() та removeItem('paw_reading_progress_v3') у ipad-app/src/
+    clear_re = re.compile(r"\blocalStorage\s*\.\s*clear\s*\(")
+    remove_progress_re = re.compile(r"removeItem\s*\(\s*['\"]paw_reading_progress_v3['\"]\s*\)")
+    remove_storage_key_re = re.compile(r"removeItem\s*\(\s*STORAGE_KEY\s*\)")
+    for ts_file in sorted(SRC_DIR.rglob("*.ts")):
+        txt = ts_file.read_text(encoding="utf-8")
+        rel = ts_file.relative_to(REPO_ROOT).as_posix()
+        if clear_re.search(txt):
+            errors.append(f"Заборонено localStorage.clear() у {rel}!")
+        if remove_progress_re.search(txt):
+            errors.append(f"Заборонено removeItem('paw_reading_progress_v3') у {rel}!")
+        if ts_file.name == "ProgressManager.ts" and remove_storage_key_re.search(txt):
+            errors.append(f"Заборонено removeItem(STORAGE_KEY) у {rel}!")
+
+    # 4. Захист 60 випущених базових слів у shared-assets/content/curriculum.json
+    cur_path = REPO_ROOT / "shared-assets" / "content" / "curriculum.json"
+    cur_data = json.loads(cur_path.read_text(encoding="utf-8"))
+    current_words = {str(w["word"]) for w in cur_data.get("words", []) if isinstance(w, dict) and "word" in w}
+    migrations = cur_data.get("wordMigrations", {})
+    if not isinstance(migrations, dict):
+        errors.append("У curriculum.json поле wordMigrations має бути словником {oldWord: newWord}!")
+        migrations = {}
+
+    missing_released: List[str] = []
+    for released_word in sorted(RELEASED_TARGET_WORDS_V5_13):
+        if released_word in current_words:
+            continue
+        migrated_target = migrations.get(released_word)
+        if not (isinstance(migrated_target, str) and migrated_target in current_words):
+            missing_released.append(released_word)
+    if missing_released:
+        errors.append(
+            "Видалено або перейменовано без міграції випущені слова в curriculum.json: "
+            + ", ".join(missing_released)
+        )
+
+    if errors:
+        raise RuntimeError("❌ Порушено Контракт збереження прогресу та словника:\n  • " + "\n  • ".join(errors))
+    print(
+        f"   ✅ Контракт сховища (Web TS + Android Java, без Clear-Site-Data/clear) та словник "
+        f"({len(RELEASED_TARGET_WORDS_V5_13)} захищених слів) — 100% збережено!"
+    )
+
+
+def gate_2_shared_assets_audit(fast: bool = False) -> None:
+    print("🔍 [Gate 2/7] Перевірка спільних звуків, SVG, Kids Policy TS та контракту сховища...")
     available_wavs: Set[str] = {p.stem for p in SHARED_RAW_DIR.glob("*.wav")}
     available_svgs: Set[str] = {p.stem for p in SHARED_SVG_DIR.glob("*.svg")}
     assert len(available_wavs) >= 85, f"Очікувалось >=85 спільних WAV у shared-assets/res/raw/, знайдено {len(available_wavs)}"
@@ -156,14 +305,17 @@ def gate_2_shared_assets_audit() -> None:
         raise RuntimeError("❌ Відсутні SVG-файли у shared-assets/svg/:\n  " + "\n  ".join(missing_svg))
 
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True, env=build_env())
-    subprocess.run(["python3", str(REPO_ROOT / "tools" / "export_assets_for_ios.py"), "--prebuilt-only"], check=True, env=build_env())
+    if not fast:
+        subprocess.run(["python3", str(REPO_ROOT / "tools" / "export_assets_for_ios.py"), "--prebuilt-only"], check=True, env=build_env())
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "sync_curriculum.py"), "--check"], check=True, env=build_env())
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_cross_platform_parity.py")], check=True, env=build_env())
     verify_version_sync()
+    verify_kids_policy_ts()
+    verify_storage_and_dictionary_contract()
     verify_audio_regressions()
     verify_svg_regressions()
     verify_p0_lifecycle_regressions()
-    print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV + prebuilt web-audio) та ілюстрації ({len(available_svgs)} SVG) узгоджені між Android, iPad та Linux CI!")
+    print(f"   ✅ Усі аудіо ({len(available_wavs)} WAV) та ілюстрації ({len(available_svgs)} SVG) узгоджені між Android, iPad та Linux CI!")
 
 
 def verify_audio_regressions() -> None:
@@ -593,15 +745,30 @@ def gate_3_build_and_precache() -> None:
     if JSC_BIN.exists():
         r_sw = subprocess.run([str(JSC_BIN), "-e", f"new Function({sw_code!r})"], capture_output=True, text=True)
         if r_sw.returncode != 0:
-            raise RuntimeError(f"❌ Помилка синтаксису sw.js:\n{r_sw.stderr}")
+            raise RuntimeError(f"❌ Помилка синтаксису sw.js (WebKit jsc):\n{r_sw.stderr}")
+        sw_checker = "WebKit jsc"
+    else:
+        node_bin = resolve_node_bin()
+        if not node_bin:
+            raise RuntimeError("❌ Не знайдено ані WebKit jsc, ані node для синтаксичної перевірки dist/sw.js!")
+        r_sw = subprocess.run([str(node_bin), "--check", str(sw_path)], capture_output=True, text=True, env=build_env())
+        if r_sw.returncode != 0:
+            raise RuntimeError(f"❌ Помилка синтаксису sw.js (node --check):\n{r_sw.stderr}")
+        sw_checker = f"node --check ({node_bin.name})"
 
-    print(f"   ✅ Precache ({precache['totalFiles']} файлів) та Service Worker `{precache['cacheVersion']}` валідні!")
+    print(f"   ✅ Precache ({precache['totalFiles']} файлів) та Service Worker `{precache['cacheVersion']}` валідні ({sw_checker})!")
 
 
-def gate_4_and_5_webkit_e2e_simulation() -> None:
+def gate_4_and_5_webkit_e2e_simulation(require_jsc: bool = False) -> None:
     print("🔍 [Gate 4 & 5/7] 120Hz фізика + Повна інтерактивна E2E-симуляція всіх 6 екранів, SW/Capacitor та LAN-dev QaBridge у WebKit...")
     if not JSC_BIN.exists():
-        raise RuntimeError(f"Не знайдено WebKit jsc за шляхом {JSC_BIN}")
+        if require_jsc:
+            raise RuntimeError(f"❌ Прапорець --require-jsc увімкнено, але WebKit jsc не знайдено за шляхом {JSC_BIN}!")
+        print(
+            "   ℹ️  macOS-утиліта WebKit `jsc` відсутня (Linux CI) — пропуск `jsc` E2E "
+            "(120Hz фізика, роутер, SW та бізнес-логіка вже перевірені у Gate 1 Vitest; передайте --require-jsc для суворого режиму)."
+        )
+        return
 
     # Будуємо IIFE-бандли в пам'яті, щоб не перезаписувати продакшн Vite `ipad-app/dist/`
     sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -1845,23 +2012,42 @@ def gate_7_architecture_and_hygiene(prod_hygiene: bool = True) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Повний 7-рівневий авто-тест Лапо-Місія")
-    parser.add_argument("--require-tsc", action="store_true", help="Вимагати встановленого tsc --noEmit")
-    parser.add_argument("--prod-hygiene", action="store_true", default=True, help="Перевірка чистоти prod dist/ (увімкнено за замовчуванням)")
+    parser = argparse.ArgumentParser(description="Повний 7-рівневий авто-тест Лапо-Місія (macOS + Linux CI)")
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--fast",
+        action="store_true",
+        help="Швидкий режим (< 4 с для pre-commit): Gate 1 (tsc + Vitest), Gate 2 (швидкі аудити), Gate 6 (Android JVM + triage), Gate 7 (архітектура)",
+    )
+    mode_group.add_argument(
+        "--full",
+        action="store_true",
+        help="Повний режим (за замовчуванням): усі 7 гейтів разом із збіркою dist/, precache, sw.js, WebKit E2E та --prod-hygiene",
+    )
+    parser.add_argument("--require-tsc", action="store_true", help="Вимагати встановленого tsc --noEmit та vitest")
+    parser.add_argument("--require-jsc", action="store_true", help="Вимагати macOS WebKit jsc (падати на Linux CI замість пропуску Gate 4 & 5)")
+    parser.add_argument("--prod-hygiene", action="store_true", default=True, help="Перевірка чистоти prod dist/ у --full (увімкнено за замовчуванням)")
     parser.add_argument("--skip-prod-hygiene", action="store_true", help="Пропустити перевірку чистоти prod dist/")
     args = parser.parse_args()
 
+    t0 = time.perf_counter()
+    is_fast = bool(args.fast)
+    mode_title = "ШВИДКОЇ ПЕРЕВІРКИ (--fast: Gates 1, 2, 6, 7)" if is_fast else "ПОВНОЇ АВТОМАТИЧНОЇ ПЕРЕВІРКИ (--full: Gates 1–7)"
+
     print("=" * 74)
-    print("🛡️  ЗАПУСК ПОВНОЇ АВТОМАТИЧНОЇ ПЕРЕВІРКИ «ЛАПО-МІСІЯ» (Gates 1–7)")
+    print(f"🛡️  ЗАПУСК {mode_title} «ЛАПО-МІСІЯ»")
     print("=" * 74)
-    gate_1_typescript_checks(require_tsc=args.require_tsc)
-    gate_2_shared_assets_audit()
-    gate_3_build_and_precache()
-    gate_4_and_5_webkit_e2e_simulation()
+    gate_1_typescript_checks(require_tsc=args.require_tsc, fast=is_fast)
+    gate_2_shared_assets_audit(fast=is_fast)
+    if not is_fast:
+        gate_3_build_and_precache()
+        gate_4_and_5_webkit_e2e_simulation(require_jsc=args.require_jsc)
     gate_6_android_jvm_and_bug_triage()
-    gate_7_architecture_and_hygiene(prod_hygiene=not args.skip_prod_hygiene)
+    gate_7_architecture_and_hygiene(prod_hygiene=(not is_fast and not args.skip_prod_hygiene))
+    elapsed = time.perf_counter() - t0
     print("=" * 74)
-    print("🎉 УСІ 7 РІВНІВ ПЕРЕВІРКИ ПРОЙДЕНО УСПІШНО! Жодних регресій не виявлено.")
+    done_label = "ШВИДКУ ПЕРЕВІРКУ (--fast)" if is_fast else "УСІ 7 РІВНІВ ПЕРЕВІРКИ (--full)"
+    print(f"🎉 {done_label} ПРОЙДЕНО УСПІШНО за {elapsed:.2f} с! Жодних регресій не виявлено.")
     print("=" * 74)
 
 

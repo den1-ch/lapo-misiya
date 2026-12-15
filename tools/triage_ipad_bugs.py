@@ -14,7 +14,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BUG_REPORTS_DIR = REPO_ROOT / "bug-reports"
@@ -22,7 +24,26 @@ SESSION_LOG_PATH = REPO_ROOT / "ipad-app" / ".logs" / "ipad-session.jsonl"
 QA_SCRIPT_PATH = REPO_ROOT / "tools" / "qa_verify_all.py"
 
 
-def check_bugs_and_logs(strict: bool = False) -> int:
+def parse_event_timestamp(raw_ts: object) -> Optional[datetime]:
+    """Парсить ISO-8601 (включно з 'Z' у Python 3.9+) або Unix timestamp (с/мс) у UTC datetime."""
+    if raw_ts is None:
+        return None
+    if isinstance(raw_ts, (int, float)):
+        sec = float(raw_ts) / 1000.0 if raw_ts > 1e11 else float(raw_ts)
+        return datetime.fromtimestamp(sec, tz=timezone.utc)
+    text = str(raw_ts).strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def check_bugs_and_logs(strict: bool = False, max_age_hours: float = 24.0) -> int:
     qa_code = QA_SCRIPT_PATH.read_text(encoding="utf-8") if QA_SCRIPT_PATH.exists() else ""
     report_dirs = sorted(p for p in BUG_REPORTS_DIR.glob("bug-*") if p.is_dir()) if BUG_REPORTS_DIR.exists() else []
 
@@ -41,10 +62,15 @@ def check_bugs_and_logs(strict: bool = False) -> int:
         if rdir.name in qa_code or f"bug-{short_id}" in qa_code:
             referenced_in_qa += 1
 
-    # Перевіряємо останні 50 рядків ipad-session.jsonl на валідність JSONL та наявність level == "error"
+    # Перевіряємо останні 50 рядків ipad-session.jsonl на валідність JSONL та відокремлюємо свіжі помилки від архівних
     session_events = 0
     malformed_lines = 0
-    error_entries: list[str] = []
+    fresh_errors: list[str] = []
+    historical_errors: list[str] = []
+    cutoff: Optional[datetime] = (
+        datetime.now(timezone.utc) - timedelta(hours=max_age_hours) if max_age_hours > 0 else None
+    )
+
     if SESSION_LOG_PATH.exists():
         lines = SESSION_LOG_PATH.read_text(encoding="utf-8", errors="replace").splitlines()[-50:]
         for ln in lines:
@@ -56,22 +82,31 @@ def check_bugs_and_logs(strict: bool = False) -> int:
                 session_events += 1
                 if isinstance(ev, dict) and str(ev.get("level", "")).lower() in ("error", "fatal"):
                     msg = str(ev.get("message") or ev.get("msg") or ev.get("detail") or ev)[:120]
-                    ts = str(ev.get("ts") or ev.get("timestamp") or "")
-                    error_entries.append(f"[{ts}] {msg}")
+                    raw_ts = ev.get("ts") if ev.get("ts") is not None else ev.get("timestamp")
+                    ts_label = str(raw_ts or "")
+                    entry = f"[{ts_label}] {msg}"
+                    ev_dt = parse_event_timestamp(raw_ts)
+                    if cutoff is None or ev_dt is None or ev_dt >= cutoff:
+                        fresh_errors.append(entry)
+                    else:
+                        historical_errors.append(entry)
             except json.JSONDecodeError:
                 malformed_lines += 1
 
     if malformed_lines > 0:
         raise RuntimeError(f"❌ Знайдено {malformed_lines} пошкоджених рядків JSONL у {SESSION_LOG_PATH}")
 
-    err_note = f", історичних помилок у лозі: {len(error_entries)}" if error_entries else ", помилок Safari: 0"
+    age_label = f"≤{max_age_hours:g}г" if max_age_hours > 0 else "усі"
+    err_note = f", свіжих помилок Safari ({age_label}): {len(fresh_errors)}"
+    if historical_errors:
+        err_note += f", архівних: {len(historical_errors)}"
     print(
         f"   ✅ Аудит iPad телеметрії: перевірено {valid_reports} баг-репортів "
-        f"({referenced_in_qa} прямих регресійних міток у QA) та {session_events} свіжих подій сесії{err_note}."
+        f"({referenced_in_qa} прямих регресійних міток у QA) та {session_events} подій сесії{err_note}."
     )
-    if strict and error_entries:
-        print("❌ Знайдено необроблені помилки у ipad-session.jsonl (--strict):", file=sys.stderr)
-        for line in error_entries[-10:]:
+    if strict and fresh_errors:
+        print(f"❌ Знайдено свіжі необроблені помилки у ipad-session.jsonl ({age_label}, --strict):", file=sys.stderr)
+        for line in fresh_errors[-10:]:
             print(f"   • {line}", file=sys.stderr)
         return 1
     return 0
@@ -102,13 +137,19 @@ def scaffold_latest() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Тріаж баг-репортів iPad та генератор регресій")
     parser.add_argument("--check", action="store_true", help="Перевірити цілісність репортів та логів")
-    parser.add_argument("--strict", action="store_true", help="Валити перевірку за наявності level=='error' у ipad-session.jsonl")
+    parser.add_argument("--strict", action="store_true", help="Валити перевірку за наявності свіжих level=='error' у ipad-session.jsonl")
+    parser.add_argument(
+        "--max-age-hours",
+        type=float,
+        default=24.0,
+        help="Вік свіжих помилок телеметрії в годинах (за замовчуванням 24; <=0 вимикає фільтр)",
+    )
     parser.add_argument("--scaffold-latest", action="store_true", help="Вивести JS-шаблон тесту для останнього багу")
     args = parser.parse_args()
 
     if args.scaffold_latest:
         return scaffold_latest()
-    return check_bugs_and_logs(strict=args.strict)
+    return check_bugs_and_logs(strict=args.strict, max_age_hours=args.max_age_hours)
 
 
 if __name__ == "__main__":
