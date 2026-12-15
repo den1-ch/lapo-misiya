@@ -64,3 +64,49 @@ jobs:
 
       - name: Run Android JUnit/Robolectric tests & JaCoCo coverage verification
         run: ./gradlew jacocoTestCoverageVerification --no-daemon --stacktrace
+
+  web-playwright-e2e:
+    name: Web Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            ipad-app/package-lock.json
+            e2e-playwright/package-lock.json
+
+      - name: Setup Python 3 (for asset sync before prod Vite build)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Web dependencies & build prod dist/
+        working-directory: ipad-app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Playwright E2E dependencies & browsers (Chromium + WebKit)
+        working-directory: e2e-playwright
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium webkit
+
+      - name: Run Playwright E2E suite (Chromium + WebKit)
+        working-directory: e2e-playwright
+        run: npm test
+
+      - name: Upload Playwright report on failure
+        if: ${{ !cancelled() && failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e-playwright/playwright-report/
+          retention-days: 7

@@ -33,3 +33,8 @@ __pycache__/
 # Temporary and heavy final rendered trailer artifacts (keep scripts, shared/, and small 360p drafts/ tracked)
 media/trailer/.tmp/
 media/trailer/final/
+
+# Isolated Playwright E2E test project artifacts
+e2e-playwright/node_modules/
+e2e-playwright/playwright-report/
+e2e-playwright/test-results/
