@@ -296,15 +296,15 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         View cloudLeft = findViewById(R.id.ivCloudLeft);
         View cloudRight = findViewById(R.id.ivCloudRight);
 
-        cloudLeftAnim = ObjectAnimator.ofFloat(cloudLeft, "translationX", 0f, 46f);
-        cloudLeftAnim.setDuration(4500);
+        cloudLeftAnim = ObjectAnimator.ofFloat(cloudLeft, "translationX", 0f, 32f);
+        cloudLeftAnim.setDuration(12000);
         cloudLeftAnim.setRepeatCount(ValueAnimator.INFINITE);
         cloudLeftAnim.setRepeatMode(ValueAnimator.REVERSE);
         cloudLeftAnim.setInterpolator(new AccelerateDecelerateInterpolator());
         cloudLeftAnim.start();
 
-        cloudRightAnim = ObjectAnimator.ofFloat(cloudRight, "translationX", 0f, -52f);
-        cloudRightAnim.setDuration(5200);
+        cloudRightAnim = ObjectAnimator.ofFloat(cloudRight, "translationX", 0f, -36f);
+        cloudRightAnim.setDuration(14000);
         cloudRightAnim.setRepeatCount(ValueAnimator.INFINITE);
         cloudRightAnim.setRepeatMode(ValueAnimator.REVERSE);
         cloudRightAnim.setInterpolator(new AccelerateDecelerateInterpolator());

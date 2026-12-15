@@ -256,13 +256,13 @@ export class BridgeRiverCanvas {
   private getDuckPosition(idx: number, w: number, h: number): { x: number; y: number; dir: number } {
     const t = this.phaseSec;
     if (idx === 0) {
-      const s = Math.sin(t * 0.75);
-      const dir = Math.cos(t * 0.75) >= 0 ? 1 : -1;
-      return { x: w * 0.51 + s * (w * 0.08), y: h * 0.20 + Math.sin(t * 2.4) * 3, dir };
+      const s = Math.sin(t * 0.28);
+      const dir = Math.cos(t * 0.28) >= 0 ? 1 : -1;
+      return { x: w * 0.51 + s * (w * 0.06), y: Math.max(h * 0.18 + 20, h * 0.22 + Math.sin(t * 0.8) * 1.8), dir };
     }
-    const s = Math.sin(t * 0.68 + 2.1);
-    const dir = Math.cos(t * 0.68 + 2.1) >= 0 ? 1 : -1;
-    return { x: w * 0.44 + s * (w * 0.085), y: h * 0.86 + Math.cos(t * 2.2) * 3, dir };
+    const s = Math.sin(t * 0.24 + 2.1);
+    const dir = Math.cos(t * 0.24 + 2.1) >= 0 ? 1 : -1;
+    return { x: w * 0.44 + s * (w * 0.065), y: h * 0.86 + Math.cos(t * 0.75) * 1.8, dir };
   }
 
   private stepPhysics(dt: number): void {
@@ -387,12 +387,12 @@ export class BridgeRiverCanvas {
     ctx.beginPath();
     ctx.moveTo(leftBank, h * 0.18);
     for (let y = h * 0.18; y <= h + 20; y += 36) {
-      const wave = Math.sin(y * 0.025 + t * 2.0) * 14;
+      const wave = Math.sin(y * 0.025 + t * 0.65) * 10;
       ctx.lineTo(leftBank + wave, y);
     }
     ctx.lineTo(rightBank, h + 20);
     for (let y = h + 20; y >= h * 0.18; y -= 36) {
-      const wave = Math.cos(y * 0.025 + t * 1.8) * 14;
+      const wave = Math.cos(y * 0.025 + t * 0.55) * 10;
       ctx.lineTo(rightBank + wave, y);
     }
     ctx.closePath();
@@ -408,10 +408,10 @@ export class BridgeRiverCanvas {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
-    const flowOffset = (t * 42) % 90;
+    const flowOffset = (t * 16) % 90;
     for (let col = 0; col < 4; col++) {
       const wx = leftBank + (rightBank - leftBank) * (0.2 + col * 0.2);
-      for (let wy = h * 0.20 + flowOffset - 60; wy < h; wy += 90) {
+      for (let wy = h * 0.18 + 14 + flowOffset; wy < h; wy += 90) {
         ctx.beginPath();
         ctx.moveTo(wx - 14, wy);
         ctx.quadraticCurveTo(wx, wy - 5, wx + 14, wy);

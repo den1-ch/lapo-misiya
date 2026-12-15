@@ -378,7 +378,7 @@ public class BridgeRiverView extends View {
         }
         lastFrameMs = SystemClock.elapsedRealtime();
         waterAnimator = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2.0));
-        waterAnimator.setDuration(3600L);
+        waterAnimator.setDuration(14000L);
         waterAnimator.setRepeatCount(ValueAnimator.INFINITE);
         waterAnimator.setInterpolator(new LinearInterpolator());
         waterAnimator.addUpdateListener(a -> {
@@ -454,7 +454,7 @@ public class BridgeRiverView extends View {
 
         float sunX = w * 0.14f;
         float sunY = h * 0.16f;
-        float pulse = 1f + 0.08f * (float) Math.sin(animPhase * 2f);
+        float pulse = 1f + 0.03f * (float) Math.sin(animPhase);
         canvas.drawCircle(sunX, sunY, 44f * d * pulse, sunGlowPaint);
         canvas.drawCircle(sunX, sunY, 28f * d, sunPaint);
 
@@ -483,7 +483,7 @@ public class BridgeRiverView extends View {
         drawWaterRipples(canvas, d);
 
         // Латаття з квіточками та зеленими жабками!
-        float sway = (float) Math.sin(animPhase) * 5f * d;
+        float sway = (float) Math.sin(animPhase) * 2.5f * d;
         cachedFrog1X = riverLeft + riverSpan * 0.27f + sway;
         cachedFrog1Y = h * 0.36f;
         drawLilyPadWithFrog(canvas, cachedFrog1X, cachedFrog1Y, d, frog1JumpProgress);
@@ -492,15 +492,15 @@ public class BridgeRiverView extends View {
         cachedFrog2Y = h * 0.85f;
         drawLilyPadWithFrog(canvas, cachedFrog2X, cachedFrog2Y, d, frog2JumpProgress);
 
-        // Жовті качечки з V-подібним слідом на воді!
-        float duckCycle = animPhase / (float) (Math.PI * 2.0);
-        cachedDuck1X = riverLeft + riverSpan * (0.48f + 0.14f * (float) Math.sin(animPhase));
-        cachedDuck1Y = h * (0.31f + 0.11f * (float) Math.cos(animPhase)) - duck1Bounce * 10f * d;
+        // Спокійні жовті качечки з V-подібним слідом на воді (завжди нижче h * 0.28f)
+        float minDuckY = h * 0.28f + 18f * d;
+        cachedDuck1X = riverLeft + riverSpan * (0.54f + 0.09f * (float) Math.sin(animPhase));
+        cachedDuck1Y = Math.max(minDuckY, h * (0.35f + 0.012f * (float) Math.cos(animPhase)) - duck1Bounce * 8f * d);
         drawDuckling(canvas, cachedDuck1X, cachedDuck1Y, d, Math.cos(animPhase) >= 0, duck1Bounce);
 
-        cachedDuck2X = riverLeft + riverSpan * (0.42f + 0.16f * (float) Math.cos(duckCycle * Math.PI * 2.0));
-        cachedDuck2Y = h * (0.76f + 0.06f * (float) Math.sin(animPhase * 1.5f)) - duck2Bounce * 10f * d;
-        drawDuckling(canvas, cachedDuck2X, cachedDuck2Y, d, true, duck2Bounce);
+        cachedDuck2X = riverLeft + riverSpan * (0.44f + 0.10f * (float) Math.cos(animPhase));
+        cachedDuck2Y = Math.max(minDuckY, h * (0.77f + 0.015f * (float) Math.sin(animPhase)) - duck2Bounce * 8f * d);
+        drawDuckling(canvas, cachedDuck2X, cachedDuck2Y, d, -Math.sin(animPhase) >= 0, duck2Bounce);
 
         // 4. Лівий берег старту (піщана облямівка + зелений пагорб)
         float startY = getStartShoreCenterY();
@@ -567,8 +567,8 @@ public class BridgeRiverView extends View {
             jumpArcY = -4f * jumpProgress * (1f - jumpProgress) * 34f * d;
             stretchY = 1.18f;
         } else {
-            // Легке дихання горлечка жабки
-            stretchY = 1f + 0.05f * (float) Math.sin(animPhase * 3f);
+            // Спокійне повільне дихання горлечка жабки
+            stretchY = 1f + 0.025f * (float) Math.sin(animPhase * 2f);
         }
 
         canvas.save();
@@ -709,12 +709,11 @@ public class BridgeRiverView extends View {
 
     private void drawRiverWaves(Canvas canvas, float left, float right, int h, float d) {
         float width = right - left;
-        float drift = (animPhase / (float) (Math.PI * 2.0)) * 90f * d;
+        float top = h * 0.28f + 14f * d;
+        float spanY = Math.max(120f * d, h - top);
+        float drift = (animPhase / (float) (Math.PI * 2.0)) * (spanY / 6f);
         for (int row = 0; row < 6; row++) {
-            float baseY = h * 0.32f + row * 95f * d + drift;
-            if (baseY > h) {
-                baseY -= 570f * d;
-            }
+            float baseY = top + ((row * (spanY / 6f) + drift) % spanY);
             float cx = left + width * ((row % 2 == 0) ? 0.36f : 0.64f);
             tempPath.reset();
             tempPath.moveTo(cx - 22f * d, baseY);

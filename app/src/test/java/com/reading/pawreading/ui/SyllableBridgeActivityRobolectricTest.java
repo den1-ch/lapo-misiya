@@ -122,6 +122,8 @@ public class SyllableBridgeActivityRobolectricTest {
         assertNotNull(cloudRight);
         assertTrue("cloudLeftAnim має бути активним", cloudLeft.isRunning());
         assertTrue("cloudRightAnim має бути активним", cloudRight.isRunning());
+        assertTrue("Хмаринки мають рухатися спокійно (>= 10s)", cloudLeft.getDuration() >= 10_000L);
+        assertTrue("Хмаринки мають рухатися спокійно (>= 10s)", cloudRight.getDuration() >= 10_000L);
 
         controller.pause();
         assertTrue("onPause має ставити cloudLeftAnim на паузу (H3)", cloudLeft.isPaused());
