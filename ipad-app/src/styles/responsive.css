@@ -15,7 +15,13 @@
   flex-shrink: 0;
 }
 .valley-hero-tosia-btn canvas { max-width: 92%; max-height: 92%; }
-.valley-sub-title { font-size: clamp(12px, 1.6vw, 17px); font-weight: 700; color: #0369A1; line-height: 1.2; }
+.valley-header-title { text-shadow: 0 2px 10px rgba(255, 255, 255, 0.96), 0 1px 2px rgba(255, 255, 255, 0.9); }
+.valley-header-title.evening { color: #FFFFFF; text-shadow: 0 2px 12px rgba(15, 23, 42, 0.92), 0 1px 3px rgba(15, 23, 42, 0.88); }
+.valley-sub-title { font-size: clamp(12px, 1.6vw, 17px); font-weight: 700; color: #075985; line-height: 1.2; text-shadow: 0 1px 6px rgba(255, 255, 255, 0.92); }
+.valley-sub-title.evening { color: #F0F9FF; text-shadow: 0 2px 8px rgba(15, 23, 42, 0.92), 0 1px 2px rgba(15, 23, 42, 0.86); }
+.sky-transition { transition: fill 0.6s ease, opacity 0.6s ease, stroke 0.6s ease; }
+#sunGroup, #moonGroup { transition: none; }
+.btn-home-icon { display: block; pointer-events: none; }
 .valley-bottom-quickbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .valley-bottom-quickbar::-webkit-scrollbar { display: none; }
 
@@ -171,12 +177,31 @@
   max-width: calc(100vw - 20px);
 }
 .word-bottom-area { min-height: clamp(86px, 14vh, 126px); width: 100%; display: flex; align-items: center; justify-content: center; }
+.stickers-gallery-wrap {
+  flex: 1;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 8px clamp(14px, 2.4vw, 26px) calc(var(--safe-bottom) + 152px) clamp(14px, 2.4vw, 26px);
+}
 .stickers-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(138px, 36vw, 182px), 1fr));
-  gap: clamp(10px, 1.8vw, 16px);
+  grid-template-columns: repeat(auto-fill, minmax(clamp(138px, 36vw, 176px), 1fr));
+  gap: clamp(10px, 1.6vw, 16px);
   max-width: 1060px;
   margin: 0 auto;
+}
+@media (min-width: 960px) {
+  .stickers-gallery-wrap {
+    padding: 8px 26px calc(var(--safe-bottom) + 160px) calc(var(--safe-left) + 136px);
+  }
+  .stickers-grid {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  }
+}
+@media (min-width: 1260px) {
+  .stickers-gallery-wrap {
+    padding: 8px calc(var(--safe-left) + 136px) calc(var(--safe-bottom) + 160px) calc(var(--safe-left) + 136px);
+  }
 }
 
 /* ==================== Батьківський куточок (адаптивна сітка) ==================== */
@@ -279,7 +304,8 @@
 @media (max-width: 680px) {
   .top-hud { flex-wrap: wrap; row-gap: 8px; }
   .btn-circle { width: 46px; height: 46px; border-radius: 23px; font-size: 20px; }
-  .btn-circle img { width: 24px; height: 24px; }
+  .btn-circle img,
+  .btn-circle svg { width: 24px; height: 24px; }
   .hud-pill { height: 42px; padding: 0 14px; font-size: 16px; gap: 6px; }
   .hud-pill.listen-pill { font-size: 16px; }
   .hud-pill.stars-pill { font-size: 18px; }

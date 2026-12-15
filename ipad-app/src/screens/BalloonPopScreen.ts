@@ -13,6 +13,7 @@ import { JuicySpring, proMotionLoop } from '../engine/JuicySpring';
 import { BalloonSkyCanvas } from '../views/BalloonSkyCanvas';
 import { ParticleTheme } from '../views/ConfettiOverlay';
 import { FOIL_PALETTES, FOIL_SHAPES_LIST, FoilBalloonCanvas } from '../views/FoilBalloonCanvas';
+import { HOME_ICON_SVG } from '../views/HudIcons';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
 import { AppContext, AppScreen, ScreenId } from './ScreenRouter';
 
@@ -84,7 +85,7 @@ export class BalloonPopScreen implements AppScreen {
     hud.innerHTML = `
       <div class="hud-group">
         <button id="btn-home" class="btn-circle" aria-label="До Долини Пригод">
-          <img src="assets/svg/ic_home.svg" width="30" height="30" alt="" />
+          ${HOME_ICON_SVG}
         </button>
         <div id="series-progress" class="hud-pill" style="gap:6px;padding:0 18px;font-size:24px;" title="До свята бульбашок"></div>
       </div>

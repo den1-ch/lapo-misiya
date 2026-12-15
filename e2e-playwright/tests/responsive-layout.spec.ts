@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { assertInsideViewport, attachErrorCollector, dismissWelcomeSplash } from './helpers';
+import { assertInsideViewport, attachErrorCollector, type BoxRect, dismissWelcomeSplash } from './helpers';
 
 const VIEWPORTS = [
   { name: 'iPhone SE', width: 375, height: 667 },
@@ -7,9 +7,19 @@ const VIEWPORTS = [
   { name: 'iPhone landscape', width: 844, height: 390 },
   { name: 'iPad portrait', width: 768, height: 1024 },
   { name: 'iPad Pro 10.5"', width: 1112, height: 834 },
+  { name: 'Desktop 1280×800', width: 1280, height: 800 },
   { name: 'iPad Split View', width: 507, height: 834 },
   { name: 'Desktop', width: 1440, height: 900 },
 ] as const;
+
+function rectsOverlap(a: BoxRect, b: BoxRect, gap = 0): boolean {
+  return !(
+    a.x + a.width <= b.x + gap ||
+    b.x + b.width <= a.x + gap ||
+    a.y + a.height <= b.y + gap ||
+    b.y + b.height <= a.y + gap
+  );
+}
 
 const STATIONS = [
   { key: 'bridge', label: 'Місток складів' },
@@ -100,6 +110,151 @@ test.describe('Responsive Layout & Runtime Kids Policy (7 real viewports)', () =
       }
 
       expect(errors, `${vp.name}: неочікувані console.error або pageerror`).toEqual([]);
+    });
+  }
+});
+
+const AUDIT_VIEWPORTS = [
+  { name: 'iPad 1112×834', width: 1112, height: 834 },
+  { name: 'Desktop 1280×800', width: 1280, height: 800 },
+] as const;
+
+test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 1280×800)', () => {
+  for (const vp of AUDIT_VIEWPORTS) {
+    test(`${vp.name}: Долина (3 режими доби), Місток/пікап, Кульки HUD та Альбом без перекриттів`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      const errors = attachErrorCollector(page);
+
+      await page.goto('/', { waitUntil: 'load' });
+      await dismissWelcomeSplash(page, true);
+      await expect(page.locator('#valleySvg')).toBeVisible();
+
+      const assertHudGroupsClean = async (screenLabel: string): Promise<void> => {
+        const groups = page.locator('.top-hud > .hud-group');
+        const count = await groups.count();
+        expect(count, `${vp.name} ${screenLabel}: очікувались 2 групи .top-hud`).toBeGreaterThanOrEqual(2);
+        const leftBox = await groups.nth(0).boundingBox();
+        const rightBox = await groups.nth(1).boundingBox();
+        assertInsideViewport(leftBox, vp.width, vp.height, `${vp.name} ${screenLabel} HUD left`);
+        assertInsideViewport(rightBox, vp.width, vp.height, `${vp.name} ${screenLabel} HUD right`);
+        if (leftBox && rightBox) {
+          expect(rectsOverlap(leftBox, rightBox, 1), `${vp.name} ${screenLabel}: перекриття груп HUD`).toBe(false);
+        }
+      };
+
+      // 1. Долина: перевіряємо всі 3 пори доби (сонце й місяць взаємовиключні, контраст заголовка відповідає небу)
+      await assertHudGroupsClean('valley');
+      const todBtn = page.locator('#btn-time-of-day');
+      for (let i = 0; i < 3; i++) {
+        // Чекаємо завершення CSS-переходу кольору заголовка (transition: color 0.3s)
+        await page.waitForTimeout(450);
+        const state = await page.evaluate(() => {
+          const btnText = document.querySelector('#btn-time-of-day')?.textContent || '';
+          const stopTop = document.querySelector('#skyStopTop')?.getAttribute('stop-color') || '';
+          const sun = document.querySelector('#sunGroup');
+          const moon = document.querySelector('#moonGroup');
+          const title = document.querySelector('#valley-title');
+          const sub = document.querySelector('#valley-sub');
+          return {
+            btnText,
+            stopTop,
+            sunDisplay: sun ? getComputedStyle(sun).display : 'none',
+            moonDisplay: moon ? getComputedStyle(moon).display : 'none',
+            titleEvening: Boolean(title?.classList.contains('evening')),
+            subEvening: Boolean(sub?.classList.contains('evening')),
+            titleColor: title ? getComputedStyle(title).color : '',
+            subColor: sub ? getComputedStyle(sub).color : '',
+          };
+        });
+        const isEvening = state.btnText.includes('Вечір');
+        if (isEvening) {
+          expect(state.stopTop).toBe('#1E3A8A');
+          expect(state.sunDisplay).toBe('none');
+          expect(state.moonDisplay).not.toBe('none');
+          expect(state.titleEvening).toBe(true);
+          expect(state.subEvening).toBe(true);
+          expect(state.titleColor).toBe('rgb(255, 255, 255)');
+        } else {
+          expect(state.moonDisplay).toBe('none');
+          expect(state.sunDisplay).not.toBe('none');
+          expect(state.titleEvening).toBe(false);
+          expect(state.subEvening).toBe(false);
+          expect(state.titleColor).not.toBe('rgb(255, 255, 255)');
+        }
+        await todBtn.click();
+        await page.waitForTimeout(80);
+      }
+
+      // 2. Syllable Bridge (1 • Місток та 2 • Острови): ліві дошки не заходять під переднє колесо пікапа
+      await page.locator('button.quick-jump-pill[data-jump="bridge"]').click();
+      await expect(page.locator('#pill-mode-1')).toBeVisible();
+      await assertHudGroupsClean('bridge');
+
+      for (const modeId of ['#pill-mode-1', '#pill-mode-2'] as const) {
+        await page.locator(modeId).click();
+        await page.waitForTimeout(250);
+        const wheelBox = await page.locator('#wheel-front').boundingBox();
+        const firstPlankLeftStr = await page
+          .locator('canvas.scene-canvas-bg')
+          .getAttribute('data-first-plank-left');
+        expect(wheelBox, `${vp.name} ${modeId}: #wheel-front boundingBox`).not.toBeNull();
+        expect(firstPlankLeftStr, `${vp.name} ${modeId}: data-first-plank-left`).not.toBeNull();
+        const firstPlankLeft = Number(firstPlankLeftStr);
+        if (wheelBox) {
+          const wheelRight = wheelBox.x + wheelBox.width;
+          expect(
+            firstPlankLeft,
+            `${vp.name} ${modeId}: перша дошка (${firstPlankLeft}) заходить під переднє колесо (right=${wheelRight})`
+          ).toBeGreaterThanOrEqual(wheelRight + 4);
+        }
+      }
+
+      // 3. Balloon Pop: синхронна іконка Додому + чистий HUD
+      await page.locator('#btn-home').click();
+      await expect(page.locator('#valleySvg')).toBeVisible();
+      await page.locator('button.quick-jump-pill[data-jump="balloons"]').click();
+      const homeSvgBox = await page.locator('#btn-home svg.btn-home-icon').boundingBox();
+      assertInsideViewport(homeSvgBox, vp.width, vp.height, `${vp.name} balloons #btn-home svg`);
+      expect(homeSvgBox?.width || 0).toBeGreaterThanOrEqual(20);
+      await assertHudGroupsClean('balloons');
+
+      // 4. Sticker Book: плаваючий Тося не перекриває картки наклейок (ні вгорі, ні в нижньому ряді після скролу)
+      await page.locator('#btn-home').click();
+      await expect(page.locator('#valleySvg')).toBeVisible();
+      await page.locator('button.quick-jump-pill[data-jump="album"]').click();
+      await expect(page.locator('#stickers-grid')).toBeVisible();
+      await assertHudGroupsClean('stickers');
+
+      const assertNoStickerMascotOverlap = async (scrollLabel: string): Promise<void> => {
+        const mascotBox = await page.locator('.mascot-canvas-btn').boundingBox();
+        assertInsideViewport(mascotBox, vp.width, vp.height, `${vp.name} stickers mascot`);
+        const overlaps = await page.evaluate(() => {
+          const m = document.querySelector('.mascot-canvas-btn')?.getBoundingClientRect();
+          if (!m) return -1;
+          const cards = Array.from(document.querySelectorAll('#stickers-grid > button'));
+          let count = 0;
+          for (const card of cards) {
+            const c = card.getBoundingClientRect();
+            if (c.bottom <= 0 || c.top >= window.innerHeight) continue;
+            const hit = !(c.right <= m.left || c.left >= m.right || c.bottom <= m.top || c.top >= m.bottom);
+            if (hit) count += 1;
+          }
+          return count;
+        });
+        expect(overlaps, `${vp.name} stickers (${scrollLabel}): Тося перекриває картку наклейок`).toBe(0);
+      };
+
+      await assertNoStickerMascotOverlap('top');
+      await page.evaluate(() => {
+        const mainEl = document.querySelector('main.stickers-gallery-wrap');
+        if (mainEl) mainEl.scrollTop = mainEl.scrollHeight;
+      });
+      await page.waitForTimeout(150);
+      await assertNoStickerMascotOverlap('bottom');
+
+      expect(errors, `${vp.name} geometry audit: помилки консолі`).toEqual([]);
     });
   }
 });

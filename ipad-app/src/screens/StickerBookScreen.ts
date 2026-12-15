@@ -10,6 +10,7 @@ import { LevelRepository, WordTask } from '../data/LevelRepository';
 import { JuicySpring } from '../engine/JuicySpring';
 import { GameSessionRules } from '../ports/FeedbackPorts';
 import { ParticleTheme } from '../views/ConfettiOverlay';
+import { HOME_ICON_SVG } from '../views/HudIcons';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
 import { AppContext, AppScreen, ScreenId } from './ScreenRouter';
 
@@ -41,7 +42,7 @@ export class StickerBookScreen implements AppScreen {
     hud.innerHTML = `
       <div class="hud-group">
         <button id="btn-home" class="btn-circle" aria-label="До Долини Пригод">
-          <img src="assets/svg/ic_home.svg" width="30" height="30" alt="" />
+          ${HOME_ICON_SVG}
         </button>
         <div class="hud-pill" style="background:linear-gradient(180deg,#FFFFFF,#F3E8FF);border-color:#DDD6FE;color:#5B21B6;">
           🐾 Альбом друзів • ${unlockedCount} / ${allWords.length}
@@ -67,10 +68,7 @@ export class StickerBookScreen implements AppScreen {
     this.filterBarEl = filterBar;
 
     const galleryWrap = document.createElement('main');
-    galleryWrap.style.flex = '1';
-    galleryWrap.style.overflowY = 'auto';
-    galleryWrap.style.touchAction = 'pan-y';
-    galleryWrap.style.padding = '8px 26px 128px 26px';
+    galleryWrap.className = 'stickers-gallery-wrap';
 
     const grid = document.createElement('div');
     grid.id = 'stickers-grid';

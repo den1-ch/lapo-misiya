@@ -43,6 +43,9 @@ const PLANK_RAINBOW = [
 export type CritterHitType = 'frog' | 'duck' | null;
 
 export class BridgeRiverCanvas {
+  static readonly BRIDGE_START_T = 0.21;
+  static readonly BRIDGE_END_T = 0.99;
+
   readonly canvas: HTMLCanvasElement;
 
   private twoIslandsMode: boolean = false;
@@ -198,6 +201,14 @@ export class BridgeRiverCanvas {
     return { width: this.widthPt, height: this.heightPt };
   }
 
+  getActivePlankIndex(progress: number = this.progress): number {
+    const startT = BridgeRiverCanvas.BRIDGE_START_T;
+    if (progress < startT) return -1;
+    const plankCount = this.twoIslandsMode ? 6 : 7;
+    const norm = (progress - startT) / (BridgeRiverCanvas.BRIDGE_END_T - startT);
+    return Math.min(plankCount - 1, Math.floor(norm * plankCount));
+  }
+
   /**
    * Перевіряє, чи дитина торкнулася жабки, качечки або води.
    */
@@ -302,19 +313,18 @@ export class BridgeRiverCanvas {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, h * 0.24);
 
-    // Хмаринки в небі
+    // Хмаринки в небі (з moveTo перед кожним колом — без вирізу на правому краю)
     ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
     const cx1 = ((t * 14) % (w + 240)) - 120;
     const cx2 = ((t * 9 + w * 0.52) % (w + 240)) - 120;
-    ctx.beginPath();
-    ctx.arc(cx1, h * 0.11, 24, 0, Math.PI * 2);
-    ctx.arc(cx1 + 22, h * 0.12, 19, 0, Math.PI * 2);
-    ctx.arc(cx1 - 20, h * 0.12, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx2, h * 0.09, 20, 0, Math.PI * 2);
-    ctx.arc(cx2 + 18, h * 0.10, 16, 0, Math.PI * 2);
-    ctx.fill();
+    for (const puffs of [
+      [[cx1, h * 0.11, 24], [cx1 + 22, h * 0.12, 19], [cx1 - 20, h * 0.12, 18]],
+      [[cx2, h * 0.09, 20], [cx2 + 18, h * 0.10, 16]],
+    ]) {
+      ctx.beginPath();
+      for (const [px, py, pr] of puffs) { ctx.moveTo(px + pr, py); ctx.arc(px, py, pr, 0, Math.PI * 2); }
+      ctx.fill();
+    }
 
     // Трава луків ліворуч/праворуч та фонове русло
     const grassGrad = ctx.createLinearGradient(0, h * 0.18, 0, h);
@@ -497,13 +507,15 @@ export class BridgeRiverCanvas {
     w: number,
     h: number
   ): void {
-    // Дві поздовжні канати-опори під дощечками
-    for (const railOffset of [-22, 22]) {
+    // Дві поздовжні канати-опори під дощечками (починаються від лівого берега річки, праворуч від переднього колеса пікапа)
+    const tStart = BridgeRiverCanvas.BRIDGE_START_T;
+    const tSpan = BridgeRiverCanvas.BRIDGE_END_T - tStart;
+    for (const railOffset of [-20, 20]) {
       ctx.strokeStyle = '#78350F';
       ctx.lineWidth = 5;
       ctx.beginPath();
       for (let s = 0; s <= 24; s++) {
-        const pt = this.getBridgePoint(s / 24, branch, w, h);
+        const pt = this.getBridgePoint(tStart + (s / 24) * tSpan, branch, w, h);
         if (s === 0) ctx.moveTo(pt.x, pt.y + railOffset);
         else ctx.lineTo(pt.x, pt.y + railOffset);
       }
@@ -511,19 +523,22 @@ export class BridgeRiverCanvas {
     }
 
     const plankW = this.twoIslandsMode ? 44 : 50;
-    const plankH = this.twoIslandsMode ? 68 : 78;
+    const plankH = this.twoIslandsMode ? 60 : 78;
 
     for (let i = 0; i < plankCount; i++) {
-      const plankT = (i + 0.5) / plankCount;
+      const plankT = tStart + ((i + 0.5) / plankCount) * tSpan;
       const pt = this.getBridgePoint(plankT, branch, w, h);
+      if (i === 0 && isSelectedBranch) {
+        this.canvas.dataset.firstPlankLeft = (pt.x - plankW * 0.5).toFixed(1);
+      }
 
       const distToTruck = Math.abs(this.progress - plankT);
-      const isUnderWheels = isSelectedBranch && this.progress > 0.04 && distToTruck < 0.095;
-      const isLit = isSelectedBranch && this.progress >= plankT - 0.03;
+      const isUnderWheels = isSelectedBranch && this.progress >= tStart - 0.02 && distToTruck < 0.085;
+      const isLit = isSelectedBranch && this.progress >= plankT - 0.025;
 
       let flexY = 0;
       if (isUnderWheels) {
-        flexY = 6.5 * (1 - distToTruck / 0.095); // Дощечка пружно прогинається під вагою пікапа!
+        flexY = 6.5 * (1 - distToTruck / 0.085); // Дощечка пружно прогинається під вагою пікапа!
       } else if (isLit) {
         flexY = -3.5; // Засвічені пройдені дощечки піднімаються
       }
@@ -669,14 +684,14 @@ export class BridgeRiverCanvas {
     // Вирячені веселі оченята жабки
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.arc(cx - 3, fy - 9, 4.5, 0, Math.PI * 2);
-    ctx.arc(cx + 9, fy - 9, 4.5, 0, Math.PI * 2);
+    ctx.moveTo(cx - 3 + 4.5, fy - 9); ctx.arc(cx - 3, fy - 9, 4.5, 0, Math.PI * 2);
+    ctx.moveTo(cx + 9 + 4.5, fy - 9); ctx.arc(cx + 9, fy - 9, 4.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#0F172A';
     ctx.beginPath();
-    ctx.arc(cx - 3, fy - 9, 2.2, 0, Math.PI * 2);
-    ctx.arc(cx + 9, fy - 9, 2.2, 0, Math.PI * 2);
+    ctx.moveTo(cx - 3 + 2.2, fy - 9); ctx.arc(cx - 3, fy - 9, 2.2, 0, Math.PI * 2);
+    ctx.moveTo(cx + 9 + 2.2, fy - 9); ctx.arc(cx + 9, fy - 9, 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
 

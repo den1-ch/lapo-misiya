@@ -538,6 +538,31 @@ def verify_svg_regressions() -> None:
     if "if (!ctx) {" not in bubble_ts or "this.stopParty(true);" not in bubble_ts:
         raise RuntimeError("❌ Регресія Батчу 2 (v5.18): BubblePartyOverlay.ts має викликати stopParty(true) при !ctx!")
 
+    # 7e. Регресія Батчу 3 (v5.19): вечірня Долина без накладання сонця/місяця, хмарки без вирізу (Web + Android), синхронна іконка #btn-home, вирівнювання мосту та Sticker Book
+    valley_ts = (SRC_DIR / "screens" / "ValleyHomeScreen.ts").read_text(encoding="utf-8")
+    balloon_sky_ts = (SRC_DIR / "views" / "BalloonSkyCanvas.ts").read_text(encoding="utf-8")
+    bridge_river_ts = (SRC_DIR / "views" / "BridgeRiverCanvas.ts").read_text(encoding="utf-8")
+    hud_icons_ts = (SRC_DIR / "views" / "HudIcons.ts").read_text(encoding="utf-8")
+    resp_css = (SRC_DIR / "styles" / "responsive.css").read_text(encoding="utf-8")
+    android_balloon_sky = (
+        REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "ui" / "view" / "BalloonSkySceneView.java"
+    ).read_text(encoding="utf-8")
+    for tok in ("sessionTodKey", "setAttr('sunGroup', 'display'", "setAttr('moonGroup', 'display'", "subEl.classList.toggle('evening'"):
+        if tok not in valley_ts:
+            raise RuntimeError(f"❌ Регресія Батчу 3 (v5.19): ValleyHomeScreen.ts втратив `{tok}`!")
+    if "drawPuffyCloud(" not in balloon_sky_ts or "ctx.moveTo(px + pr, py);" not in balloon_sky_ts:
+        raise RuntimeError("❌ Регресія Батчу 3 (v5.19): BalloonSkyCanvas.ts має малювати хмарки з ctx.moveTo перед кожним arc!")
+    if "cloudPath.addCircle(" not in android_balloon_sky or "canvas.drawPath(cloudPath, fillPaint)" not in android_balloon_sky:
+        raise RuntimeError("❌ Регресія Батчу 3 (v5.19): BalloonSkySceneView.java втратив паритетний cloudPath для хмаринок!")
+    if "HOME_ICON_SVG" not in hud_icons_ts or "HOME_ICON_SVG" not in bp_screen_ts:
+        raise RuntimeError("❌ Регресія Батчу 3 (v5.19): BalloonPopScreen.ts має рендерити синхронний HOME_ICON_SVG у #btn-home!")
+    if "BRIDGE_START_T" not in bridge_river_ts or "dataset.firstPlankLeft" not in bridge_river_ts:
+        raise RuntimeError("❌ Регресія Батчу 3 (v5.19): BridgeRiverCanvas.ts втратив BRIDGE_START_T / dataset.firstPlankLeft!")
+    if ".stickers-gallery-wrap" not in resp_css or "stickers-gallery-wrap" not in stickers_ts:
+        raise RuntimeError("❌ Регресія Батчу 3 (v5.19): StickerBookScreen.ts і responsive.css втратили .stickers-gallery-wrap!")
+    if ".valley-sub-title.evening" not in resp_css:
+        raise RuntimeError("❌ Регресія Батчу 3 (v5.19): responsive.css втратив контрастний стиль .valley-sub-title.evening!")
+
     # 8. Регресія Фази 2A: Android 16 (API 36), minSdk 26, com.orbitatomlab.lapomisiya, R8 + shrinkResources, адаптивна іконка Тосі + monochrome, keystore.properties у .gitignore
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
     for token, label in (

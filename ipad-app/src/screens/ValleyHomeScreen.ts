@@ -226,6 +226,9 @@ const TOD_PRESETS: Record<string, TodPreset> = {
 const BUTTERFLY_COLORS = ['#F43F5E', '#F59E0B', '#FEF3C7', '#38BDF8', '#FB7185'];
 
 export class ValleyHomeScreen implements AppScreen {
+  private static sessionTodKey: string | null = null;
+  static resetSessionTimeOfDay(): void { ValleyHomeScreen.sessionTodKey = null; }
+
   private readonly ctx: AppContext;
   private rootEl: HTMLDivElement | null = null;
   private mascot: PuppyMascotCanvas | null = null;
@@ -268,12 +271,14 @@ export class ValleyHomeScreen implements AppScreen {
     const totalWords = LevelRepository.getAllWordTasks().length;
     STATIONS.album.stars = `${unlockedCount} / ${totalWords} 🐾`;
 
-    this.currentTodKey = ValleyHomeScreen.detectAutoTimeOfDay();
+    this.currentTodKey = ValleyHomeScreen.sessionTodKey || ValleyHomeScreen.detectAutoTimeOfDay();
+    const initialPreset = TOD_PRESETS[this.currentTodKey] || TOD_PRESETS.day;
+    const isInitialEvening = this.currentTodKey === 'evening';
 
     // 1. Контейнер ілюстрованої Долини Пригод (SVG Overworld Map + Ambient Canvas)
     const mapViewport = document.createElement('div');
-    mapViewport.className = 'valley-map-viewport';
-    mapViewport.innerHTML = this.getValleySvgMarkup();
+    mapViewport.className = `valley-map-viewport tod-${this.currentTodKey}`;
+    mapViewport.innerHTML = this.getValleySvgMarkup(initialPreset, isInitialEvening);
 
     this.ambientCanvas = document.createElement('canvas');
     this.ambientCanvas.className = 'valley-ambient-canvas';
@@ -336,8 +341,8 @@ export class ValleyHomeScreen implements AppScreen {
         </button>
         <button id="btn-hero-tosia" class="mascot-canvas-btn valley-hero-tosia-btn" aria-label="Цуценя Тося"></button>
         <div>
-          <h1 id="valley-title" class="valley-header-title">Лапо-Місія</h1>
-          <div id="valley-sub" class="valley-sub-title">Пригоди з Цуценям Тосею</div>
+          <h1 id="valley-title" class="valley-header-title${isInitialEvening ? ' evening' : ''}">Лапо-Місія</h1>
+          <div id="valley-sub" class="valley-sub-title${isInitialEvening ? ' evening' : ''}">Пригоди з Цуценям Тосею</div>
         </div>
       </div>
       <div class="hud-group">
@@ -525,6 +530,7 @@ export class ValleyHomeScreen implements AppScreen {
     } else {
       this.currentTodKey = 'morning';
     }
+    ValleyHomeScreen.sessionTodKey = this.currentTodKey;
     this.applyTimeOfDay(this.currentTodKey);
 
     const timeBtn = this.rootEl?.querySelector('#btn-time-of-day') as HTMLElement;
@@ -541,8 +547,10 @@ export class ValleyHomeScreen implements AppScreen {
     const isEvening = key === 'evening';
 
     const setAttr = (id: string, attr: string, val: string) => {
-      const el = this.rootEl?.querySelector(`#${id}`);
-      if (el) el.setAttribute(attr, val);
+      const el = this.rootEl?.querySelector(`#${id}`) as SVGElement | null;
+      if (!el) return;
+      el.setAttribute(attr, val);
+      if (attr === 'stop-color' && el.style) el.style.stopColor = val;
     };
 
     setAttr('skyStopTop', 'stop-color', p.skyTop);
@@ -561,11 +569,13 @@ export class ValleyHomeScreen implements AppScreen {
     setAttr('pathStopTop', 'stop-color', p.pathTop);
     setAttr('pathStopBot', 'stop-color', p.pathBot);
 
-    setAttr('sunGroup', 'opacity', p.sunOpacity);
+    setAttr('sunGroup', 'opacity', isEvening ? '0' : p.sunOpacity);
+    setAttr('sunGroup', 'display', isEvening ? 'none' : 'inline');
     setAttr('sunGroup', 'transform', p.sunTransform);
     setAttr('sunCore', 'fill', p.sunCore);
 
-    setAttr('moonGroup', 'opacity', p.moonOpacity);
+    setAttr('moonGroup', 'opacity', isEvening ? p.moonOpacity : '0');
+    setAttr('moonGroup', 'display', isEvening ? 'inline' : 'none');
     setAttr('starsGroup', 'opacity', p.starsOpacity);
     setAttr('cloudsLayer', 'opacity', p.cloudsOpacity);
 
@@ -589,7 +599,7 @@ export class ValleyHomeScreen implements AppScreen {
     const titleEl = this.rootEl.querySelector('#valley-title') as HTMLElement;
     const subEl = this.rootEl.querySelector('#valley-sub') as HTMLElement;
     if (titleEl) titleEl.classList.toggle('evening', isEvening);
-    if (subEl) subEl.style.color = isEvening ? '#E0F2FE' : '#0369A1';
+    if (subEl) subEl.classList.toggle('evening', isEvening);
   }
 
   private setTimAtPathT(t: number, hopHeight: number): void {
@@ -917,39 +927,39 @@ export class ValleyHomeScreen implements AppScreen {
     this.rootEl = null;
   }
 
-  private getValleySvgMarkup(): string {
+  private getValleySvgMarkup(p: TodPreset, isEvening: boolean): string {
     return `
       <svg id="valleySvg" viewBox="0 0 1120 700" class="valley-svg-map" preserveAspectRatio="xMidYMid meet" aria-label="Ілюстрована карта Казкової Долини Пригод">
         <defs>
           <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop id="skyStopTop" class="sky-transition" offset="0%" stop-color="#7DD3FC" />
-            <stop id="skyStopMid" class="sky-transition" offset="55%" stop-color="#BAE6FD" />
-            <stop id="skyStopBot" class="sky-transition" offset="100%" stop-color="#E0F2FE" />
+            <stop id="skyStopTop" offset="0%" stop-color="${p.skyTop}" />
+            <stop id="skyStopMid" offset="55%" stop-color="${p.skyMid}" />
+            <stop id="skyStopBot" offset="100%" stop-color="${p.skyBot}" />
           </linearGradient>
 
           <linearGradient id="farHillGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop id="farHillTop" class="sky-transition" offset="0%" stop-color="#6EE7B7" />
-            <stop id="farHillBot" class="sky-transition" offset="100%" stop-color="#34D399" />
+            <stop id="farHillTop" offset="0%" stop-color="${p.farHillTop}" />
+            <stop id="farHillBot" offset="100%" stop-color="${p.farHillBot}" />
           </linearGradient>
 
           <linearGradient id="midHillGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop id="midHillTop" class="sky-transition" offset="0%" stop-color="#34D399" />
-            <stop id="midHillBot" class="sky-transition" offset="100%" stop-color="#10B981" />
+            <stop id="midHillTop" offset="0%" stop-color="${p.midHillTop}" />
+            <stop id="midHillBot" offset="100%" stop-color="${p.midHillBot}" />
           </linearGradient>
 
           <linearGradient id="foreValleyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop id="foreHillTop" class="sky-transition" offset="0%" stop-color="#28C794" />
-            <stop id="foreHillBot" class="sky-transition" offset="100%" stop-color="#059669" />
+            <stop id="foreHillTop" offset="0%" stop-color="${p.foreHillTop}" />
+            <stop id="foreHillBot" offset="100%" stop-color="${p.foreHillBot}" />
           </linearGradient>
 
           <linearGradient id="riverGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop id="riverStopTop" class="sky-transition" offset="0%" stop-color="#38BDF8" />
-            <stop id="riverStopBot" class="sky-transition" offset="100%" stop-color="#0284C7" />
+            <stop id="riverStopTop" offset="0%" stop-color="${p.riverTop}" />
+            <stop id="riverStopBot" offset="100%" stop-color="${p.riverBot}" />
           </linearGradient>
 
           <linearGradient id="pathGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop id="pathStopTop" class="sky-transition" offset="0%" stop-color="#FEF3C7" />
-            <stop id="pathStopBot" class="sky-transition" offset="100%" stop-color="#FCD34D" />
+            <stop id="pathStopTop" offset="0%" stop-color="${p.pathTop}" />
+            <stop id="pathStopBot" offset="100%" stop-color="${p.pathBot}" />
           </linearGradient>
 
           <radialGradient id="windowWarmGlow" cx="50%" cy="50%" r="50%">
@@ -964,10 +974,10 @@ export class ValleyHomeScreen implements AppScreen {
         </defs>
 
         <!-- 1. SKY & CELESTIAL BODIES (розширено поза 1120×700 для безшовної адаптивності) -->
-        <rect x="-1200" y="-1200" width="3520" height="1640" fill="url(#skyGrad)" />
+        <rect id="skyRect" x="-1200" y="-1200" width="3520" height="1640" fill="url(#skyGrad)" />
 
         <!-- Evening Stars Group -->
-        <g id="starsGroup" opacity="0" class="sky-transition">
+        <g id="starsGroup" opacity="${p.starsOpacity}" class="sky-transition">
           <circle cx="120" cy="78" r="2.2" fill="#FEF9C3" />
           <circle cx="245" cy="52" r="1.8" fill="#FEF9C3" />
           <circle cx="395" cy="96" r="2.5" fill="#FDE68A" />
@@ -981,20 +991,20 @@ export class ValleyHomeScreen implements AppScreen {
         </g>
 
         <!-- Sun (Morning / Day) -->
-        <g id="sunGroup" class="sky-transition" transform="translate(960, 108)">
+        <g id="sunGroup" opacity="${isEvening ? '0' : p.sunOpacity}" display="${isEvening ? 'none' : 'inline'}" transform="${p.sunTransform}">
           <circle cx="0" cy="0" r="64" fill="#FDE68A" opacity="0.32" />
           <circle cx="0" cy="0" r="44" fill="#FBBF24" opacity="0.45" />
-          <circle id="sunCore" cx="0" cy="0" r="30" fill="#FEF08A" />
+          <circle id="sunCore" cx="0" cy="0" r="30" fill="${p.sunCore}" />
         </g>
 
         <!-- Crescent Moon (Evening) -->
-        <g id="moonGroup" opacity="0" class="sky-transition" transform="translate(955, 100)">
+        <g id="moonGroup" opacity="${isEvening ? p.moonOpacity : '0'}" display="${isEvening ? 'inline' : 'none'}" transform="translate(955, 100)">
           <circle cx="0" cy="0" r="52" fill="#FEF08A" opacity="0.18" />
           <path d="M 8 -26 A 28 28 0 1 0 30 16 A 22 22 0 1 1 8 -26 Z" fill="#FEF9C3" />
         </g>
 
         <!-- Fluffy Storybook-Style Clouds -->
-        <g id="cloudsLayer" class="sky-transition" opacity="0.92">
+        <g id="cloudsLayer" class="sky-transition" opacity="${p.cloudsOpacity}">
           <g class="cloud-a" transform="translate(120, 88)">
             <path d="M 0 28 Q 2 -2 28 2 Q 42 -16 68 -4 Q 95 -12 106 12 Q 128 14 124 32 Z" fill="#FFFFFF" opacity="0.9" />
           </g>
@@ -1047,7 +1057,7 @@ export class ValleyHomeScreen implements AppScreen {
               fill="none" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round" class="river-sparkle sky-transition" />
         <path id="riverWarmShimmer"
               d="M 218 448 C 206 520, 152 575, 102 645"
-              fill="none" stroke="#FDE68A" stroke-width="7" stroke-linecap="round" stroke-dasharray="10 18" opacity="0" class="sky-transition" />
+              fill="none" stroke="#FDE68A" stroke-width="7" stroke-linecap="round" stroke-dasharray="10 18" opacity="${p.riverWarmOpacity}" class="sky-transition" />
 
         <!-- 4. RAILWAY TRACKS -->
         <g id="railwayTrackGroup">
@@ -1118,7 +1128,7 @@ export class ValleyHomeScreen implements AppScreen {
           <line x1="205" y1="458" x2="205" y2="484" stroke="#78350F" stroke-width="4" />
           <line x1="268" y1="475" x2="268" y2="502" stroke="#78350F" stroke-width="4" />
 
-          <circle id="bridgeLanternGlow" cx="268" cy="462" r="28" fill="url(#windowWarmGlow)" opacity="0" class="sky-transition" />
+          <circle id="bridgeLanternGlow" cx="268" cy="462" r="28" fill="url(#windowWarmGlow)" opacity="${p.windowGlowOpacity}" class="sky-transition" />
           <rect x="263" y="456" width="10" height="13" rx="3" fill="#FEF08A" stroke="#92400E" stroke-width="2" />
 
           <!-- Червоний пікап із вантажем МА -->
@@ -1254,7 +1264,7 @@ export class ValleyHomeScreen implements AppScreen {
         <g id="station-album" class="station-node" data-station="album" filter="url(#softShadow)" role="button" tabindex="0" aria-label="Альбом друзів">
           <circle class="station-hitarea" cx="845" cy="525" r="98" fill="#FFFFFF" opacity="0.001" style="pointer-events:all;" />
           <circle class="station-ring pulse-halo" cx="845" cy="525" r="66" fill="none" stroke="#FEF3C7" stroke-width="4" opacity="0" />
-          <ellipse id="cottageGrassGlow" cx="845" cy="568" rx="95" ry="26" fill="#FDE047" opacity="0" class="sky-transition" />
+          <ellipse id="cottageGrassGlow" cx="845" cy="568" rx="95" ry="26" fill="#FDE047" opacity="${p.grassGlowOpacity}" class="sky-transition" />
 
           <!-- Парканчик -->
           <g fill="#FEF3C7" stroke="#D97706" stroke-width="1.5">
@@ -1269,7 +1279,7 @@ export class ValleyHomeScreen implements AppScreen {
             <rect x="96" y="6" width="18" height="34" rx="3" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2" />
             <rect x="16" y="42" width="108" height="72" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.5" />
             <path d="M 4 48 L 70 4 L 136 48 Z" fill="#F43F5E" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" />
-            <circle cx="70" cy="30" r="10" fill="#BAE6FD" stroke="#FFFFFF" stroke-width="2.5" id="atticWindow" class="sky-transition" />
+            <circle cx="70" cy="30" r="10" fill="${p.windowFill}" stroke="#FFFFFF" stroke-width="2.5" id="atticWindow" class="sky-transition" />
 
             <path d="M 56 114 L 56 76 A 14 14 0 0 1 84 76 L 84 114 Z" fill="#3B82F6" stroke="#FFFFFF" stroke-width="2.5" />
             <circle cx="78" cy="96" r="2.8" fill="#FDE68A" />
@@ -1278,14 +1288,14 @@ export class ValleyHomeScreen implements AppScreen {
             <circle cx="70" cy="74" r="2" fill="#FEF3C7" />
             <circle cx="75" cy="76" r="2" fill="#FEF3C7" />
 
-            <circle id="windowGlowLeft" cx="36" cy="76" r="28" fill="url(#windowWarmGlow)" opacity="0" class="sky-transition" />
-            <circle id="windowGlowRight" cx="104" cy="76" r="28" fill="url(#windowWarmGlow)" opacity="0" class="sky-transition" />
+            <circle id="windowGlowLeft" cx="36" cy="76" r="28" fill="url(#windowWarmGlow)" opacity="${p.windowGlowOpacity}" class="sky-transition" />
+            <circle id="windowGlowRight" cx="104" cy="76" r="28" fill="url(#windowWarmGlow)" opacity="${p.windowGlowOpacity}" class="sky-transition" />
 
-            <rect id="cottageWinLeft" x="24" y="64" width="24" height="24" rx="5" fill="#BAE6FD" stroke="#FFFFFF" stroke-width="2.5" class="sky-transition" />
+            <rect id="cottageWinLeft" x="24" y="64" width="24" height="24" rx="5" fill="${p.windowFill}" stroke="#FFFFFF" stroke-width="2.5" class="sky-transition" />
             <line x1="36" y1="64" x2="36" y2="88" stroke="#FFFFFF" stroke-width="2" />
             <line x1="24" y1="76" x2="48" y2="76" stroke="#FFFFFF" stroke-width="2" />
 
-            <rect id="cottageWinRight" x="92" y="64" width="24" height="24" rx="5" fill="#BAE6FD" stroke="#FFFFFF" stroke-width="2.5" class="sky-transition" />
+            <rect id="cottageWinRight" x="92" y="64" width="24" height="24" rx="5" fill="${p.windowFill}" stroke="#FFFFFF" stroke-width="2.5" class="sky-transition" />
             <line x1="104" y1="64" x2="104" y2="88" stroke="#FFFFFF" stroke-width="2" />
             <line x1="92" y1="76" x2="116" y2="76" stroke="#FFFFFF" stroke-width="2" />
 
@@ -1353,7 +1363,7 @@ export class ValleyHomeScreen implements AppScreen {
         </g>
 
         <!-- Вечірнє напівпрозоре затемнення -->
-        <rect id="ambientTintOverlay" x="-1200" y="-1200" width="3520" height="3400" fill="#1E1B4B" opacity="0" style="pointer-events: none;" class="sky-transition" />
+        <rect id="ambientTintOverlay" x="-1200" y="-1200" width="3520" height="3400" fill="#1E1B4B" opacity="${p.tintOpacity}" style="pointer-events: none;" class="sky-transition" />
       </svg>
     `;
   }

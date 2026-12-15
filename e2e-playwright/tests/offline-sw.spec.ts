@@ -13,18 +13,12 @@ const OFFLINE_SEEDED_PROGRESS = {
   roundsEnabled: { 1: true, 2: true, 3: true, 4: true, 5: true },
 };
 
-test.describe('Real Offline Service Worker (sw.js + Cloudflare 308 clean URLs)', () => {
-  test('precache, офлайн-перезавантаження /, /privacy, /support та кешовані SVG/аудіо без 503', async ({
-    browserName,
+test.describe('Real Offline Service Worker (Chromium + WebKit, sw.js + Cloudflare 308 clean URLs)', () => {
+  test('precache, офлайн-перезавантаження /, /privacy, /support, відкриття ігор та кешовані SVG/аудіо без 503', async ({
     context,
     page,
     request,
   }) => {
-    test.skip(
-      browserName !== 'chromium',
-      'Реєстрація Service Worker + context.setOffline(true) на http://127.0.0.1 тестується у Chromium'
-    );
-
     // 0. Підтверджуємо реалістичні Cloudflare Pages 308 clean-URL редиректи на тестовому сервері
     const privacy308 = await request.get('/privacy.html', { maxRedirects: 0 });
     expect(privacy308.status()).toBe(308);
@@ -35,6 +29,14 @@ test.describe('Real Offline Service Worker (sw.js + Cloudflare 308 clean URLs)',
     expect(support308.headers()['location']).toBe('/support');
 
     const errors = attachErrorCollector(page);
+    // WebKit сам логує фонову перевірку оновлення /sw.js як console.error, коли мережі немає — це очікувана поведінка браузера, а не помилка застосунку.
+    const expectedOfflineSwUpdateErrors: string[] = [];
+    let isOfflinePhase = false;
+    page.on('console', (msg) => {
+      if (msg.type() !== 'error' || !isOfflinePhase) return;
+      const url = msg.location()?.url || '';
+      if (url.endsWith('/sw.js')) expectedOfflineSwUpdateErrors.push(`console.error: ${msg.text()}`);
+    });
     await page.setViewportSize({ width: 1112, height: 834 });
     await page.goto('/', { waitUntil: 'load' });
     await dismissWelcomeSplash(page, true);
@@ -79,6 +81,13 @@ test.describe('Real Offline Service Worker (sw.js + Cloudflare 308 clean URLs)',
     );
 
     // 3. Вмикаємо реальний офлайн-режим браузера
+    const offlineFailedHttp: string[] = [];
+    page.on('response', (resp) => {
+      if (resp.status() >= 400) {
+        offlineFailedHttp.push(`${resp.status()} ${resp.url()}`);
+      }
+    });
+    isOfflinePhase = true;
     await context.setOffline(true);
     try {
       // 3a. Офлайн-перезавантаження головної сторінки `/` із збереженням прогресу 1:1
@@ -86,6 +95,27 @@ test.describe('Real Offline Service Worker (sw.js + Cloudflare 308 clean URLs)',
       expect(homeResp?.status()).toBe(200);
       await dismissWelcomeSplash(page, false);
       await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('#valley-stars-val')).toHaveText('12');
+
+      // 3a-bis. Відкриття усіх 5 дитячих станцій в реальному офлайні без помилок мережі та битих <img>
+      for (const jump of ['bridge', 'balloons', 'train', 'words', 'album'] as const) {
+        await page.locator(`button.quick-jump-pill[data-jump="${jump}"]`).click();
+        await expect(page.locator('#btn-home')).toBeVisible();
+        await expect
+          .poll(
+            async () =>
+              page.evaluate(() =>
+                Array.from(document.querySelectorAll<HTMLCanvasElement>('#ipad-stage canvas')).some((c) => {
+                  const r = c.getBoundingClientRect();
+                  return c.width > 0 && c.height > 0 && r.width > 0 && r.height > 0;
+                })
+              ),
+            { message: `Офлайн: очікувався активний Canvas на екрані ${jump}` }
+          )
+          .toBe(true);
+        await page.locator('#btn-home').click();
+        await expect(page.locator('#valleySvg')).toBeVisible();
+      }
       await expect(page.locator('#valley-stars-val')).toHaveText('12');
 
       const offlineProgress = await page.evaluate((key) => {
@@ -145,8 +175,15 @@ test.describe('Real Offline Service Worker (sw.js + Cloudflare 308 clean URLs)',
       await expect(page.locator('#valley-stars-val')).toHaveText('12');
     } finally {
       await context.setOffline(false);
+      isOfflinePhase = false;
     }
 
-    expect(errors).toEqual([]);
+    expect(offlineFailedHttp, 'Офлайн-режим повернув HTTP >= 400 (наприклад 503)').toEqual([]);
+    const unexpectedErrors = [...errors];
+    for (const swErr of expectedOfflineSwUpdateErrors) {
+      const idx = unexpectedErrors.indexOf(swErr);
+      if (idx >= 0) unexpectedErrors.splice(idx, 1);
+    }
+    expect(unexpectedErrors).toEqual([]);
   });
 });

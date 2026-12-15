@@ -12,6 +12,7 @@ import { LevelRepository, SyllableTask } from '../data/LevelRepository';
 import { JuicySpring, proMotionLoop } from '../engine/JuicySpring';
 import { BridgeRiverCanvas } from '../views/BridgeRiverCanvas';
 import { ParticleTheme } from '../views/ConfettiOverlay';
+import { HOME_ICON_SVG } from '../views/HudIcons';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
 import { AppContext, AppScreen, ScreenId } from './ScreenRouter';
 
@@ -75,7 +76,7 @@ export class SyllableBridgeScreen implements AppScreen {
     hud.innerHTML = `
       <div class="hud-group">
         <button id="btn-home" class="btn-circle" aria-label="До Долини Пригод">
-          <img src="assets/svg/ic_home.svg" width="30" height="30" alt="" />
+          ${HOME_ICON_SVG}
         </button>
         <div class="mode-pills-bar">
           <button id="pill-mode-1" class="mode-pill active">1 • Місток</button>
@@ -457,8 +458,8 @@ export class SyllableBridgeScreen implements AppScreen {
     this.riverCanvas?.setProgress(this.progress, this.activeBranch);
 
     const plankCount = this.twoIslandsMode ? 6 : 7;
-    const currentPlank = Math.floor(this.progress * plankCount);
-    if (this.progress > 0.05 && currentPlank > this.lastLitPlankIdx && currentPlank < plankCount) {
+    const currentPlank = this.riverCanvas ? this.riverCanvas.getActivePlankIndex(this.progress) : -1;
+    if (currentPlank >= 0 && currentPlank > this.lastLitPlankIdx && currentPlank < plankCount) {
       this.lastLitPlankIdx = currentPlank;
       // Дерев'яний ксилофонний стукіт дощечки зі зростанням тону!
       this.ctx.soundManager.playEffectPitched('snd_pop', 0.74 + currentPlank * 0.075, 0.44);

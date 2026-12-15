@@ -224,7 +224,7 @@ export class BalloonSkyCanvas {
       '#FDE047'
     );
 
-    // 4. 3 шари паралакс-хмар
+    // 4. 3 плани паралакс-хмар (кожне коло з окремим moveTo — без трикутного вирізу на правому краю!)
     const span = w + 320;
     for (let i = 0; i < CLOUDS_SEED.length; i++) {
       const c = CLOUDS_SEED[i];
@@ -232,11 +232,7 @@ export class BalloonSkyCanvas {
       const cy = h * c.yRatio;
       const r = 34 * c.scale;
       ctx.fillStyle = `rgba(255, 255, 255, ${c.alpha})`;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.arc(cx - r * 0.85, cy + r * 0.18, r * 0.76, 0, Math.PI * 2);
-      ctx.arc(cx + r * 0.90, cy + r * 0.15, r * 0.80, 0, Math.PI * 2);
-      ctx.fill();
+      this.drawPuffyCloud(ctx, cx, cy, r);
     }
 
     // 5. Соковита зелена галявина знизу
@@ -254,6 +250,20 @@ export class BalloonSkyCanvas {
 
     // 6. Pixar Sparkle Puff & Float Strings ефекти
     this.drawPopBursts(ctx);
+  }
+
+  private drawPuffyCloud(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+    const puffs: Array<[number, number, number]> = [
+      [cx, cy, r],
+      [cx - r * 0.85, cy + r * 0.18, r * 0.76],
+      [cx + r * 0.90, cy + r * 0.15, r * 0.80],
+    ];
+    ctx.beginPath();
+    for (const [px, py, pr] of puffs) {
+      ctx.moveTo(px + pr, py);
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+    }
+    ctx.fill();
   }
 
   private drawDistantHotAirBalloon(

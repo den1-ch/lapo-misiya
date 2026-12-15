@@ -52,6 +52,7 @@ public class BalloonSkySceneView extends View {
     private final Path rayPath = new Path();
     private final Path hillPath = new Path();
     private final Path ribbonPath = new Path();
+    private final Path cloudPath = new Path();
     private final RectF oval = new RectF();
 
     private final List<SparklePuff> puffs = new ArrayList<>();
@@ -234,9 +235,11 @@ public class BalloonSkySceneView extends View {
         fillPaint.setColor(color);
         float span = w + 180f;
         float x = ((w * seedOffset + t * speedPxPerSec) % span) - 90f;
-        canvas.drawCircle(x, y, radius, fillPaint);
-        canvas.drawCircle(x - radius * 0.85f, y + radius * 0.22f, radius * 0.74f, fillPaint);
-        canvas.drawCircle(x + radius * 0.85f, y + radius * 0.22f, radius * 0.78f, fillPaint);
+        cloudPath.reset();
+        cloudPath.addCircle(x, y, radius, Path.Direction.CW);
+        cloudPath.addCircle(x - radius * 0.85f, y + radius * 0.22f, radius * 0.74f, Path.Direction.CW);
+        cloudPath.addCircle(x + radius * 0.85f, y + radius * 0.22f, radius * 0.78f, Path.Direction.CW);
+        canvas.drawPath(cloudPath, fillPaint);
     }
 
     private void stepAndDrawPopEffects(Canvas canvas, int h, float d, float dt) {
