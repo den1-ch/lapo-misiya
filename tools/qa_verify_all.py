@@ -3,9 +3,9 @@
 Залізний Авто-Тест «Лапо-Місія» v3.0 (`tools/qa_verify_all.py` — Фаза 2 QA Plan):
 
 Проганяє 7 незалежних рівнів захисту від регресій менш ніж за 3 секунди:
-  [Gate 1] TypeScript & Node 26 Check:
+  [Gate 1] TypeScript, Node Check & Web Vitest V8 Coverage:
            • перевіряє всі `.ts` файли через `/opt/homebrew/bin/node --check`
-           • автоматично запускає суворий `tsc --noEmit`, щойно встановлено `ipad-app/node_modules`
+           • автоматично запускає суворий `tsc --noEmit` і `npm run test:coverage` (Vitest + пороги V8 coverage), щойно встановлено `ipad-app/node_modules`
   [Gate 2] Цілісність спільних ресурсів Android (`LevelRepository.java`) + iPad (`ipad-app/src/`):
            • 100% збіг усіх `snd_*`, `word_*`, `prompt_*` з реальними `.wav` у `shared-assets/res/raw/`
            • 100% збіг усіх `svgPath(...)` та `assets/svg/*.svg` із файлами у `shared-assets/svg/`
@@ -79,6 +79,37 @@ def gate_1_typescript_checks(require_tsc: bool) -> None:
         raise RuntimeError("❌ Прапорець --require-tsc увімкнено, але ipad-app/node_modules ще не встановлено (`cd ipad-app && npm install`).")
     else:
         print("   ℹ️  `ipad-app/node_modules` ще не встановлено — щоб увімкнути `tsc --noEmit`, виконайте раз: `cd ipad-app && npm install`")
+
+    vitest_bin = IPAD_DIR / "node_modules" / ".bin" / "vitest"
+    if vitest_bin.exists():
+        res_cov = subprocess.run(
+            ["npm", "run", "test:coverage"],
+            cwd=str(IPAD_DIR),
+            capture_output=True,
+            text=True,
+            env=build_env(),
+        )
+        if res_cov.returncode != 0:
+            raise RuntimeError(
+                f"❌ Web Vitest / пороги V8 coverage (`npm run test:coverage`) провалилися:\n{res_cov.stdout}\n{res_cov.stderr}"
+            )
+        summary_bits: List[str] = []
+        for line in res_cov.stdout.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("Tests ") and "passed" in stripped:
+                summary_bits.append(re.sub(r"\s+", " ", stripped))
+            elif stripped.startswith("All files "):
+                cols = [c.strip() for c in stripped.split("|")]
+                if len(cols) >= 5:
+                    summary_bits.append(f"V8 lines {cols[4]}% / branches {cols[2]}%")
+        details = f" ({'; '.join(summary_bits)})" if summary_bits else ""
+        print(f"   ✅ Web Vitest + V8 coverage (`npm run test:coverage`){details}: усі тести й пороги пройдено!")
+    elif require_tsc:
+        raise RuntimeError(
+            "❌ Прапорець --require-tsc увімкнено, але `vitest` не встановлено в ipad-app/node_modules (`cd ipad-app && npm install`)."
+        )
+    else:
+        print("   ℹ️  `vitest` ще не встановлено — щоб увімкнути V8 coverage у Gate 1, виконайте раз: `cd ipad-app && npm install`")
 
 
 def gate_2_shared_assets_audit() -> None:

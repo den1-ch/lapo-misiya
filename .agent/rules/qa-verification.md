@@ -9,7 +9,12 @@ trigger: always_on
      ```bash
      python3 tools/qa_verify_all.py --require-tsc
      ```
-   - Усі 7 рівнів перевірки (`Gates 1–7`: TypeScript / `tsc --noEmit`, узгодженість `shared-assets/` та `curriculum.json` між Android і iPadOS, збірка PWA + `sw.js`, 120Hz фізика, інтерактивна E2E-симуляція всіх 6 екранів у Safari WebKit `jsc`, Android JVM-тести + аудит баг-репортів і перевірка архітектури/гігієни) мають завершитися зі статусом `0`.
+   - Усі 7 рівнів перевірки (`Gates 1–7`: TypeScript / `tsc --noEmit` + Web Vitest із порогами V8 coverage `npm run test:coverage`, узгодженість `shared-assets/` та `curriculum.json` між Android і iPadOS, збірка PWA + `sw.js`, 120Hz фізика, інтерактивна E2E-симуляція всіх 6 екранів у Safari WebKit `jsc`, Android JVM-тести + аудит баг-репортів і перевірка 4-рівневої архітектури/гігієни) мають завершитися зі статусом `0`.
+   - Якщо зміни зачіпають Android-код або ресурси (`app/`), агент додатково **ЗОБОВ'ЯЗАНИЙ** перед комітом запустити повну перевірку Android JUnit/Robolectric тестів і порогів покриття JaCoCo `0.8.14` по всіх 4 архітектурних рівнях:
+     ```bash
+     ./gradlew jacocoTestCoverageVerification
+     ```
+     *(автоматично виконує `testDebugUnitTest` + `jacocoTestReport` і падає при просіданні line/branch coverage нижче порогів у `app/build.gradle`)*.
 
 2. **Миттєвий розбір баг-репортів з iPad (`bug-reports/latest/`):**
    - Коли користувач пише *«подивись останній баг»*, *«глянь баг»* або повідомляє про проблему на iPad:

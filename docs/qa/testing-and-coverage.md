@@ -6,8 +6,8 @@
 > ```bash
 > python3 tools/qa_verify_all.py --require-tsc
 > ```
-> Для Android-змін додатково: `./gradlew testDebugUnitTest` (запускає 18 JUnit/Robolectric тестових файлів і перевіряє пороги JaCoCo `0.8.14`).
-> Для Web/iPadOS TS-змін додатково: `cd ipad-app && npm run test:coverage` (запускає 4 Vitest-модулі з порогами V8 coverage у `ipad-app/vitest.config.ts`).
+> У **Gate 1** автоматично запускається `cd ipad-app && npm run test:coverage` (4 Vitest-модулі з порогами V8 coverage у `ipad-app/vitest.config.ts`).  
+> Для Android-змін додатково обов'язково: `./gradlew jacocoTestCoverageVerification` (запускає всі JUnit/Robolectric тестові файли, звіт JaCoCo `0.8.14` і перевіряє пороги покриття в `app/build.gradle`).
 
 ---
 
