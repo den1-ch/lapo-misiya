@@ -1,10 +1,10 @@
 # План запуску та публікації «Лапо-Місія» (PawReading)
 
-**Версія плану:** 1.4 (оновлено до збірки `v5.13` / `versionCode 40`)  
-**Дата:** 2026-12-14  
+**Версія плану:** 1.5 (оновлено до збірки `v5.24` / `versionCode 51`)  
+**Дата:** 2026-12-16  
 **Цільові платформи:**
 1. **Фаза 1:** Публічний Web / PWA на **Cloudflare Pages** (`https://read.orbitatomlab.com`) — ✅ Запущено
-2. **Фаза 2:** **Google Play Store** (категорія Families / Kids, Android Java) — ⏳ Технічна частина готова, залишилися вітрина й Closed Testing
+2. **Фаза 2:** **Google Play Store** (категорія Families / Kids, `https://play.google.com/store/apps/details?id=com.orbitatomlab.lapomisiya`) — ✅ Опубліковано в Production (`v5.24` / `vc 51`)
 3. **Фаза 3:** **Apple App Store** (категорія Kids / iPadOS через Capacitor) — ⏳ У черзі
 
 > **Супутні документи:**
@@ -90,10 +90,9 @@ flowchart LR
   - Target Audience & Families Policy: **5 and under** + **6–8**, нуль реклами (Teacher Approved відкладено на після Production).
   - IARC: **PEGI 3 / ESRB Everyone / USK 0**; Main Store Listing (UK + EN) та Store Settings (`Games → Educational`) збережено.
   - Створено локальний Upload Keystore (`~/keystores/lapomisiya-upload.jks`), зібрано й підписано `app-release.aab` (`8.8 MB`, `jar verified.`), активовано **Internal testing**.
-- [ ] **2.9 План Closed Testing (якщо акаунт Personal):** *(⏳ реліз `v5.24` / `vc 51` відправлено на перевірку Google `2026-12-16`)*
-  - [x] Перевести збірку на **Closed testing** та відправити зміни на перевірку (**Send changes for review**).
-  - [ ] Дочекатися першої перевірки Families Policy (3–7 днів) і перевірити **Pre-launch report (Robo Test)** без крашів/ANR.
-  - [ ] Залучити **16–18 тестерів** (запас поверх мінімуму **12**), протримати ≥12 активних тестерів **14 днів поспіль**, випустити мінімум 1 оновлення за відгуками, подати заявку на Production Access і запустити поетапний реліз (`20% → 50% → 100%`).
+- [x] **2.9 Реліз у Production на Google Play:** *(✅ опубліковано `2026-12-16` о 07:36 для 177 країн, `v5.24` / `vc 51`; акаунт без обмеження 12 тестерів / 14 днів)*
+  - [x] Пройдено перевірку Google Play Families Policy та опубліковано у **Production** (`https://play.google.com/store/apps/details?id=com.orbitatomlab.lapomisiya`).
+  - [ ] Перевірити **Pre-launch report (Robo Test)** та Android Vitals після перших завантажень і за потреби випустити патч за відгуками батьків.
 
 ---
 
