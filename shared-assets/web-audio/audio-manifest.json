@@ -59,9 +59,27 @@
     "isLoop": false,
     "category": "phoneme_or_syllable"
   },
+  "snd_bi": {
+    "file": "assets/audio/snd_bi.m4a?v=13763",
+    "durationMs": 945,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
   "snd_bo": {
     "file": "assets/audio/snd_bo.m4a?v=11135",
     "durationMs": 695,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "snd_bra": {
+    "file": "assets/audio/snd_bra.m4a?v=9789",
+    "durationMs": 575,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "snd_by": {
+    "file": "assets/audio/snd_by.m4a?v=13719",
+    "durationMs": 925,
     "isLoop": false,
     "category": "phoneme_or_syllable"
   },
@@ -74,6 +92,12 @@
   "snd_cha": {
     "file": "assets/audio/snd_cha.m4a?v=10096",
     "durationMs": 625,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "snd_cho": {
+    "file": "assets/audio/snd_cho.m4a?v=12810",
+    "durationMs": 845,
     "isLoop": false,
     "category": "phoneme_or_syllable"
   },
@@ -146,6 +170,12 @@
   "snd_ho": {
     "file": "assets/audio/snd_ho.m4a?v=13128",
     "durationMs": 875,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "snd_hu": {
+    "file": "assets/audio/snd_hu.m4a?v=14086",
+    "durationMs": 975,
     "isLoop": false,
     "category": "phoneme_or_syllable"
   },
@@ -407,6 +437,12 @@
     "isLoop": false,
     "category": "voice_prompt"
   },
+  "snd_pu": {
+    "file": "assets/audio/snd_pu.m4a?v=12140",
+    "durationMs": 775,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
   "snd_r": {
     "file": "assets/audio/snd_r.m4a?v=9761",
     "durationMs": 515,
@@ -635,6 +671,12 @@
     "isLoop": false,
     "category": "phoneme_or_syllable"
   },
+  "snd_ze": {
+    "file": "assets/audio/snd_ze.m4a?v=12632",
+    "durationMs": 855,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
   "snd_zh": {
     "file": "assets/audio/snd_zh.m4a?v=9579",
     "durationMs": 555,
@@ -671,6 +713,24 @@
     "isLoop": false,
     "category": "word"
   },
+  "word_bilka": {
+    "file": "assets/audio/word_bilka.m4a?v=13931",
+    "durationMs": 975,
+    "isLoop": false,
+    "category": "word"
+  },
+  "word_bratyk": {
+    "file": "assets/audio/word_bratyk.m4a?v=12618",
+    "durationMs": 815,
+    "isLoop": false,
+    "category": "word"
+  },
+  "word_bychok": {
+    "file": "assets/audio/word_bychok.m4a?v=11365",
+    "durationMs": 705,
+    "isLoop": false,
+    "category": "word"
+  },
   "word_chai": {
     "file": "assets/audio/word_chai.m4a?v=10627",
     "durationMs": 655,
@@ -704,6 +764,18 @@
   "word_hora": {
     "file": "assets/audio/word_hora.m4a?v=13897",
     "durationMs": 955,
+    "isLoop": false,
+    "category": "word"
+  },
+  "word_huska": {
+    "file": "assets/audio/word_huska.m4a?v=14308",
+    "durationMs": 995,
+    "isLoop": false,
+    "category": "word"
+  },
+  "word_kachka": {
+    "file": "assets/audio/word_kachka.m4a?v=13110",
+    "durationMs": 875,
     "isLoop": false,
     "category": "word"
   },
@@ -758,6 +830,12 @@
   "word_kytsia": {
     "file": "assets/audio/word_kytsia.m4a?v=11490",
     "durationMs": 745,
+    "isLoop": false,
+    "category": "word"
+  },
+  "word_lama": {
+    "file": "assets/audio/word_lama.m4a?v=13547",
+    "durationMs": 935,
     "isLoop": false,
     "category": "word"
   },
@@ -911,9 +989,21 @@
     "isLoop": false,
     "category": "word"
   },
+  "word_poni": {
+    "file": "assets/audio/word_poni.m4a?v=13833",
+    "durationMs": 955,
+    "isLoop": false,
+    "category": "word"
+  },
   "word_poyizd": {
     "file": "assets/audio/word_poyizd.m4a?v=15349",
     "durationMs": 1075,
+    "isLoop": false,
+    "category": "word"
+  },
+  "word_puma": {
+    "file": "assets/audio/word_puma.m4a?v=11676",
+    "durationMs": 755,
     "isLoop": false,
     "category": "word"
   },
@@ -959,6 +1049,12 @@
     "isLoop": false,
     "category": "word"
   },
+  "word_som": {
+    "file": "assets/audio/word_som.m4a?v=10968",
+    "durationMs": 705,
+    "isLoop": false,
+    "category": "word"
+  },
   "word_sova": {
     "file": "assets/audio/word_sova.m4a?v=17482",
     "durationMs": 1340,
@@ -989,6 +1085,12 @@
     "isLoop": false,
     "category": "word"
   },
+  "word_vovk": {
+    "file": "assets/audio/word_vovk.m4a?v=12562",
+    "durationMs": 825,
+    "isLoop": false,
+    "category": "word"
+  },
   "word_yama": {
     "file": "assets/audio/word_yama.m4a?v=13153",
     "durationMs": 915,
@@ -998,6 +1100,12 @@
   "word_yizhak": {
     "file": "assets/audio/word_yizhak.m4a?v=15018",
     "durationMs": 1075,
+    "isLoop": false,
+    "category": "word"
+  },
+  "word_zebra": {
+    "file": "assets/audio/word_zebra.m4a?v=13580",
+    "durationMs": 905,
     "isLoop": false,
     "category": "word"
   },

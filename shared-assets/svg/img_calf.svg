@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Meadow shadow -->
+  <path d="M16.00,88.00 A34.00,5.50 0 1,0 84.00,88.00 A34.00,5.50 0 1,0 16.00,88.00 Z" fill="#16A34A" fill-opacity="0.2" />
+  <!-- Little cute sprouting calf horns -->
+  <path d="M36,26 C32,19 28,20 29,26 C31,28 34,29 36,28 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8" />
+  <path d="M64,26 C68,19 72,20 71,26 C69,28 66,29 64,28 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8" />
+  <!-- Warm brown calf ears -->
+  <path d="M27,34 C15,32 12,41 19,45 C24,47 29,43 30,38 Z" fill="#B45309" stroke="#78350F" stroke-width="2" />
+  <path d="M25,37 C19,36 17,41 21,43 C24,44 27,41 27,39 Z" fill="#FDA4AF" />
+  <path d="M73,34 C85,32 88,41 81,45 C76,47 71,43 70,38 Z" fill="#B45309" stroke="#78350F" stroke-width="2" />
+  <path d="M75,37 C81,36 83,41 79,43 C76,44 73,41 73,39 Z" fill="#FDA4AF" />
+  <!-- Cute sturdy calf body -->
+  <path d="M30,63 C27,75 31,85 50,85 C69,85 73,75 70,63 Z" fill="#D97706" stroke="#78350F" stroke-width="2.1" />
+  <!-- Cream belly patch -->
+  <path d="M39.00,76.00 A11.00,7.50 0 1,0 61.00,76.00 A11.00,7.50 0 1,0 39.00,76.00 Z" fill="#FEF3C7" />
+  <!-- Cute little hooves -->
+  <path d="M36,80 H44 V86 C44,88 36,88 36,86 Z" fill="#78350F" />
+  <path d="M56,80 H64 V86 C64,88 56,88 56,86 Z" fill="#78350F" />
+  <!-- Friendly calf head -->
+  <path d="M27.00,45.00 A23.00,21.00 0 1,0 73.00,45.00 A23.00,21.00 0 1,0 27.00,45.00 Z" fill="#D97706" stroke="#78350F" stroke-width="2.1" />
+  <!-- Cute cream forehead blaze & fluffy tuft -->
+  <path d="M44,25 C47,21 53,21 56,25 C58,28 54,35 50,36 C46,35 42,28 44,25 Z" fill="#FEF3C7" />
+  <path d="M45,24 C48,18 53,18 55,24 C53,23 48,23 45,24 Z" fill="#92400E" />
+  <!-- Big cheerful eyes -->
+  <path d="M36.00,42.00 A4.00,4.00 0 1,0 44.00,42.00 A4.00,4.00 0 1,0 36.00,42.00 Z" fill="#1E293B" />
+  <path d="M56.00,42.00 A4.00,4.00 0 1,0 64.00,42.00 A4.00,4.00 0 1,0 56.00,42.00 Z" fill="#1E293B" />
+  <path d="M37.40,40.60 A1.40,1.40 0 1,0 40.20,40.60 A1.40,1.40 0 1,0 37.40,40.60 Z" fill="#FFFFFF" />
+  <path d="M57.40,40.60 A1.40,1.40 0 1,0 60.20,40.60 A1.40,1.40 0 1,0 57.40,40.60 Z" fill="#FFFFFF" />
+  <!-- Plush rosy calf snout + nostrils + happy smile -->
+  <path d="M31.00,56.50 A19.00,11.50 0 1,0 69.00,56.50 A19.00,11.50 0 1,0 31.00,56.50 Z" fill="#FECDD3" stroke="#E11D48" stroke-width="1.9" />
+  <path d="M40.00,54.50 A2.70,2.00 0 1,0 45.40,54.50 A2.70,2.00 0 1,0 40.00,54.50 Z" fill="#9F1239" />
+  <path d="M54.60,54.50 A2.70,2.00 0 1,0 60.00,54.50 A2.70,2.00 0 1,0 54.60,54.50 Z" fill="#9F1239" />
+  <path d="M43,61.5 C47,65.2 53,65.2 57,61.5" fill="none" stroke="#9F1239" stroke-width="2" stroke-linecap="round" />
+</svg>

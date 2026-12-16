@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Ground shadow -->
+  <path d="M16.00,89.00 A34.00,5.20 0 1,0 84.00,89.00 A34.00,5.20 0 1,0 16.00,89.00 Z" fill="#16A34A" fill-opacity="0.2" />
+  <!-- Fluffy little tail -->
+  <path d="M74,56 C82,53 86,59 83,65 C80,69 74,67 73,63 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8" />
+  <!-- Legs -->
+  <path d="M34,68 H41 V86 C41,88 34,88 34,86 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" />
+  <path d="M62,68 H69 V86 C69,88 62,88 62,86 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.8" />
+  <path d="M40,69 H47 V87 C47,89 40,89 40,87 Z" fill="#FEF9C3" stroke="#B45309" stroke-width="1.8" />
+  <path d="M56,69 H63 V87 C63,89 56,89 56,87 Z" fill="#FEF9C3" stroke="#B45309" stroke-width="1.8" />
+  <!-- Fluffy cloud-like llama body -->
+  <path d="M30,61 C28,53 35,48 43,49 C48,45 58,45 64,49 C73,48 79,55 76,63 C77,70 69,74 61,72 C55,75 45,75 39,72 C32,73 28,67 30,61 Z" fill="#FFFBEB" stroke="#B45309" stroke-width="2" stroke-linejoin="round" />
+  <!-- Colorful festive Andean saddle blanket -->
+  <path d="M44,49 C51,48 59,48 64,51 L63,64 C56,66 49,66 44,63 Z" fill="#F43F5E" stroke="#BE123C" stroke-width="1.6" stroke-linejoin="round" />
+  <path d="M45,55 H63" fill="none" stroke="#FACC15" stroke-width="2.6" />
+  <path d="M45,60 H63" fill="none" stroke="#38BDF8" stroke-width="2.2" />
+  <!-- Long fluffy neck -->
+  <path d="M29,56 C27,45 28,33 31,26 L43,27 C44,36 45,47 45,55 Z" fill="#FFFBEB" stroke="#B45309" stroke-width="2" stroke-linejoin="round" />
+  <!-- Tall iconic banana-shaped llama ears -->
+  <path d="M29,24 C24,14 27,8 32,12 C35,15 35,20 34,24 Z" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M29,21 C27,16 28,13 31,14 C32,16 32,19 31,21 Z" fill="#FDA4AF" />
+  <path d="M39,23 C41,13 46,9 48,14 C49,18 46,22 43,25 Z" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M41,21 C42,16 44,14 45,16 C45,18 44,20 42,22 Z" fill="#FDA4AF" />
+  <!-- Cute llama head & top wool tuft -->
+  <path d="M21,31 C21,23 29,20 38,21 C45,22 47,29 44,35 C40,40 28,40 22,37 C20,35 20,33 21,31 Z" fill="#FFFBEB" stroke="#B45309" stroke-width="2" />
+  <path d="M30,21 C32,17 37,16 40,20 C42,18 44,20 42,23 C38,23 33,23 30,21 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4" />
+  <!-- Sweet muzzle -->
+  <path d="M18,32 C18,28 24,27 28,30 C30,32 29,37 24,38 C20,38 18,35 18,32 Z" fill="#FDE68A" stroke="#B45309" stroke-width="1.4" />
+  <!-- Big cheerful eye -->
+  <path d="M30.20,28.50 A3.30,3.30 0 1,0 36.80,28.50 A3.30,3.30 0 1,0 30.20,28.50 Z" fill="#1E293B" />
+  <path d="M31.30,27.30 A1.20,1.20 0 1,0 33.70,27.30 A1.20,1.20 0 1,0 31.30,27.30 Z" fill="#FFFFFF" />
+  <!-- Rosy cheek & smiling snout -->
+  <path d="M32.50,34.50 A3.00,1.90 0 1,0 38.50,34.50 A3.00,1.90 0 1,0 32.50,34.50 Z" fill="#FDA4AF" fill-opacity="0.7" />
+  <path d="M20.50,31.50 A1.80,1.30 0 1,0 24.10,31.50 A1.80,1.30 0 1,0 20.50,31.50 Z" fill="#78350F" />
+  <path d="M21,35 C23,37 26,37 27,35" fill="none" stroke="#78350F" stroke-width="1.6" stroke-linecap="round" />
+  <!-- Bright colorful neck tassel -->
+  <path d="M29,43 C34,46 41,46 44,43" fill="none" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round" />
+  <path d="M34.00,47.50 A2.50,2.50 0 1,0 39.00,47.50 A2.50,2.50 0 1,0 34.00,47.50 Z" fill="#F43F5E" />
+</svg>

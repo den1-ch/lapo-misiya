@@ -335,5 +335,77 @@ describe('LevelRepository (інваріанти навчальної прогр�
     expect(LevelRepository.computeWordReadingChunks('БАНАН').map((c) => c.text)).toEqual(['БА', 'НА', 'Н']);
     expect(LevelRepository.computeWordReadingChunks('ОСА').map((c) => c.text)).toEqual(['О', 'СА']);
     expect(LevelRepository.computeWordReadingChunks('ПОЇЗД').map((c) => c.text)).toEqual(['ПО', 'Ї', 'З', 'Д']);
+
+    // Нові 11 слів v6.0 (складові дуги + чанки озвучення з новими складами БИ, ЧО, ПУ, ГУ, БІ, ЗЕ, БРА)
+    expect(LevelRepository.computeUkrainianSyllableSpans('СОМ')).toEqual([[0, 2]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('ПОНІ')).toEqual([[0, 1], [2, 3]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('ЛАМА')).toEqual([[0, 1], [2, 3]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('ПУМА')).toEqual([[0, 1], [2, 3]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('ВОВК')).toEqual([[0, 3]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('БИЧОК')).toEqual([[0, 1], [2, 4]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('КАЧКА')).toEqual([[0, 2], [3, 4]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('ГУСКА')).toEqual([[0, 2], [3, 4]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('БІЛКА')).toEqual([[0, 2], [3, 4]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('ЗЕБРА')).toEqual([[0, 1], [2, 4]]);
+    expect(LevelRepository.computeUkrainianSyllableSpans('БРАТИК')).toEqual([[0, 2], [3, 5]]);
+
+    expect(LevelRepository.computeWordReadingChunks('СОМ').map((c) => [c.text, c.audioId])).toEqual([
+      ['СО', 'snd_so'],
+      ['М', 'snd_m'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('ПОНІ').map((c) => [c.text, c.audioId])).toEqual([
+      ['ПО', 'snd_po'],
+      ['НІ', 'snd_ni'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('ЛАМА').map((c) => [c.text, c.audioId])).toEqual([
+      ['ЛА', 'snd_la'],
+      ['МА', 'snd_ma'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('ПУМА').map((c) => [c.text, c.audioId])).toEqual([
+      ['ПУ', 'snd_pu'],
+      ['МА', 'snd_ma'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('ВОВК').map((c) => [c.text, c.audioId])).toEqual([
+      ['ВО', 'snd_vo'],
+      ['В', 'snd_v'],
+      ['К', 'snd_k'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('БИЧОК').map((c) => [c.text, c.audioId])).toEqual([
+      ['БИ', 'snd_by'],
+      ['ЧО', 'snd_cho'],
+      ['К', 'snd_k'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('КАЧКА').map((c) => [c.text, c.audioId])).toEqual([
+      ['КА', 'snd_ka'],
+      ['Ч', 'snd_ch'],
+      ['КА', 'snd_ka'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('ГУСКА').map((c) => [c.text, c.audioId])).toEqual([
+      ['ГУ', 'snd_hu'],
+      ['С', 'snd_s'],
+      ['КА', 'snd_ka'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('БІЛКА').map((c) => [c.text, c.audioId])).toEqual([
+      ['БІ', 'snd_bi'],
+      ['Л', 'snd_l'],
+      ['КА', 'snd_ka'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('ЗЕБРА').map((c) => [c.text, c.audioId])).toEqual([
+      ['ЗЕ', 'snd_ze'],
+      ['БРА', 'snd_bra'],
+    ]);
+    expect(LevelRepository.computeWordReadingChunks('БРАТИК').map((c) => [c.text, c.audioId])).toEqual([
+      ['БРА', 'snd_bra'],
+      ['ТИ', 'snd_ty'],
+      ['К', 'snd_k'],
+    ]);
+
+    for (const task of LevelRepository.getAllWordTasks()) {
+      const chunks = LevelRepository.computeWordReadingChunks(task.targetWord);
+      expect(chunks.length).toBeGreaterThan(0);
+      for (const ch of chunks) {
+        expect(ch.audioId).not.toBe('snd_pop');
+      }
+    }
   });
 });

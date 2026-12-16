@@ -41,12 +41,16 @@
   },
   "syllables": {
     "БА": "snd_ba",
+    "БИ": "snd_by",
+    "БІ": "snd_bi",
     "БО": "snd_bo",
+    "БРА": "snd_bra",
     "ВА": "snd_va",
     "ВО": "snd_vo",
     "ВУ": "snd_vu",
     "ГА": "snd_ha",
     "ГО": "snd_ho",
+    "ГУ": "snd_hu",
     "ДІ": "snd_di",
     "ДА": "snd_da",
     "ДИ": "snd_dy",
@@ -54,6 +58,7 @@
     "ЖА": "snd_zha",
     "ЖУ": "snd_zhu",
     "ЗА": "snd_za",
+    "ЗЕ": "snd_ze",
     "ЗИ": "snd_zi",
     "КІ": "snd_ki",
     "КА": "snd_ka",
@@ -79,6 +84,7 @@
     "ПА": "snd_pa",
     "ПЕ": "snd_pe",
     "ПО": "snd_po",
+    "ПУ": "snd_pu",
     "РІ": "snd_ri",
     "РА": "snd_ra",
     "РЕ": "snd_re",
@@ -96,6 +102,7 @@
     "ХА": "snd_kha",
     "ЦЯ": "snd_tsia",
     "ЧА": "snd_cha",
+    "ЧО": "snd_cho",
     "ША": "snd_sha",
     "ШИ": "snd_shy",
     "ҐА": "snd_ga"
@@ -1083,6 +1090,15 @@
       "revival": "FLOAT_BUBBLES"
     },
     {
+      "round": 1,
+      "word": "СОМ",
+      "distractor": "А",
+      "image": "img_catfish",
+      "audio": "word_som",
+      "theme": "animals",
+      "revival": "FLOAT_BUBBLES"
+    },
+    {
       "round": 2,
       "word": "МАМА",
       "distractor": "О",
@@ -1189,6 +1205,24 @@
       "audio": "word_mysha",
       "theme": "animals",
       "revival": "ZOOM_SPIN"
+    },
+    {
+      "round": 2,
+      "word": "ПОНІ",
+      "distractor": "А",
+      "image": "img_pony",
+      "audio": "word_poni",
+      "theme": "animals",
+      "revival": "BOUNCE_JOY"
+    },
+    {
+      "round": 2,
+      "word": "ЛАМА",
+      "distractor": "О",
+      "image": "img_llama",
+      "audio": "word_lama",
+      "theme": "animals",
+      "revival": "BOUNCE_JOY"
     },
     {
       "round": 3,
@@ -1308,6 +1342,15 @@
       "revival": "FLOAT_BUBBLES"
     },
     {
+      "round": 3,
+      "word": "ПУМА",
+      "distractor": "О",
+      "image": "img_puma",
+      "audio": "word_puma",
+      "theme": "animals",
+      "revival": "ZOOM_SPIN"
+    },
+    {
       "round": 4,
       "word": "ЇЖАК",
       "distractor": "О",
@@ -1398,6 +1441,60 @@
       "revival": "WARM_HEARTS"
     },
     {
+      "round": 4,
+      "word": "ВОВК",
+      "distractor": "А",
+      "image": "img_wolf",
+      "audio": "word_vovk",
+      "theme": "animals",
+      "revival": "BOUNCE_JOY"
+    },
+    {
+      "round": 4,
+      "word": "БИЧОК",
+      "distractor": "А",
+      "image": "img_calf",
+      "audio": "word_bychok",
+      "theme": "animals",
+      "revival": "BOUNCE_JOY"
+    },
+    {
+      "round": 4,
+      "word": "КАЧКА",
+      "distractor": "О",
+      "image": "img_duck",
+      "audio": "word_kachka",
+      "theme": "animals",
+      "revival": "FLOAT_BUBBLES"
+    },
+    {
+      "round": 4,
+      "word": "ГУСКА",
+      "distractor": "О",
+      "image": "img_goose",
+      "audio": "word_huska",
+      "theme": "animals",
+      "revival": "FLUTTER_FLY"
+    },
+    {
+      "round": 4,
+      "word": "БІЛКА",
+      "distractor": "У",
+      "image": "img_squirrel",
+      "audio": "word_bilka",
+      "theme": "animals",
+      "revival": "BOUNCE_JOY"
+    },
+    {
+      "round": 4,
+      "word": "ЗЕБРА",
+      "distractor": "О",
+      "image": "img_zebra",
+      "audio": "word_zebra",
+      "theme": "animals",
+      "revival": "ZOOM_SPIN"
+    },
+    {
       "round": 5,
       "word": "МАШИНА",
       "distractor": "О",
@@ -1441,6 +1538,15 @@
       "audio": "word_raketa",
       "theme": "family_home",
       "revival": "ZOOM_SPIN"
+    },
+    {
+      "round": 5,
+      "word": "БРАТИК",
+      "distractor": "О",
+      "image": "img_brother",
+      "audio": "word_bratyk",
+      "theme": "family_home",
+      "revival": "WARM_HEARTS"
     }
   ]
 }

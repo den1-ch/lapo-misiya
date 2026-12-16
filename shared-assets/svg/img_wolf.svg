@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Forest ground shadow -->
+  <path d="M16.00,88.00 A34.00,5.50 0 1,0 84.00,88.00 A34.00,5.50 0 1,0 16.00,88.00 Z" fill="#475569" fill-opacity="0.18" />
+  <!-- Big bushy wolf tail -->
+  <path d="M58,69 C71,67 86,68 90,54 C93,43 84,36 77,42 C72,47 73,57 58,65 Z" fill="#64748B" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M81,40 C86,37 91,42 88,50 C85,54 80,50 81,40 Z" fill="#F1F5F9" />
+  <!-- Pointed wolf ears -->
+  <path d="M25,40 L21,15 L44,30 Z" fill="#64748B" stroke="#334155" stroke-width="2" stroke-linejoin="round" />
+  <path d="M27,36 L25,21 L39,31 Z" fill="#E2E8F0" />
+  <path d="M75,40 L79,15 L56,30 Z" fill="#64748B" stroke="#334155" stroke-width="2" stroke-linejoin="round" />
+  <path d="M73,36 L75,21 L61,31 Z" fill="#E2E8F0" />
+  <!-- Wolf body -->
+  <path d="M34,62 C34,52 66,52 66,62 L69,84 C69,88 31,88 31,84 Z" fill="#64748B" stroke="#334155" stroke-width="2" />
+  <!-- Fluffy light-gray ruff & chest -->
+  <path d="M40,62 L44,58 L50,62 L56,58 L60,62 L61,81 C61,85 39,85 39,81 Z" fill="#F1F5F9" />
+  <!-- Wolf head silhouette -->
+  <path d="M50,27 C65,27 77,37 77,50 C77,62 63,70 50,70 C37,70 23,62 23,50 C23,37 35,27 50,27 Z" fill="#64748B" stroke="#334155" stroke-width="2" />
+  <!-- Soft head tuft -->
+  <path d="M44,28 L50,20 L54,27 L58,22 L59,29 Z" fill="#64748B" />
+  <!-- White fluffy cheeks & muzzle mask -->
+  <path d="M50,48 C59,48 75,54 75,63 C75,68 63,70 50,70 C37,70 25,68 25,63 C25,54 41,48 50,48 Z" fill="#F8FAFC" />
+  <!-- Friendly bright eyes -->
+  <path d="M35.00,45.50 A4.20,4.50 0 1,0 43.40,45.50 A4.20,4.50 0 1,0 35.00,45.50 Z" fill="#1E293B" />
+  <path d="M56.60,45.50 A4.20,4.50 0 1,0 65.00,45.50 A4.20,4.50 0 1,0 56.60,45.50 Z" fill="#1E293B" />
+  <path d="M36.30,44.00 A1.40,1.40 0 1,0 39.10,44.00 A1.40,1.40 0 1,0 36.30,44.00 Z" fill="#FFFFFF" />
+  <path d="M57.90,44.00 A1.40,1.40 0 1,0 60.70,44.00 A1.40,1.40 0 1,0 57.90,44.00 Z" fill="#FFFFFF" />
+  <!-- Friendly expressive brows -->
+  <path d="M34,39 C37,37 41,37 43,39" fill="none" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round" />
+  <path d="M57,39 C59,37 63,37 66,39" fill="none" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round" />
+  <!-- Cute nose & happy smile -->
+  <path d="M46,56 C46,53.5 54,53.5 54,56 C54,58.5 52,61 50,61 C48,61 46,58.5 46,56 Z" fill="#0F172A" />
+  <path d="M50,61 V64 C47.5,66 44.5,66 43,64" fill="none" stroke="#1E293B" stroke-width="1.9" stroke-linecap="round" />
+  <path d="M50,64 C52.5,66 55.5,66 57,64" fill="none" stroke="#1E293B" stroke-width="1.9" stroke-linecap="round" />
+  <!-- Front paws -->
+  <path d="M38,80 C38,76 46,76 46,80 V86 C46,88 38,88 38,86 Z" fill="#475569" stroke="#1E293B" stroke-width="1.6" />
+  <path d="M54,80 C54,76 62,76 62,80 V86 C62,88 54,88 54,86 Z" fill="#475569" stroke="#1E293B" stroke-width="1.6" />
+</svg>

@@ -72,6 +72,17 @@ public class LevelRepositoryTest {
         assertEquals("3 відкриті склади МО-ЛО-КО", "МО-ЛО-КО", formatSyllables("МОЛОКО"));
         assertEquals("Збіг шумний + сонорний БЛ іде до наступного складу",
                 "Я-БЛУ-КО", formatSyllables("ЯБЛУКО"));
+        assertEquals("v6.0: СОМ", "СОМ", formatSyllables("СОМ"));
+        assertEquals("v6.0: ПОНІ", "ПО-НІ", formatSyllables("ПОНІ"));
+        assertEquals("v6.0: ЛАМА", "ЛА-МА", formatSyllables("ЛАМА"));
+        assertEquals("v6.0: ПУМА", "ПУ-МА", formatSyllables("ПУМА"));
+        assertEquals("v6.0: ВОВК", "ВОВК", formatSyllables("ВОВК"));
+        assertEquals("v6.0: БИЧОК", "БИ-ЧОК", formatSyllables("БИЧОК"));
+        assertEquals("v6.0: КАЧКА", "КАЧ-КА", formatSyllables("КАЧКА"));
+        assertEquals("v6.0: ГУСКА", "ГУС-КА", formatSyllables("ГУСКА"));
+        assertEquals("v6.0: БІЛКА", "БІЛ-КА", formatSyllables("БІЛКА"));
+        assertEquals("v6.0: ЗЕБРА (шумний Б + сонорний Р)", "ЗЕ-БРА", formatSyllables("ЗЕБРА"));
+        assertEquals("v6.0: БРАТИК", "БРА-ТИК", formatSyllables("БРАТИК"));
 
         // Додаткові гілки: сонорний перший, два шумні, 3 приголосні, апостроф, граничні входи
         assertEquals("Сонорний на початку збігу лишається у попередньому складі", "БАН-КА", formatSyllables("БАНКА"));
@@ -106,6 +117,55 @@ public class LevelRepositoryTest {
         assertEquals("БА", banan.get(0).text);
         assertEquals("НА", banan.get(1).text);
         assertEquals("Н", banan.get(2).text);
+
+        // v6.0: перевірка складового читання нових слів
+        List<LevelRepository.ReadingChunk> vovk = LevelRepository.computeWordReadingChunks("ВОВК");
+        assertEquals(3, vovk.size());
+        assertEquals("ВО", vovk.get(0).text);
+        assertEquals("В", vovk.get(1).text);
+        assertEquals("К", vovk.get(2).text);
+
+        List<LevelRepository.ReadingChunk> bychok = LevelRepository.computeWordReadingChunks("БИЧОК");
+        assertEquals(3, bychok.size());
+        assertEquals("БИ", bychok.get(0).text);
+        assertEquals(R.raw.snd_by, bychok.get(0).audioResId);
+        assertEquals("ЧО", bychok.get(1).text);
+        assertEquals(R.raw.snd_cho, bychok.get(1).audioResId);
+        assertEquals("К", bychok.get(2).text);
+
+        List<LevelRepository.ReadingChunk> kachka = LevelRepository.computeWordReadingChunks("КАЧКА");
+        assertEquals(3, kachka.size());
+        assertEquals("КА", kachka.get(0).text);
+        assertEquals("Ч", kachka.get(1).text);
+        assertEquals("КА", kachka.get(2).text);
+
+        List<LevelRepository.ReadingChunk> huska = LevelRepository.computeWordReadingChunks("ГУСКА");
+        assertEquals(3, huska.size());
+        assertEquals("ГУ", huska.get(0).text);
+        assertEquals(R.raw.snd_hu, huska.get(0).audioResId);
+        assertEquals("С", huska.get(1).text);
+        assertEquals("КА", huska.get(2).text);
+
+        List<LevelRepository.ReadingChunk> bilka = LevelRepository.computeWordReadingChunks("БІЛКА");
+        assertEquals(3, bilka.size());
+        assertEquals("БІ", bilka.get(0).text);
+        assertEquals(R.raw.snd_bi, bilka.get(0).audioResId);
+        assertEquals("Л", bilka.get(1).text);
+        assertEquals("КА", bilka.get(2).text);
+
+        List<LevelRepository.ReadingChunk> zebra = LevelRepository.computeWordReadingChunks("ЗЕБРА");
+        assertEquals(2, zebra.size());
+        assertEquals("ЗЕ", zebra.get(0).text);
+        assertEquals(R.raw.snd_ze, zebra.get(0).audioResId);
+        assertEquals("БРА", zebra.get(1).text);
+        assertEquals(R.raw.snd_bra, zebra.get(1).audioResId);
+
+        List<LevelRepository.ReadingChunk> bratyk = LevelRepository.computeWordReadingChunks("БРАТИК");
+        assertEquals(3, bratyk.size());
+        assertEquals("БРА", bratyk.get(0).text);
+        assertEquals(R.raw.snd_bra, bratyk.get(0).audioResId);
+        assertEquals("ТИ", bratyk.get(1).text);
+        assertEquals("К", bratyk.get(2).text);
 
         // Граничні та fallback-гілки computeWordReadingChunks
         assertTrue("null повертає порожні блоки",
@@ -268,6 +328,13 @@ public class LevelRepositoryTest {
         assertEquals(R.raw.snd_ki, LevelRepository.getSyllableSoundRes("КІ"));
         assertEquals(R.raw.snd_ga, LevelRepository.getSyllableSoundRes("ҐА"));
         assertEquals(R.raw.snd_tsia, LevelRepository.getSyllableSoundRes("ЦЯ"));
+        assertEquals(R.raw.snd_by, LevelRepository.getSyllableSoundRes("БИ"));
+        assertEquals(R.raw.snd_cho, LevelRepository.getSyllableSoundRes("ЧО"));
+        assertEquals(R.raw.snd_pu, LevelRepository.getSyllableSoundRes("ПУ"));
+        assertEquals(R.raw.snd_hu, LevelRepository.getSyllableSoundRes("ГУ"));
+        assertEquals(R.raw.snd_bi, LevelRepository.getSyllableSoundRes("БІ"));
+        assertEquals(R.raw.snd_ze, LevelRepository.getSyllableSoundRes("ЗЕ"));
+        assertEquals(R.raw.snd_bra, LevelRepository.getSyllableSoundRes("БРА"));
         assertEquals(0, LevelRepository.getSyllableSoundRes(null));
         assertEquals(0, LevelRepository.getSyllableSoundRes(""));
         assertEquals(0, LevelRepository.getSyllableSoundRes("ZZ"));

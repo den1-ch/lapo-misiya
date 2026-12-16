@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Forest floor shadow -->
+  <path d="M18.00,88.00 A34.00,5.20 0 1,0 86.00,88.00 A34.00,5.20 0 1,0 18.00,88.00 Z" fill="#9A3412" fill-opacity="0.16" />
+  <!-- Big iconic fluffy curled squirrel tail -->
+  <path d="M58,76 C77,78 92,62 90,40 C88,22 75,14 64,20 C56,25 57,36 64,39 C70,41 72,34 69,31 C76,29 79,38 77,48 C75,58 67,64 56,64 Z" fill="#EA580C" stroke="#9A3412" stroke-width="2" stroke-linejoin="round" />
+  <path d="M77,26 C84,33 85,52 75,64" fill="none" stroke="#FDBA74" stroke-width="3.2" stroke-linecap="round" />
+  <!-- Pointed ears with cute tufts -->
+  <path d="M29,31 L24,14 L38,24 Z" fill="#EA580C" stroke="#9A3412" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M24,14 L22,9 M24,14 L27,10" fill="none" stroke="#9A3412" stroke-width="1.6" stroke-linecap="round" />
+  <path d="M47,27 L52,13 L56,28 Z" fill="#EA580C" stroke="#9A3412" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M52,13 L51,8 M52,13 L55,9" fill="none" stroke="#9A3412" stroke-width="1.6" stroke-linecap="round" />
+  <!-- Squirrel sitting body -->
+  <path d="M28,64 C28,50 42,46 53,50 C63,54 66,68 62,79 C58,86 35,87 30,80 C27,76 27,70 28,64 Z" fill="#EA580C" stroke="#9A3412" stroke-width="2" />
+  <!-- Cream belly -->
+  <path d="M30,66 C30,57 38,54 44,58 C48,62 48,76 42,82 C34,82 30,75 30,66 Z" fill="#FEF3C7" />
+  <!-- Squirrel head -->
+  <path d="M20.00,40.00 A18.00,16.50 0 1,0 56.00,40.00 A18.00,16.50 0 1,0 20.00,40.00 Z" fill="#F97316" stroke="#9A3412" stroke-width="2" />
+  <!-- Soft cream cheek & muzzle -->
+  <path d="M20,44 C20,39 27,38 33,42 C36,45 34,53 27,54 C21,54 19,49 20,44 Z" fill="#FEF3C7" />
+  <!-- Big bright eye -->
+  <path d="M29.00,36.50 A4.20,4.20 0 1,0 37.40,36.50 A4.20,4.20 0 1,0 29.00,36.50 Z" fill="#1E293B" />
+  <path d="M30.40,35.10 A1.50,1.50 0 1,0 33.40,35.10 A1.50,1.50 0 1,0 30.40,35.10 Z" fill="#FFFFFF" />
+  <!-- Cute nose, rosy cheek & happy smile -->
+  <path d="M18.80,42.50 A2.40,2.00 0 1,0 23.60,42.50 A2.40,2.00 0 1,0 18.80,42.50 Z" fill="#451A03" />
+  <path d="M34.00,44.50 A3.50,2.20 0 1,0 41.00,44.50 A3.50,2.20 0 1,0 34.00,44.50 Z" fill="#FDA4AF" fill-opacity="0.72" />
+  <path d="M21,47 C24,50 28,50 30,47.5" fill="none" stroke="#78350F" stroke-width="1.7" stroke-linecap="round" />
+  <!-- Tasty acorn held in paws -->
+  <path d="M16.50,65.50 A6.50,7.50 0 1,0 29.50,65.50 A6.50,7.50 0 1,0 16.50,65.50 Z" fill="#D97706" stroke="#78350F" stroke-width="1.6" />
+  <path d="M15,61 C15,56 31,56 31,61 C28,63 18,63 15,61 Z" fill="#78350F" stroke="#451A03" stroke-width="1.5" />
+  <path d="M23,56 V53" fill="none" stroke="#451A03" stroke-width="2" stroke-linecap="round" />
+  <!-- Cute paws holding the acorn -->
+  <path d="M27,63 C32,62 35,66 32,70 C28,71 25,68 27,63 Z" fill="#F97316" stroke="#9A3412" stroke-width="1.6" />
+  <!-- Foot -->
+  <path d="M34,82 H50 C52,82 52,87 48,87 H34 C31,87 31,82 34,82 Z" fill="#EA580C" stroke="#9A3412" stroke-width="1.6" />
+</svg>

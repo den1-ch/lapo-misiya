@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Meadow shadow -->
+  <path d="M15.00,88.00 A35.00,5.50 0 1,0 85.00,88.00 A35.00,5.50 0 1,0 15.00,88.00 Z" fill="#16A34A" fill-opacity="0.2" />
+  <!-- Fluffy flowing tail -->
+  <path d="M73,54 C85,52 92,62 87,73 C83,79 75,77 74,70 C73,65 76,61 72,58 Z" fill="#92400E" stroke="#78350F" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M78,59 C83,61 84,68 80,72" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Back legs -->
+  <path d="M62,68 H70 V84 C70,86 62,86 62,84 Z" fill="#D97706" stroke="#92400E" stroke-width="1.8" />
+  <path d="M62,81 H70 V86 H62 Z" fill="#451A03" />
+  <path d="M34,68 H42 V84 C42,86 34,86 34,84 Z" fill="#D97706" stroke="#92400E" stroke-width="1.8" />
+  <path d="M34,81 H42 V86 H34 Z" fill="#451A03" />
+  <!-- Cute rounded pony body -->
+  <path d="M32,54 C32,45 48,44 64,47 C74,49 77,58 74,66 C70,72 42,73 34,67 C30,64 30,58 32,54 Z" fill="#F59E0B" stroke="#B45309" stroke-width="2" />
+  <!-- Front legs -->
+  <path d="M38,67 H46 V85 C46,87 38,87 38,85 Z" fill="#F59E0B" stroke="#B45309" stroke-width="1.8" />
+  <path d="M38,82 H46 V87 H38 Z" fill="#451A03" />
+  <path d="M56,67 H64 V85 C64,87 56,87 56,85 Z" fill="#F59E0B" stroke="#B45309" stroke-width="1.8" />
+  <path d="M56,82 H64 V87 H56 Z" fill="#451A03" />
+  <!-- Neck & cheerful saddle blanket -->
+  <path d="M46,47 C52,46 60,47 64,51 L62,62 C55,64 49,63 45,60 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="1.6" stroke-linejoin="round" />
+  <path d="M29,34 C33,31 44,35 46,48 L36,56 C30,52 27,42 29,34 Z" fill="#F59E0B" stroke="#B45309" stroke-width="2" />
+  <!-- Flowing chocolate mane along neck -->
+  <path d="M38,24 C47,26 52,36 48,47 C45,49 41,45 41,39 C40,33 36,28 38,24 Z" fill="#78350F" stroke="#451A03" stroke-width="1.6" stroke-linejoin="round" />
+  <!-- Pony ears -->
+  <path d="M27,24 L25,13 L35,20 Z" fill="#F59E0B" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M36,23 L42,13 L44,24 Z" fill="#F59E0B" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round" />
+  <!-- Pony head & soft muzzle -->
+  <path d="M16,38 C16,26 26,19 37,22 C45,24 47,33 43,41 C39,48 25,50 18,46 C15,44 15,41 16,38 Z" fill="#FBBF24" stroke="#B45309" stroke-width="2" />
+  <path d="M14,39 C14,34 22,33 27,36 C30,38 29,46 23,48 C17,49 14,45 14,39 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.6" />
+  <!-- Cute forelock bangs -->
+  <path d="M27,21 C32,16 40,18 41,25 C36,24 31,26 27,29 C25,26 25,23 27,21 Z" fill="#78350F" stroke="#451A03" stroke-width="1.5" stroke-linejoin="round" />
+  <!-- Big friendly eye -->
+  <path d="M28.50,32.00 A4.00,4.00 0 1,0 36.50,32.00 A4.00,4.00 0 1,0 28.50,32.00 Z" fill="#1E293B" />
+  <path d="M29.80,30.60 A1.40,1.40 0 1,0 32.60,30.60 A1.40,1.40 0 1,0 29.80,30.60 Z" fill="#FFFFFF" />
+  <!-- Rosy cheek, nostril & sweet smile -->
+  <path d="M31.00,39.50 A3.50,2.20 0 1,0 38.00,39.50 A3.50,2.20 0 1,0 31.00,39.50 Z" fill="#FDA4AF" fill-opacity="0.7" />
+  <path d="M18.20,39.20 A1.40,1.40 0 1,0 21.00,39.20 A1.40,1.40 0 1,0 18.20,39.20 Z" fill="#92400E" />
+  <path d="M17,44 C20,46.5 24,46.5 26,44" fill="none" stroke="#92400E" stroke-width="1.8" stroke-linecap="round" />
+</svg>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:fillColor="#3316A34A" android:pathData="M16.00,89.00 A34.00,5.20 0 1,0 84.00,89.00 A34.00,5.20 0 1,0 16.00,89.00 Z" />
+    <path android:fillColor="#FEF3C7" android:strokeColor="#B45309" android:strokeWidth="1.8" android:pathData="M74,56 C82,53 86,59 83,65 C80,69 74,67 73,63 Z" />
+    <path android:fillColor="#FDE68A" android:strokeColor="#B45309" android:strokeWidth="1.8" android:pathData="M34,68 H41 V86 C41,88 34,88 34,86 Z" />
+    <path android:fillColor="#FDE68A" android:strokeColor="#B45309" android:strokeWidth="1.8" android:pathData="M62,68 H69 V86 C69,88 62,88 62,86 Z" />
+    <path android:fillColor="#FEF9C3" android:strokeColor="#B45309" android:strokeWidth="1.8" android:pathData="M40,69 H47 V87 C47,89 40,89 40,87 Z" />
+    <path android:fillColor="#FEF9C3" android:strokeColor="#B45309" android:strokeWidth="1.8" android:pathData="M56,69 H63 V87 C63,89 56,89 56,87 Z" />
+    <path android:fillColor="#FFFBEB" android:strokeColor="#B45309" android:strokeWidth="2" android:strokeLineJoin="round" android:pathData="M30,61 C28,53 35,48 43,49 C48,45 58,45 64,49 C73,48 79,55 76,63 C77,70 69,74 61,72 C55,75 45,75 39,72 C32,73 28,67 30,61 Z" />
+    <path android:fillColor="#F43F5E" android:strokeColor="#BE123C" android:strokeWidth="1.6" android:strokeLineJoin="round" android:pathData="M44,49 C51,48 59,48 64,51 L63,64 C56,66 49,66 44,63 Z" />
+    <path android:strokeColor="#FACC15" android:strokeWidth="2.6" android:pathData="M45,55 H63" />
+    <path android:strokeColor="#38BDF8" android:strokeWidth="2.2" android:pathData="M45,60 H63" />
+    <path android:fillColor="#FFFBEB" android:strokeColor="#B45309" android:strokeWidth="2" android:strokeLineJoin="round" android:pathData="M29,56 C27,45 28,33 31,26 L43,27 C44,36 45,47 45,55 Z" />
+    <path android:fillColor="#FFFBEB" android:strokeColor="#B45309" android:strokeWidth="1.8" android:strokeLineJoin="round" android:pathData="M29,24 C24,14 27,8 32,12 C35,15 35,20 34,24 Z" />
+    <path android:fillColor="#FDA4AF" android:pathData="M29,21 C27,16 28,13 31,14 C32,16 32,19 31,21 Z" />
+    <path android:fillColor="#FFFBEB" android:strokeColor="#B45309" android:strokeWidth="1.8" android:strokeLineJoin="round" android:pathData="M39,23 C41,13 46,9 48,14 C49,18 46,22 43,25 Z" />
+    <path android:fillColor="#FDA4AF" android:pathData="M41,21 C42,16 44,14 45,16 C45,18 44,20 42,22 Z" />
+    <path android:fillColor="#FFFBEB" android:strokeColor="#B45309" android:strokeWidth="2" android:pathData="M21,31 C21,23 29,20 38,21 C45,22 47,29 44,35 C40,40 28,40 22,37 C20,35 20,33 21,31 Z" />
+    <path android:fillColor="#FEF3C7" android:strokeColor="#B45309" android:strokeWidth="1.4" android:pathData="M30,21 C32,17 37,16 40,20 C42,18 44,20 42,23 C38,23 33,23 30,21 Z" />
+    <path android:fillColor="#FDE68A" android:strokeColor="#B45309" android:strokeWidth="1.4" android:pathData="M18,32 C18,28 24,27 28,30 C30,32 29,37 24,38 C20,38 18,35 18,32 Z" />
+    <path android:fillColor="#1E293B" android:pathData="M30.20,28.50 A3.30,3.30 0 1,0 36.80,28.50 A3.30,3.30 0 1,0 30.20,28.50 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M31.30,27.30 A1.20,1.20 0 1,0 33.70,27.30 A1.20,1.20 0 1,0 31.30,27.30 Z" />
+    <path android:fillColor="#B2FDA4AF" android:pathData="M32.50,34.50 A3.00,1.90 0 1,0 38.50,34.50 A3.00,1.90 0 1,0 32.50,34.50 Z" />
+    <path android:fillColor="#78350F" android:pathData="M20.50,31.50 A1.80,1.30 0 1,0 24.10,31.50 A1.80,1.30 0 1,0 20.50,31.50 Z" />
+    <path android:strokeColor="#78350F" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M21,35 C23,37 26,37 27,35" />
+    <path android:strokeColor="#38BDF8" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M29,43 C34,46 41,46 44,43" />
+    <path android:fillColor="#F43F5E" android:pathData="M34.00,47.50 A2.50,2.50 0 1,0 39.00,47.50 A2.50,2.50 0 1,0 34.00,47.50 Z" />
+</vector>

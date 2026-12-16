@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:fillColor="#2EB45309" android:pathData="M16.00,88.00 A34.00,5.50 0 1,0 84.00,88.00 A34.00,5.50 0 1,0 16.00,88.00 Z" />
+    <path android:fillColor="#D97706" android:strokeColor="#92400E" android:strokeWidth="1.8" android:strokeLineJoin="round" android:pathData="M62,72 C76,74 88,64 88,48 C88,40 83,37 79,41 C77,44 79,50 77,56 C74,64 68,66 61,66 Z" />
+    <path android:fillColor="#451A03" android:pathData="M80,40 C84,37 89,40 88,47 C84,48 80,45 80,40 Z" />
+    <path android:fillColor="#D97706" android:strokeColor="#92400E" android:strokeWidth="2" android:strokeLineJoin="round" android:pathData="M26,34 C22,22 30,17 39,24 Z" />
+    <path android:fillColor="#FEF3C7" android:pathData="M28,31 C26,24 31,22 36,26 Z" />
+    <path android:fillColor="#D97706" android:strokeColor="#92400E" android:strokeWidth="2" android:strokeLineJoin="round" android:pathData="M74,34 C78,22 70,17 61,24 Z" />
+    <path android:fillColor="#FEF3C7" android:pathData="M72,31 C74,24 69,22 64,26 Z" />
+    <path android:fillColor="#EAB308" android:strokeColor="#A16207" android:strokeWidth="2" android:pathData="M33,60 C33,50 67,50 67,60 L70,83 C70,87 30,87 30,83 Z" />
+    <path android:fillColor="#FEF9C3" android:pathData="M41,61 C41,56 59,56 59,61 L60,81 C60,84 40,84 40,81 Z" />
+    <path android:fillColor="#F59E0B" android:strokeColor="#A16207" android:strokeWidth="2" android:pathData="M26.00,45.00 A24.00,20.50 0 1,0 74.00,45.00 A24.00,20.50 0 1,0 26.00,45.00 Z" />
+    <path android:fillColor="#FEF9C3" android:pathData="M36.00,54.50 A8.50,6.50 0 1,0 53.00,54.50 A8.50,6.50 0 1,0 36.00,54.50 Z" />
+    <path android:fillColor="#FEF9C3" android:pathData="M47.00,54.50 A8.50,6.50 0 1,0 64.00,54.50 A8.50,6.50 0 1,0 47.00,54.50 Z" />
+    <path android:fillColor="#1E293B" android:pathData="M34.50,42.50 A4.50,4.50 0 1,0 43.50,42.50 A4.50,4.50 0 1,0 34.50,42.50 Z" />
+    <path android:fillColor="#1E293B" android:pathData="M56.50,42.50 A4.50,4.50 0 1,0 65.50,42.50 A4.50,4.50 0 1,0 56.50,42.50 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M36.00,41.00 A1.50,1.50 0 1,0 39.00,41.00 A1.50,1.50 0 1,0 36.00,41.00 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M58.00,41.00 A1.50,1.50 0 1,0 61.00,41.00 A1.50,1.50 0 1,0 58.00,41.00 Z" />
+    <path android:strokeColor="#92400E" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M34,35 C37,33 41,33 43,35" />
+    <path android:strokeColor="#92400E" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M57,35 C59,33 63,33 66,35" />
+    <path android:fillColor="#BE123C" android:strokeColor="#881337" android:strokeWidth="1.2" android:strokeLineJoin="round" android:pathData="M45,49 H55 L50,55 Z" />
+    <path android:strokeColor="#78350F" android:strokeWidth="1.9" android:strokeLineCap="round" android:pathData="M50,55 V58 C47,60 44,59 42,57" />
+    <path android:strokeColor="#78350F" android:strokeWidth="1.9" android:strokeLineCap="round" android:pathData="M50,58 C53,60 56,59 58,57" />
+    <path android:strokeColor="#78350F" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M22,51 L34,53" />
+    <path android:strokeColor="#78350F" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M21,56 L34,56" />
+    <path android:strokeColor="#78350F" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M78,51 L66,53" />
+    <path android:strokeColor="#78350F" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M79,56 L66,56" />
+    <path android:fillColor="#F59E0B" android:strokeColor="#A16207" android:strokeWidth="1.8" android:pathData="M36,79 C36,75 45,75 45,79 V85 C45,88 36,88 36,85 Z" />
+    <path android:fillColor="#F59E0B" android:strokeColor="#A16207" android:strokeWidth="1.8" android:pathData="M55,79 C55,75 64,75 64,79 V85 C64,88 55,88 55,85 Z" />
+</vector>

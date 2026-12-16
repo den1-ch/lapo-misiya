@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Soft water shadow & bubbles -->
+  <path d="M12.00,84.00 A38.00,6.00 0 1,0 88.00,84.00 A38.00,6.00 0 1,0 12.00,84.00 Z" fill="#0284C7" fill-opacity="0.18" />
+  <path d="M74.50,24.00 A4.50,4.50 0 1,0 83.50,24.00 A4.50,4.50 0 1,0 74.50,24.00 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.4" />
+  <path d="M81.50,15.00 A2.50,2.50 0 1,0 86.50,15.00 A2.50,2.50 0 1,0 81.50,15.00 Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.2" />
+  <!-- Sweeping catfish tail fin -->
+  <path d="M68,54 C77,42 87,36 92,40 C88,48 88,58 92,68 C86,72 76,66 68,58 Z" fill="#334155" stroke="#1E293B" stroke-width="2" stroke-linejoin="round" />
+  <!-- Dorsal fin on top -->
+  <path d="M46,35 C52,22 64,23 64,38 Z" fill="#475569" stroke="#1E293B" stroke-width="2" stroke-linejoin="round" />
+  <!-- Rounded friendly catfish body -->
+  <path d="M16,56 C16,38 34,32 54,36 C68,39 76,47 76,56 C76,66 66,74 48,74 C28,74 16,68 16,56 Z" fill="#475569" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" />
+  <!-- Warm creamy belly -->
+  <path d="M21,62 C29,70 50,72 67,65 C59,72 44,74 30,71 C24,69 21,66 21,62 Z" fill="#CBD5E1" />
+  <!-- Cute darker river spots on back -->
+  <path d="M45.00,44.00 A4.00,2.60 0 1,0 53.00,44.00 A4.00,2.60 0 1,0 45.00,44.00 Z" fill="#334155" />
+  <path d="M57.00,48.00 A3.50,2.20 0 1,0 64.00,48.00 A3.50,2.20 0 1,0 57.00,48.00 Z" fill="#334155" />
+  <path d="M36.00,43.00 A3.20,2.00 0 1,0 42.40,43.00 A3.20,2.00 0 1,0 36.00,43.00 Z" fill="#334155" />
+  <!-- Side pectoral fin -->
+  <path d="M42,61 C47,63 51,70 46,75 C40,74 37,67 42,61 Z" fill="#64748B" stroke="#1E293B" stroke-width="1.8" stroke-linejoin="round" />
+  <!-- Bright cheerful eye -->
+  <path d="M25.50,48.00 A4.50,4.50 0 1,0 34.50,48.00 A4.50,4.50 0 1,0 25.50,48.00 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6" />
+  <path d="M26.80,48.20 A2.50,2.50 0 1,0 31.80,48.20 A2.50,2.50 0 1,0 26.80,48.20 Z" fill="#0F172A" />
+  <path d="M27.40,46.80 A1.00,1.00 0 1,0 29.40,46.80 A1.00,1.00 0 1,0 27.40,46.80 Z" fill="#FFFFFF" />
+  <!-- Rosy cheek & big happy catfish smile -->
+  <path d="M32.00,56.50 A3.60,2.20 0 1,0 39.20,56.50 A3.60,2.20 0 1,0 32.00,56.50 Z" fill="#FDA4AF" fill-opacity="0.7" />
+  <path d="M18,59 C23,64 31,64 35,60" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Iconic long expressive catfish whiskers (barbels) -->
+  <path d="M22,55 C14,49 7,52 5,45" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" />
+  <path d="M21,59 C12,60 6,66 4,62" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" />
+  <path d="M25,62 C18,68 13,75 10,73" fill="none" stroke="#334155" stroke-width="1.9" stroke-linecap="round" />
+  <path d="M29,63 C25,70 22,76 19,76" fill="none" stroke="#334155" stroke-width="1.7" stroke-linecap="round" />
+</svg>

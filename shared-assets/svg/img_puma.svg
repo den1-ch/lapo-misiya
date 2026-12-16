@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Ground shadow -->
+  <path d="M16.00,88.00 A34.00,5.50 0 1,0 84.00,88.00 A34.00,5.50 0 1,0 16.00,88.00 Z" fill="#B45309" fill-opacity="0.18" />
+  <!-- Long graceful curved tail with dark tip -->
+  <path d="M62,72 C76,74 88,64 88,48 C88,40 83,37 79,41 C77,44 79,50 77,56 C74,64 68,66 61,66 Z" fill="#D97706" stroke="#92400E" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M80,40 C84,37 89,40 88,47 C84,48 80,45 80,40 Z" fill="#451A03" />
+  <!-- Rounded feline ears with dark backs -->
+  <path d="M26,34 C22,22 30,17 39,24 Z" fill="#D97706" stroke="#92400E" stroke-width="2" stroke-linejoin="round" />
+  <path d="M28,31 C26,24 31,22 36,26 Z" fill="#FEF3C7" />
+  <path d="M74,34 C78,22 70,17 61,24 Z" fill="#D97706" stroke="#92400E" stroke-width="2" stroke-linejoin="round" />
+  <path d="M72,31 C74,24 69,22 64,26 Z" fill="#FEF3C7" />
+  <!-- Sleek sitting puma body -->
+  <path d="M33,60 C33,50 67,50 67,60 L70,83 C70,87 30,87 30,83 Z" fill="#EAB308" stroke="#A16207" stroke-width="2" />
+  <!-- Soft cream chest -->
+  <path d="M41,61 C41,56 59,56 59,61 L60,81 C60,84 40,84 40,81 Z" fill="#FEF9C3" />
+  <!-- Puma head -->
+  <path d="M26.00,45.00 A24.00,20.50 0 1,0 74.00,45.00 A24.00,20.50 0 1,0 26.00,45.00 Z" fill="#F59E0B" stroke="#A16207" stroke-width="2" />
+  <!-- Cream muzzle pads -->
+  <path d="M36.00,54.50 A8.50,6.50 0 1,0 53.00,54.50 A8.50,6.50 0 1,0 36.00,54.50 Z" fill="#FEF9C3" />
+  <path d="M47.00,54.50 A8.50,6.50 0 1,0 64.00,54.50 A8.50,6.50 0 1,0 47.00,54.50 Z" fill="#FEF9C3" />
+  <!-- Bright golden-green expressive eyes -->
+  <path d="M34.50,42.50 A4.50,4.50 0 1,0 43.50,42.50 A4.50,4.50 0 1,0 34.50,42.50 Z" fill="#1E293B" />
+  <path d="M56.50,42.50 A4.50,4.50 0 1,0 65.50,42.50 A4.50,4.50 0 1,0 56.50,42.50 Z" fill="#1E293B" />
+  <path d="M36.00,41.00 A1.50,1.50 0 1,0 39.00,41.00 A1.50,1.50 0 1,0 36.00,41.00 Z" fill="#FFFFFF" />
+  <path d="M58.00,41.00 A1.50,1.50 0 1,0 61.00,41.00 A1.50,1.50 0 1,0 58.00,41.00 Z" fill="#FFFFFF" />
+  <!-- Soft brow accents -->
+  <path d="M34,35 C37,33 41,33 43,35" fill="none" stroke="#92400E" stroke-width="1.8" stroke-linecap="round" />
+  <path d="M57,35 C59,33 63,33 66,35" fill="none" stroke="#92400E" stroke-width="1.8" stroke-linecap="round" />
+  <!-- Rosy triangle nose & friendly smile -->
+  <path d="M45,49 H55 L50,55 Z" fill="#BE123C" stroke="#881337" stroke-width="1.2" stroke-linejoin="round" />
+  <path d="M50,55 V58 C47,60 44,59 42,57" fill="none" stroke="#78350F" stroke-width="1.9" stroke-linecap="round" />
+  <path d="M50,58 C53,60 56,59 58,57" fill="none" stroke="#78350F" stroke-width="1.9" stroke-linecap="round" />
+  <!-- Whiskers -->
+  <path d="M22,51 L34,53" fill="none" stroke="#78350F" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M21,56 L34,56" fill="none" stroke="#78350F" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M78,51 L66,53" fill="none" stroke="#78350F" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M79,56 L66,56" fill="none" stroke="#78350F" stroke-width="1.5" stroke-linecap="round" />
+  <!-- Front paws -->
+  <path d="M36,79 C36,75 45,75 45,79 V85 C45,88 36,88 36,85 Z" fill="#F59E0B" stroke="#A16207" stroke-width="1.8" />
+  <path d="M55,79 C55,75 64,75 64,79 V85 C64,88 55,88 55,85 Z" fill="#F59E0B" stroke="#A16207" stroke-width="1.8" />
+</svg>

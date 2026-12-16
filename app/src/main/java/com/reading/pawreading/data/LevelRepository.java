@@ -90,12 +90,16 @@ public class LevelRepository {
         PHONEME_MAP.put("Ц", R.raw.snd_ts);
 
         SYLLABLE_MAP.put("БА", R.raw.snd_ba);
+        SYLLABLE_MAP.put("БИ", R.raw.snd_by);
+        SYLLABLE_MAP.put("БІ", R.raw.snd_bi);
         SYLLABLE_MAP.put("БО", R.raw.snd_bo);
+        SYLLABLE_MAP.put("БРА", R.raw.snd_bra);
         SYLLABLE_MAP.put("ВА", R.raw.snd_va);
         SYLLABLE_MAP.put("ВО", R.raw.snd_vo);
         SYLLABLE_MAP.put("ВУ", R.raw.snd_vu);
         SYLLABLE_MAP.put("ГА", R.raw.snd_ha);
         SYLLABLE_MAP.put("ГО", R.raw.snd_ho);
+        SYLLABLE_MAP.put("ГУ", R.raw.snd_hu);
         SYLLABLE_MAP.put("ДІ", R.raw.snd_di);
         SYLLABLE_MAP.put("ДА", R.raw.snd_da);
         SYLLABLE_MAP.put("ДИ", R.raw.snd_dy);
@@ -103,6 +107,7 @@ public class LevelRepository {
         SYLLABLE_MAP.put("ЖА", R.raw.snd_zha);
         SYLLABLE_MAP.put("ЖУ", R.raw.snd_zhu);
         SYLLABLE_MAP.put("ЗА", R.raw.snd_za);
+        SYLLABLE_MAP.put("ЗЕ", R.raw.snd_ze);
         SYLLABLE_MAP.put("ЗИ", R.raw.snd_zi);
         SYLLABLE_MAP.put("КІ", R.raw.snd_ki);
         SYLLABLE_MAP.put("КА", R.raw.snd_ka);
@@ -128,6 +133,7 @@ public class LevelRepository {
         SYLLABLE_MAP.put("ПА", R.raw.snd_pa);
         SYLLABLE_MAP.put("ПЕ", R.raw.snd_pe);
         SYLLABLE_MAP.put("ПО", R.raw.snd_po);
+        SYLLABLE_MAP.put("ПУ", R.raw.snd_pu);
         SYLLABLE_MAP.put("РІ", R.raw.snd_ri);
         SYLLABLE_MAP.put("РА", R.raw.snd_ra);
         SYLLABLE_MAP.put("РЕ", R.raw.snd_re);
@@ -145,6 +151,7 @@ public class LevelRepository {
         SYLLABLE_MAP.put("ХА", R.raw.snd_kha);
         SYLLABLE_MAP.put("ЦЯ", R.raw.snd_tsia);
         SYLLABLE_MAP.put("ЧА", R.raw.snd_cha);
+        SYLLABLE_MAP.put("ЧО", R.raw.snd_cho);
         SYLLABLE_MAP.put("ША", R.raw.snd_sha);
         SYLLABLE_MAP.put("ШИ", R.raw.snd_shy);
         SYLLABLE_MAP.put("ҐА", R.raw.snd_ga);
@@ -281,6 +288,7 @@ public class LevelRepository {
                 new WordTask(1, "СУП", "А", R.drawable.img_soup, R.raw.word_sup, "nature_food", "FLOAT_BUBBLES"),
                 new WordTask(1, "ЧАЙ", "О", R.drawable.img_tea, R.raw.word_chai, "nature_food", "WARM_HEARTS"),
                 new WordTask(1, "ЛІД", "А", R.drawable.img_ice, R.raw.word_lid, "nature_food", "FLOAT_BUBBLES"),
+                new WordTask(1, "СОМ", "А", R.drawable.img_catfish, R.raw.word_som, "animals", "FLOAT_BUBBLES"),
                 new WordTask(2, "МАМА", "О", R.drawable.img_mom, R.raw.word_mama, "family_home", "WARM_HEARTS"),
                 new WordTask(2, "ТАТО", "У", R.drawable.img_dad, R.raw.word_tato, "family_home", "WARM_HEARTS"),
                 new WordTask(2, "БАБА", "І", R.drawable.img_grandma, R.raw.word_baba, "family_home", "WARM_HEARTS"),
@@ -293,6 +301,8 @@ public class LevelRepository {
                 new WordTask(2, "НОГА", "У", R.drawable.img_leg, R.raw.word_noha, "body_tosia", "BOUNCE_JOY"),
                 new WordTask(2, "КОЗА", "И", R.drawable.img_goat, R.raw.word_koza, "animals", "BOUNCE_JOY"),
                 new WordTask(2, "МИША", "О", R.drawable.img_mouse, R.raw.word_mysha, "animals", "ZOOM_SPIN"),
+                new WordTask(2, "ПОНІ", "А", R.drawable.img_pony, R.raw.word_poni, "animals", "BOUNCE_JOY"),
+                new WordTask(2, "ЛАМА", "О", R.drawable.img_llama, R.raw.word_lama, "animals", "BOUNCE_JOY"),
                 new WordTask(3, "РИБА", "О", R.drawable.img_fish, R.raw.word_ryba, "animals", "FLOAT_BUBBLES"),
                 new WordTask(3, "СОВА", "У", R.drawable.img_owl, R.raw.word_sova, "animals", "FLUTTER_FLY"),
                 new WordTask(3, "ЖАБА", "І", R.drawable.img_frog, R.raw.word_zhaba, "animals", "BOUNCE_JOY"),
@@ -306,6 +316,7 @@ public class LevelRepository {
                 new WordTask(3, "МУХА", "О", R.drawable.img_fly, R.raw.word_mukha, "animals", "FLUTTER_FLY"),
                 new WordTask(3, "ДИНЯ", "О", R.drawable.img_melon, R.raw.word_dynia, "nature_food", "BOUNCE_JOY"),
                 new WordTask(3, "МИЛО", "А", R.drawable.img_soap, R.raw.word_mylo, "family_home", "FLOAT_BUBBLES"),
+                new WordTask(3, "ПУМА", "О", R.drawable.img_puma, R.raw.word_puma, "animals", "ZOOM_SPIN"),
                 new WordTask(4, "ЇЖАК", "О", R.drawable.img_hedgehog, R.raw.word_yizhak, "animals", "BOUNCE_JOY"),
                 new WordTask(4, "ПОЇЗД", "А", R.drawable.img_train, R.raw.word_poyizd, "family_home", "ZOOM_SPIN"),
                 new WordTask(4, "ҐАВА", "У", R.drawable.img_crow, R.raw.word_gava, "animals", "FLUTTER_FLY"),
@@ -316,11 +327,18 @@ public class LevelRepository {
                 new WordTask(4, "КОТИК", "А", R.drawable.img_kitten, R.raw.word_kotyk, "animals", "WARM_HEARTS"),
                 new WordTask(4, "ПЕСИК", "О", R.drawable.img_puppy_friend, R.raw.word_pesyk, "animals", "BOUNCE_JOY"),
                 new WordTask(4, "РАНОК", "У", R.drawable.img_morning, R.raw.word_ranok, "nature_food", "WARM_HEARTS"),
+                new WordTask(4, "ВОВК", "А", R.drawable.img_wolf, R.raw.word_vovk, "animals", "BOUNCE_JOY"),
+                new WordTask(4, "БИЧОК", "А", R.drawable.img_calf, R.raw.word_bychok, "animals", "BOUNCE_JOY"),
+                new WordTask(4, "КАЧКА", "О", R.drawable.img_duck, R.raw.word_kachka, "animals", "FLOAT_BUBBLES"),
+                new WordTask(4, "ГУСКА", "О", R.drawable.img_goose, R.raw.word_huska, "animals", "FLUTTER_FLY"),
+                new WordTask(4, "БІЛКА", "У", R.drawable.img_squirrel, R.raw.word_bilka, "animals", "BOUNCE_JOY"),
+                new WordTask(4, "ЗЕБРА", "О", R.drawable.img_zebra, R.raw.word_zebra, "animals", "ZOOM_SPIN"),
                 new WordTask(5, "МАШИНА", "О", R.drawable.img_car, R.raw.word_mashyna, "family_home", "ZOOM_SPIN"),
                 new WordTask(5, "МАЛИНА", "У", R.drawable.img_raspberry, R.raw.word_malyna, "nature_food", "WARM_HEARTS"),
                 new WordTask(5, "КОРОВА", "І", R.drawable.img_cow, R.raw.word_korova, "animals", "BOUNCE_JOY"),
                 new WordTask(5, "МОЛОКО", "А", R.drawable.img_milk, R.raw.word_moloko, "nature_food", "FLOAT_BUBBLES"),
-                new WordTask(5, "РАКЕТА", "У", R.drawable.img_rocket, R.raw.word_raketa, "family_home", "ZOOM_SPIN")
+                new WordTask(5, "РАКЕТА", "У", R.drawable.img_rocket, R.raw.word_raketa, "family_home", "ZOOM_SPIN"),
+                new WordTask(5, "БРАТИК", "О", R.drawable.img_brother, R.raw.word_bratyk, "family_home", "WARM_HEARTS")
         );
     }
 

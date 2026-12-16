@@ -393,6 +393,17 @@ def verify_svg_regressions() -> None:
         "ic_car_wheel.svg",
         "img_train.svg",
         "img_whale.svg",
+        "img_catfish.svg",
+        "img_pony.svg",
+        "img_llama.svg",
+        "img_puma.svg",
+        "img_wolf.svg",
+        "img_calf.svg",
+        "img_duck.svg",
+        "img_goose.svg",
+        "img_squirrel.svg",
+        "img_zebra.svg",
+        "img_brother.svg",
     ]
     for sname in critical_svgs:
         p = SHARED_SVG_DIR / sname
@@ -438,7 +449,7 @@ def verify_svg_regressions() -> None:
         raise RuntimeError("❌ Регресія bug-20261122-161642: WordBuilder має використовувати computeWordReadingChunks() для читання по складах!")
     cur_data = json.loads((REPO_ROOT / "shared-assets" / "content" / "curriculum.json").read_text(encoding="utf-8"))
     syl_map = cur_data.get("syllables", {})
-    for req_syl in ("МА", "ЛИ", "НА", "ШИ", "РО", "КЕ", "КІ", "ПЕ"):
+    for req_syl in ("МА", "ЛИ", "НА", "ШИ", "РО", "КЕ", "КІ", "ПЕ", "БИ", "ЧО", "ПУ", "ГУ", "БІ", "ЗЕ", "БРА"):
         if req_syl not in syl_map:
             raise RuntimeError(f"❌ Регресія bug-20261122-161642: у curriculum.json відсутній склад '{req_syl}'!")
         if not (SHARED_RAW_DIR / f"{syl_map[req_syl]}.wav").exists():
