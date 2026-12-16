@@ -84,13 +84,16 @@ flowchart LR
   - Іконка `store/google-play/assets/icon-512x512.png` (`512 × 512 px`, 32-bit RGBA PNG, `50.9 KB`), Feature Graphic `feature-graphic-{uk,en}-1024x500.png` (`1024 × 500 px`, 24-bit RGB без альфа-каналу).
   - 18 реальних Android-скріншотів у `store/google-play/screenshots/raw/{phone,tablet-7,tablet-10}/` (`Medium_Phone_API_37.0`, `Table_7_2gb`, `Tablet_10`) та 36 брендованих стор-скріншотів UK + EN у `store/google-play/screenshots/{uk,en}/{phone,tablet-7,tablet-10}/` (`1080×1920` для телефону, `1920×1080` для 7" і 10" планшетів, 24-bit RGB PNG без альфа-каналу; генератор `tools/generate_google_play_creatives.mjs`).
   - Метадані UK + EN із точним підрахунком символів у `store/google-play/listing_uk.md` та `store/google-play/listing_en.md` (App Name, Short Description, Full Description, Release Notes).
-- [ ] **2.8 Анкети Play Console:** *(детальний чекліст див. у [store-publishing.md](store-publishing.md))*
-  - Privacy Policy URL: `https://read.orbitatomlab.com/privacy`, email: `apps@orbitatomlab.com`.
-  - Data Safety: **«Дані користувачів не збираються й не передаються»**.
-  - Target Audience & Families Policy: **До 5 років** (+ 6–8 років), нуль реклами.
-  - IARC: очікувано **PEGI 3 / ESRB Everyone**.
-- [ ] **2.9 План Closed Testing (якщо акаунт Personal):**
-  - Залучити **16–18 тестерів** (запас поверх мінімуму **12**), протримати ≥12 активних тестерів **14 днів поспіль**, випустити мінімум 1 оновлення за відгуками, перевірити **Pre-launch report (Robo Test)** без крашів/ANR, подати заявку на Production Access і запустити поетапний реліз (`20% → 50% → 100%`).
+- [x] **2.8 Анкети Play Console:** *(виконано `2026-12-16` для `v5.24` / `vc 51`; детальний чекліст див. у [store-publishing.md](store-publishing.md))*
+  - Privacy Policy URL: `https://read.orbitatomlab.com/privacy`, email: `apps@orbitatomlab.com`, website: `https://read.orbitatomlab.com`.
+  - Data Safety: **«Дані користувачів не збираються й не передаються»** (`No`), App Access: без обмежень (`No`).
+  - Target Audience & Families Policy: **5 and under** + **6–8**, нуль реклами (Teacher Approved відкладено на після Production).
+  - IARC: **PEGI 3 / ESRB Everyone / USK 0**; Main Store Listing (UK + EN) та Store Settings (`Games → Educational`) збережено.
+  - Створено локальний Upload Keystore (`~/keystores/lapomisiya-upload.jks`), зібрано й підписано `app-release.aab` (`8.8 MB`, `jar verified.`), активовано **Internal testing**.
+- [ ] **2.9 План Closed Testing (якщо акаунт Personal):** *(⏳ реліз `v5.24` / `vc 51` відправлено на перевірку Google `2026-12-16`)*
+  - [x] Перевести збірку на **Closed testing** та відправити зміни на перевірку (**Send changes for review**).
+  - [ ] Дочекатися першої перевірки Families Policy (3–7 днів) і перевірити **Pre-launch report (Robo Test)** без крашів/ANR.
+  - [ ] Залучити **16–18 тестерів** (запас поверх мінімуму **12**), протримати ≥12 активних тестерів **14 днів поспіль**, випустити мінімум 1 оновлення за відгуками, подати заявку на Production Access і запустити поетапний реліз (`20% → 50% → 100%`).
 
 ---
 
