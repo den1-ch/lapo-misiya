@@ -80,6 +80,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
     private final List<SyllableTrainTask.WagonOption> currentOptions = new ArrayList<>();
 
     private boolean isCoupled = false;
+    private boolean handlingTouchTap = false;
     private int activePointerId = MotionEvent.INVALID_POINTER_ID;
     private int touchSlop;
     private int wrongWagonTries = 0;
@@ -324,6 +325,10 @@ public class SyllableTrainActivity extends BaseChildActivity {
             wagon.setTextSize(TypedValue.COMPLEX_UNIT_PX, wagonTextPx);
             wagon.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
             wagon.setElevation(dpToPx(5));
+            wagon.setClickable(true);
+            wagon.setFocusable(true);
+            wagon.setContentDescription(getString(R.string.a11y_syllable_tile_fmt, option.getSyllable()));
+            wagon.setOnClickListener(v -> handleWagonClick((TextView) v, option));
 
             attachWagonTouch(wagon, option);
             wagonsPoolContainer.addView(wagon);
@@ -429,18 +434,26 @@ public class SyllableTrainActivity extends BaseChildActivity {
         wagon.setRotation(0f);
         tvWagonSlot.setScaleX(1f);
         tvWagonSlot.setScaleY(1f);
-        double dist = Math.hypot(dx, dy);
-        boolean droppedNearSlot = true;
-        if (dist >= touchSlop * 1.5) {
-            Rect sRect = getScreenRect(tvWagonSlot);
-            sRect.inset(-dpToPx(42), -dpToPx(42));
-            droppedNearSlot = Rect.intersects(getScreenRect(wagon), sRect);
+        if (Math.hypot(dx, dy) < touchSlop * 1.5) {
+            handlingTouchTap = true;
+            try { wagon.performClick(); } finally { handlingTouchTap = false; }
+            return;
         }
-        if (droppedNearSlot && option.isCorrect()) {
-            onWagonCoupled(wagon, option);
-        } else {
-            onWrongWagon(wagon, dist >= touchSlop * 1.5);
+        Rect sRect = getScreenRect(tvWagonSlot);
+        sRect.inset(-dpToPx(42), -dpToPx(42));
+        if (Rect.intersects(getScreenRect(wagon), sRect) && option.isCorrect()) onWagonCoupled(wagon, option);
+        else onWrongWagon(wagon, true);
+    }
+
+    private void handleWagonClick(TextView wagon, SyllableTrainTask.WagonOption option) {
+        if (isCoupled || !wagon.isEnabled()) return;
+        if (!handlingTouchTap) {
+            resetHintTimer();
+            cancelHintAnimation();
+            soundManager.playSound(option.getAudioResId());
         }
+        if (option.isCorrect()) onWagonCoupled(wagon, option);
+        else onWrongWagon(wagon, false);
     }
 
     private void cancelWagonDragNeutrally(View v) {

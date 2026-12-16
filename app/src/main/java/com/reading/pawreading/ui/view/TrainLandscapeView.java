@@ -43,6 +43,7 @@ public class TrainLandscapeView extends View {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path hillPath = new Path();
+    private final Path clipRoundPath = new Path();
     private final RectF oval = new RectF();
 
     private final List<SteamCloud> steamClouds = new ArrayList<>();
@@ -53,6 +54,7 @@ public class TrainLandscapeView extends View {
     private float scrollOffsetDp = 0f;
     private float speedMultiplier = 1.0f;
     private float boostTimerSec = 0f;
+    private int cachedW = -1;
     private int cachedH = -1;
 
     public TrainLandscapeView(Context context) {
@@ -130,7 +132,8 @@ public class TrainLandscapeView extends View {
         float t = (now - birthMs) / 1000f;
         float d = getResources().getDisplayMetrics().density;
 
-        if (h != cachedH) {
+        if (w != cachedW || h != cachedH) {
+            cachedW = w;
             cachedH = h;
             skyPaint.setShader(new LinearGradient(
                     0f, 0f, 0f, h,
@@ -138,6 +141,9 @@ public class TrainLandscapeView extends View {
                     new float[]{0f, 0.55f, 1f},
                     Shader.TileMode.CLAMP
             ));
+            clipRoundPath.reset();
+            oval.set(0f, 0f, w, h);
+            clipRoundPath.addRoundRect(oval, 18f * d, 18f * d, Path.Direction.CW);
         }
 
         if (boostTimerSec > 0f) {
@@ -148,9 +154,12 @@ public class TrainLandscapeView extends View {
         }
         scrollOffsetDp = (scrollOffsetDp + dt * 18f * speedMultiplier) % 360f;
 
+        // Обрізаємо пейзаж за заокругленим контуром, щоб декорації не виглядали за межі білої картки
+        canvas.save();
+        canvas.clipPath(clipRoundPath);
+
         // 1. Ніжне небо долини
-        oval.set(0f, 0f, w, h);
-        canvas.drawRoundRect(oval, 18f * d, 18f * d, skyPaint);
+        canvas.drawRect(0f, 0f, w, h, skyPaint);
 
         // 2. Далекий смарагдовий пагорб
         hillPath.reset();
@@ -189,6 +198,7 @@ public class TrainLandscapeView extends View {
 
         // 4. Кольорові хмаринки пари та золоті іскри магнітної зчіпки
         stepAndDrawSteamAndSparks(canvas, d, dt);
+        canvas.restore();
 
         if (isShown() && ValueAnimator.areAnimatorsEnabled()) {
             postInvalidateOnAnimation();

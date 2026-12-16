@@ -433,6 +433,32 @@ public class SyllableTrainActivityRobolectricTest {
         assertEquals(0f, puff2.getAlpha(), 0.01f);
     }
 
+    @Test
+    public void wagonTilesAreAccessibleClickableAndPerformClickCouplesCorrectWagon() {
+        SyllableTrainActivity activity = launchActivity();
+        SyllableTrainTask firstTask = tasks.get(0);
+        LinearLayout pool = activity.findViewById(R.id.wagonsPoolContainer);
+        assertTrue(pool.getChildCount() >= 3);
+        for (int i = 0; i < pool.getChildCount(); i++) {
+            TextView tv = (TextView) pool.getChildAt(i);
+            assertTrue("Вагончик має бути clickable для a11y", tv.isClickable());
+            assertTrue("Вагончик має бути focusable для a11y", tv.isFocusable());
+            assertEquals(activity.getString(R.string.a11y_syllable_tile_fmt, tv.getText().toString()),
+                    tv.getContentDescription());
+        }
+
+        TextView wrongWagon = findWagon(activity, firstTask.getSecondSyllable(), false);
+        assertNotNull(wrongWagon);
+        assertTrue(wrongWagon.performClick());
+        assertFalse((boolean) ReflectionHelpers.getField(activity, "isCoupled"));
+
+        TextView correctWagon = findWagon(activity, firstTask.getSecondSyllable(), true);
+        assertNotNull(correctWagon);
+        assertTrue(correctWagon.performClick());
+        assertTrue("Прямий performClick() має зчіплювати правильний вагончик",
+                (boolean) ReflectionHelpers.getField(activity, "isCoupled"));
+    }
+
     private SyllableTrainActivity launchActivity() {
         controller = Robolectric.buildActivity(SyllableTrainActivity.class).setup();
         mainLooper.idle();

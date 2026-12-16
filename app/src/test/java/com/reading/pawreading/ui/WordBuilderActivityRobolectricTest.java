@@ -604,6 +604,30 @@ public class WordBuilderActivityRobolectricTest {
         assertTrue(activity.isFinishing());
     }
 
+    @Test
+    public void letterTilesAreAccessibleClickableAndPerformClickPlacesLetter() {
+        WordBuilderActivity activity = launchActivity();
+        unlockIntroViaPauseResume();
+
+        LinearLayout pool = activity.findViewById(R.id.lettersPoolContainer);
+        assertTrue(pool.getChildCount() >= 3);
+        for (int i = 0; i < pool.getChildCount(); i++) {
+            TextView tile = (TextView) pool.getChildAt(i);
+            assertTrue("Плитка літери має бути clickable для a11y", tile.isClickable());
+            assertTrue("Плитка літери має бути focusable для a11y", tile.isFocusable());
+            assertEquals(activity.getString(R.string.a11y_letter_tile_fmt, tile.getText().toString()),
+                    tile.getContentDescription());
+        }
+
+        String firstChar = String.valueOf(LevelRepository.getWordsForRound(1).get(0).getTargetWord().charAt(0));
+        mainLooper.idleFor(Duration.ofMillis(400L));
+        TextView matchingTile = UiTestSupport.findFirstTextViewWithText(pool, firstChar, true);
+        assertNotNull(matchingTile);
+        assertTrue(matchingTile.performClick());
+        boolean[] filled = ReflectionHelpers.getField(activity, "slotFilled");
+        assertTrue("Прямий performClick() має ставити літеру в перший слот", filled[0]);
+    }
+
     private WordBuilderActivity launchActivity() {
         controller = Robolectric.buildActivity(WordBuilderActivity.class).setup();
         mainLooper.idle();

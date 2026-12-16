@@ -492,14 +492,15 @@ public class BridgeRiverView extends View {
         cachedFrog2Y = h * 0.85f;
         drawLilyPadWithFrog(canvas, cachedFrog2X, cachedFrog2Y, d, frog2JumpProgress);
 
-        // Спокійні жовті качечки з V-подібним слідом на воді (завжди нижче h * 0.28f)
+        // Спокійні жовті качечки з V-подібним слідом на воді (завжди всередині водної поверхні річки)
         float minDuckY = h * 0.28f + 18f * d;
+        float maxDuckY = Math.max(minDuckY, h - 18f * d);
         cachedDuck1X = riverLeft + riverSpan * (0.54f + 0.09f * (float) Math.sin(animPhase));
-        cachedDuck1Y = Math.max(minDuckY, h * (0.35f + 0.012f * (float) Math.cos(animPhase)) - duck1Bounce * 8f * d);
+        cachedDuck1Y = Math.min(maxDuckY, Math.max(minDuckY, h * (0.35f + 0.012f * (float) Math.cos(animPhase)) - duck1Bounce * 8f * d));
         drawDuckling(canvas, cachedDuck1X, cachedDuck1Y, d, Math.cos(animPhase) >= 0, duck1Bounce);
 
         cachedDuck2X = riverLeft + riverSpan * (0.44f + 0.10f * (float) Math.cos(animPhase));
-        cachedDuck2Y = Math.max(minDuckY, h * (0.77f + 0.015f * (float) Math.sin(animPhase)) - duck2Bounce * 8f * d);
+        cachedDuck2Y = Math.min(maxDuckY, Math.max(minDuckY, h * (0.77f + 0.015f * (float) Math.sin(animPhase)) - duck2Bounce * 8f * d));
         drawDuckling(canvas, cachedDuck2X, cachedDuck2Y, d, -Math.sin(animPhase) >= 0, duck2Bounce);
 
         // 4. Лівий берег старту (піщана облямівка + зелений пагорб)

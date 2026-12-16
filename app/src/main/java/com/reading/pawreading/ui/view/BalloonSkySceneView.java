@@ -174,13 +174,15 @@ public class BalloonSkySceneView extends View {
     }
 
     private void drawSunbeams(Canvas canvas, int w, int h, float d, float t) {
-        float sunX = w * 0.88f;
-        float sunY = h * 0.06f;
+        float glowR = Math.min(54f * d, Math.min(w, h) * 0.14f);
+        float coreR = glowR * 0.48f;
+        float sunX = Math.max(glowR + 8f * d, Math.min(w - glowR - 12f * d, w * 0.86f));
+        float sunY = Math.max(glowR + 12f * d, h * 0.14f);
 
         fillPaint.setColor(0x38FEF08A);
-        canvas.drawCircle(sunX, sunY, 54f * d, fillPaint);
+        canvas.drawCircle(sunX, sunY, glowR, fillPaint);
         fillPaint.setColor(0xCCFDE047);
-        canvas.drawCircle(sunX, sunY, 26f * d, fillPaint);
+        canvas.drawCircle(sunX, sunY, coreR, fillPaint);
 
         // Дві прозорі світлові смуги променів
         float shimmer = 0.08f + 0.04f * (float) Math.sin(t * 1.6f);
@@ -188,15 +190,15 @@ public class BalloonSkySceneView extends View {
         fillPaint.setAlpha((int) (shimmer * 255f));
 
         rayPath.reset();
-        rayPath.moveTo(sunX - 10f * d, sunY);
-        rayPath.lineTo(sunX + 24f * d, sunY);
+        rayPath.moveTo(sunX - coreR * 0.38f, sunY);
+        rayPath.lineTo(sunX + coreR * 0.92f, sunY);
         rayPath.lineTo(w * 0.34f, h);
         rayPath.lineTo(w * 0.14f, h);
         rayPath.close();
         canvas.drawPath(rayPath, fillPaint);
 
         rayPath.reset();
-        rayPath.moveTo(sunX - 24f * d, sunY);
+        rayPath.moveTo(sunX - coreR * 0.92f, sunY);
         rayPath.lineTo(sunX, sunY);
         rayPath.lineTo(w * 0.72f, h);
         rayPath.lineTo(w * 0.54f, h);

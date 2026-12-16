@@ -86,6 +86,7 @@ public class WordBuilderActivity extends BaseChildActivity {
     private boolean isCharacterRevealed = false;
     private boolean isPromptPlaying = false;
     private boolean replacingPrompt = false;
+    private boolean handlingTouchTap = false;
     private long lastTapTimestamp = 0L;
     private int activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
     private int touchSlop;
@@ -468,6 +469,10 @@ public class WordBuilderActivity extends BaseChildActivity {
             tile.setTextSize(TypedValue.COMPLEX_UNIT_SP, spec.textSp);
             tile.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
             tile.setElevation(dpToPx(5));
+            tile.setClickable(true);
+            tile.setFocusable(true);
+            tile.setContentDescription(getString(R.string.a11y_letter_tile_fmt, letter));
+            tile.setOnClickListener(v -> handleTileClick((TextView) v, letter));
 
             attachTileTouchListener(tile, letter);
             lettersPoolContainer.addView(tile);
@@ -555,10 +560,21 @@ public class WordBuilderActivity extends BaseChildActivity {
         activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
         tile.setRotation(0f);
         if (Math.hypot(totalDx, totalDy) < touchSlop * 1.5) {
-            handleTileTap(tile, letter);
+            handlingTouchTap = true;
+            try { tile.performClick(); } finally { handlingTouchTap = false; }
         } else {
             handleTileDrop(tile, letter);
         }
+    }
+
+    private void handleTileClick(TextView tile, String letter) {
+        if (isWordCompleted || isPromptPlaying || !tile.isEnabled()) return;
+        if (!handlingTouchTap) {
+            resetIdleHintTimer();
+            cancelHintAnimation();
+            soundManager.playSound(LevelRepository.getPhonemeSoundRes(letter));
+        }
+        handleTileTap(tile, letter);
     }
 
     private void cancelTileDragNeutrally(View v) {

@@ -209,35 +209,39 @@ public class SceneAndMascotViewsRobolectricTest {
         float d = host.getResources().getDisplayMetrics().density;
         int[][] viewports = {{1080, 2400}, {800, 380}};
 
-        for (int[] vp : viewports) {
-            int w = vp[0];
-            int h = vp[1];
-            measureAndLayout(river, w, h);
-            float riverLeft = w * 0.24f;
-            float riverRight = w * 0.74f;
-            float minSafeCenterY = h * 0.28f + 12f * d;
+        for (boolean fork : new boolean[]{false, true}) {
+            river.setForkMode(fork);
+            for (int[] vp : viewports) {
+                int w = vp[0];
+                int h = vp[1];
+                measureAndLayout(river, w, h);
+                float riverLeft = w * 0.24f;
+                float riverRight = w * 0.74f;
+                float minSafeCenterY = h * 0.28f + 12f * d;
+                float maxSafeCenterY = h - 12f * d;
 
-            for (int step = 0; step < 24; step++) {
-                float phase = (float) (step * Math.PI / 12.0);
-                ReflectionHelpers.setField(river, "animPhase", phase);
-                for (float bounce : new float[]{0f, 1f}) {
-                    ReflectionHelpers.setField(river, "duck1Bounce", bounce);
-                    ReflectionHelpers.setField(river, "duck2Bounce", bounce);
-                    drawToBitmap(river, w, h);
+                for (int step = 0; step < 24; step++) {
+                    float phase = (float) (step * Math.PI / 12.0);
+                    ReflectionHelpers.setField(river, "animPhase", phase);
+                    for (float bounce : new float[]{0f, 1f}) {
+                        ReflectionHelpers.setField(river, "duck1Bounce", bounce);
+                        ReflectionHelpers.setField(river, "duck2Bounce", bounce);
+                        drawToBitmap(river, w, h);
 
-                    float d1x = ReflectionHelpers.getField(river, "cachedDuck1X");
-                    float d1y = ReflectionHelpers.getField(river, "cachedDuck1Y");
-                    float d2x = ReflectionHelpers.getField(river, "cachedDuck2X");
-                    float d2y = ReflectionHelpers.getField(river, "cachedDuck2Y");
+                        float d1x = ReflectionHelpers.getField(river, "cachedDuck1X");
+                        float d1y = ReflectionHelpers.getField(river, "cachedDuck1Y");
+                        float d2x = ReflectionHelpers.getField(river, "cachedDuck2X");
+                        float d2y = ReflectionHelpers.getField(river, "cachedDuck2Y");
 
-                    assertTrue("Качечка 1 не має вилітати вище річки (phase=" + phase + ", h=" + h + ")",
-                            d1y >= minSafeCenterY && d1y < h);
-                    assertTrue("Качечка 1 має залишатися між берегами",
-                            d1x > riverLeft && d1x < riverRight);
-                    assertTrue("Качечка 2 не має вилітати вище річки",
-                            d2y >= minSafeCenterY && d2y < h);
-                    assertTrue("Качечка 2 має залишатися між берегами",
-                            d2x > riverLeft && d2x < riverRight);
+                        assertTrue("Качечка 1 має лишатися у воді (fork=" + fork + ", phase=" + phase + ", h=" + h + ")",
+                                d1y >= minSafeCenterY && d1y <= maxSafeCenterY);
+                        assertTrue("Качечка 1 має залишатися між берегами",
+                                d1x > riverLeft && d1x < riverRight);
+                        assertTrue("Качечка 2 має лишатися у воді (fork=" + fork + ")",
+                                d2y >= minSafeCenterY && d2y <= maxSafeCenterY);
+                        assertTrue("Качечка 2 має залишатися між берегами",
+                                d2x > riverLeft && d2x < riverRight);
+                    }
                 }
             }
         }

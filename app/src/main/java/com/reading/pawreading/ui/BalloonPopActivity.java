@@ -358,21 +358,17 @@ public class BalloonPopActivity extends BaseChildActivity {
 
             soundManager.playEffectPitched(R.raw.snd_pop, 1.15f, 0.95f);
 
-            // Ефект «Sparkle Puff & Float Strings» точно в місці лопання кульки!
-            float popCx = balloonView.getX() + balloonView.getWidth() * 0.5f;
-            float popCy = balloonView.getY() + balloonView.getHeight() * 0.36f;
-            if (balloonSkySceneView != null) {
-                balloonSkySceneView.spawnPopEffect(popCx, popCy, tapped.foilView.getPrimaryColor());
-            }
-
-            int[] winLoc = new int[2], confLoc = new int[2];
+            int[] winLoc = new int[2], targetLoc = new int[2];
             balloonView.getLocationInWindow(winLoc);
-            confettiView.getLocationInWindow(confLoc);
-            confettiView.burstAt(
-                    winLoc[0] - confLoc[0] + balloonView.getWidth() * 0.5f,
-                    winLoc[1] - confLoc[1] + balloonView.getHeight() * 0.36f,
-                    (currentIndex % 2 == 0) ? ConfettiView.Theme.DANDELION_PUFFS : ConfettiView.Theme.RAINBOW_STARS
-            );
+            float halfW = balloonView.getWidth() * 0.5f, popOffsetY = balloonView.getHeight() * 0.36f;
+            if (balloonSkySceneView != null) {
+                balloonSkySceneView.getLocationInWindow(targetLoc);
+                balloonSkySceneView.spawnPopEffect(winLoc[0] - targetLoc[0] + halfW,
+                        winLoc[1] - targetLoc[1] + popOffsetY, tapped.foilView.getPrimaryColor());
+            }
+            confettiView.getLocationInWindow(targetLoc);
+            confettiView.burstAt(winLoc[0] - targetLoc[0] + halfW, winLoc[1] - targetLoc[1] + popOffsetY,
+                    (currentIndex % 2 == 0) ? ConfettiView.Theme.DANDELION_PUFFS : ConfettiView.Theme.RAINBOW_STARS);
 
             balloonView.animate().scaleX(1.48f).scaleY(1.48f).alpha(0f).setDuration(200).start();
 

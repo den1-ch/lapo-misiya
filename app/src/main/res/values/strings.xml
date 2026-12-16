@@ -30,6 +30,8 @@
     <string name="dragging_sound_fmt">«%1$s-%2$s-%2$s…»</string>
     <string name="balloon_find_fmt">Знайди: %1$s</string>
     <string name="train_coupled_fmt">%1$s + %2$s = %3$s!</string>
+    <string name="a11y_syllable_tile_fmt">Склад %1$s</string>
+    <string name="a11y_letter_tile_fmt">Літера %1$s</string>
     <string name="bonus_bubble_title">Свято бульбашок! 🫧</string>
 
     <!-- Батьківський куточок -->

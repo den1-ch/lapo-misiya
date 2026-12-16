@@ -125,9 +125,11 @@ public class StickerBookActivity extends BaseChildActivity {
         int totalUnlocked = progressManager.getUnlockedWordsCount();
         tvStickerCount.setText(getString(R.string.sticker_progress_fmt, totalUnlocked, totalList.size()));
 
-        // Верхня стрічка тематичних вкладок колекцій із Золотими значками 🏆
+        // Верхня стрічка тематичних вкладок колекцій на всю ширину без вертикального обрізання правого чипа
+        int sidePadding = getResources().getDimensionPixelSize(R.dimen.game_content_side_padding);
         HorizontalScrollView tabsScroll = new HorizontalScrollView(this);
         tabsScroll.setHorizontalScrollBarEnabled(false);
+        tabsScroll.setClipToPadding(false);
         tabsScroll.setMotionEventSplittingEnabled(false);
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -138,13 +140,21 @@ public class StickerBookActivity extends BaseChildActivity {
 
         LinearLayout tabsRow = new LinearLayout(this);
         tabsRow.setOrientation(LinearLayout.HORIZONTAL);
+        tabsRow.setClipToPadding(false);
+        tabsRow.setPadding(sidePadding, 0, sidePadding, 0);
         tabsRow.setMotionEventSplittingEnabled(false);
-        tabsRow.addView(createThemeTabChip("all", "🌟 Усі (" + totalUnlocked + "/" + totalList.size() + ")"));
-        for (LevelRepository.ThemeInfo ti : LevelRepository.getThemes()) {
+        List<LevelRepository.ThemeInfo> themes = LevelRepository.getThemes();
+        tabsRow.addView(createThemeTabChip("all", "🌟 Усі (" + totalUnlocked + "/" + totalList.size() + ")", themes.isEmpty()));
+        for (int tiIdx = 0; tiIdx < themes.size(); tiIdx++) {
+            LevelRepository.ThemeInfo ti = themes.get(tiIdx);
             int themeTotal = LevelRepository.getWordsForTheme(ti.id).size();
             int themeDone = progressManager.getUnlockedWordsCountForTheme(ti.id);
             String prefix = progressManager.isThemeCompleted(ti.id) ? "🏆 " : "";
-            tabsRow.addView(createThemeTabChip(ti.id, prefix + ti.icon + " " + ti.title + " (" + themeDone + "/" + themeTotal + ")"));
+            tabsRow.addView(createThemeTabChip(
+                    ti.id,
+                    prefix + ti.icon + " " + ti.title + " (" + themeDone + "/" + themeTotal + ")",
+                    tiIdx == themes.size() - 1
+            ));
         }
         tabsScroll.addView(tabsRow);
         rowsContainer.addView(tabsScroll);
@@ -162,6 +172,8 @@ public class StickerBookActivity extends BaseChildActivity {
             if (i % columns == 0) {
                 currentRow = new LinearLayout(this);
                 currentRow.setOrientation(LinearLayout.HORIZONTAL);
+                currentRow.setClipToPadding(false);
+                currentRow.setPadding(sidePadding, 0, sidePadding, 0);
                 currentRow.setMotionEventSplittingEnabled(false);
                 LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -264,13 +276,15 @@ public class StickerBookActivity extends BaseChildActivity {
         return card;
     }
 
-    private View createThemeTabChip(String themeId, String title) {
+    private View createThemeTabChip(String themeId, String title, boolean isLast) {
         TextView chip = new TextView(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 dpToPx(40)
         );
-        lp.setMarginEnd(dpToPx(8));
+        if (!isLast) {
+            lp.setMarginEnd(dpToPx(8));
+        }
         chip.setLayoutParams(lp);
         boolean active = themeId.equals(activeThemeId);
         stylePillChip(chip, active);

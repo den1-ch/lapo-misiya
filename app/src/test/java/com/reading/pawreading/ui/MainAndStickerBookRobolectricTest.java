@@ -385,7 +385,13 @@ public class MainAndStickerBookRobolectricTest {
         assertFalse(((ViewGroup) activity.findViewById(R.id.btnHome).getParent()).isMotionEventSplittingEnabled());
         HorizontalScrollView tabsScroll = (HorizontalScrollView) rows.getChildAt(0);
         assertFalse(tabsScroll.isMotionEventSplittingEnabled());
-        assertFalse(((ViewGroup) tabsScroll.getChildAt(0)).isMotionEventSplittingEnabled());
+        assertFalse("HorizontalScrollView чипів має не обрізати padding", tabsScroll.getClipToPadding());
+        View tabsRow = tabsScroll.getChildAt(0);
+        assertFalse(((ViewGroup) tabsRow).isMotionEventSplittingEnabled());
+        int expectedSidePad = activity.getResources().getDimensionPixelSize(R.dimen.game_content_side_padding);
+        assertEquals("Горизонтальний відступ чипів перенесено у padding внутрішнього контейнера",
+                expectedSidePad, tabsRow.getPaddingLeft());
+        assertEquals(expectedSidePad, tabsRow.getPaddingRight());
         assertTrue(rows.getChildCount() >= 2);
         for (int i = 1; i < rows.getChildCount(); i++) {
             assertFalse("Рядок наклейок #" + i + " має вимикати splitMotionEvents",

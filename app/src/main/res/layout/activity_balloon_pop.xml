@@ -6,30 +6,26 @@
     android:background="@color/sky_bg_mid"
     android:splitMotionEvents="false">
 
+    <!-- 3-рівневий паралакс-небосхил edge-to-edge із сонцем, променями, монгольф'єрами та галявиною -->
+    <com.reading.pawreading.ui.view.BalloonSkySceneView
+        android:id="@+id/balloonSkySceneView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <FrameLayout
         android:id="@+id/safeContentContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:splitMotionEvents="false">
 
-        <!-- Небесна галявина з паралаксом, де плавно летять 3D-фольговані кульки -->
+        <!-- Небесна зона польоту 3D-фольгованих кульок (без зовнішньої рамки, що зрізала сонце) -->
         <FrameLayout
             android:id="@+id/balloonSkyArea"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/game_content_side_padding"
             android:layout_marginTop="@dimen/game_content_top_padding"
-            android:layout_marginEnd="@dimen/game_content_side_padding"
-            android:layout_marginBottom="@dimen/game_content_bottom_padding"
-            android:background="@drawable/bg_sky_scene"
             android:clipChildren="true"
             android:splitMotionEvents="false">
-
-            <!-- 3-рівневий паралакс-небосхил із променями сонця, монгольф'єрами та плануючими стрічками -->
-            <com.reading.pawreading.ui.view.BalloonSkySceneView
-                android:id="@+id/balloonSkySceneView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
 
             <!-- Хмаринки -->
             <ImageView
