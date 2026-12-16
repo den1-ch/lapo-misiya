@@ -80,9 +80,10 @@ flowchart LR
 - [x] **2.6 Оптимізація розміру бандла (`app-release.aab` < 9 MiB, без порушення SSOT `.wav`):** *(виконано в `v5.11` / `vc 38`)* — прибрано `Lottie` і `confetti.json`, замінено на `bg_celebration_ring.xml` + нативний `AnimatorSet`; розмір `app-release.aab` зменшено до **`8.78 MiB` (`9 207 418` байт)**. Конвертацію `.wav` → `.ogg` свідомо пропущено для збереження SSOT `shared-assets/res/raw/*.wav`.
 
 ### 4.3 Вітрина Google Play та Closed Testing (12 тестерів / 14 днів)
-- [ ] **2.7 Підготовка креативів і текстів (UK + EN):**
-  - Іконка `512 × 512 px` (32-bit PNG), Feature Graphic `1024 × 500 px`, 6–8 скріншотів для телефону, 2–4 скріншоти для 7" і 10" планшетів.
-  - Метадані UK + EN: назва (≤30 симв.), короткий опис (≤80 симв.), повний опис (≤4000 симв.).
+- [x] **2.7 Підготовка креативів і текстів (UK + EN):** *(виконано в `v5.24` / `store/google-play/`)*
+  - Іконка `store/google-play/assets/icon-512x512.png` (`512 × 512 px`, 32-bit RGBA PNG, `50.9 KB`), Feature Graphic `feature-graphic-{uk,en}-1024x500.png` (`1024 × 500 px`, 24-bit RGB без альфа-каналу).
+  - 18 реальних Android-скріншотів у `store/google-play/screenshots/raw/{phone,tablet-7,tablet-10}/` (`Medium_Phone_API_37.0`, `Table_7_2gb`, `Tablet_10`) та 36 брендованих стор-скріншотів UK + EN у `store/google-play/screenshots/{uk,en}/{phone,tablet-7,tablet-10}/` (`1080×1920` для телефону, `1920×1080` для 7" і 10" планшетів, 24-bit RGB PNG без альфа-каналу; генератор `tools/generate_google_play_creatives.mjs`).
+  - Метадані UK + EN із точним підрахунком символів у `store/google-play/listing_uk.md` та `store/google-play/listing_en.md` (App Name, Short Description, Full Description, Release Notes).
 - [ ] **2.8 Анкети Play Console:** *(детальний чекліст див. у [store-publishing.md](store-publishing.md))*
   - Privacy Policy URL: `https://read.orbitatomlab.com/privacy`, email: `apps@orbitatomlab.com`.
   - Data Safety: **«Дані користувачів не збираються й не передаються»**.
