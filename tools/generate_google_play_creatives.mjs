@@ -846,7 +846,9 @@ async function generateScreenshotCards(page) {
           rawDataUri,
           isLandscape,
         });
-        const dst = path.join(OUT_SHOTS_DIR, locale, formFactor, `${card.id}.png`);
+        const ffTag = formFactor.replace('-', '');
+        const fileName = locale === 'en' ? `en_${ffTag}_${card.id}.png` : `${card.id}.png`;
+        const dst = path.join(OUT_SHOTS_DIR, locale, formFactor, fileName);
         await renderHtmlToRgb24Png(page, html, outW, outH, dst);
         renderedCount += 1;
       }
