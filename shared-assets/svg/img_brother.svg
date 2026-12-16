@@ -1,40 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
-  <!-- Fresh mint-sky cameo medallion matching img_dad.svg & img_mom.svg -->
-  <path d="M6.00,50.00 A44.00,44.00 0 1,0 94.00,50.00 A44.00,44.00 0 1,0 6.00,50.00 Z" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="2.5" />
-  <!-- Playful emerald-green striped T-shirt shoulders -->
-  <path d="M22,86 C24,73 35,68 50,68 C65,68 76,73 78,86 A44,44 0 0,1 22,86 Z" fill="#10B981" stroke="#047857" stroke-width="2" />
-  <path d="M26,79 H74" fill="none" stroke="#FEF08A" stroke-width="3.0" stroke-linecap="round" />
-  <path d="M31,85 H69" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
-  <!-- Crisp rounded neckline -->
-  <path d="M40,69 C45,75 55,75 60,69 C56,77 44,77 40,69 Z" fill="#FFFFFF" />
+  <!-- Crisp sky-blue cameo medallion matching img_dad.svg & img_mom.svg -->
+  <path d="M6.00,50.00 A44.00,44.00 0 1,0 94.00,50.00 A44.00,44.00 0 1,0 6.00,50.00 Z" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2.5" />
+  <!-- Sporty boy raglan hoodie / T-shirt -->
+  <path d="M21,86 C23,72 34,67 50,67 C66,67 77,72 79,86 A44,44 0 0,1 21,86 Z" fill="#2563EB" stroke="#1E40AF" stroke-width="2" />
+  <!-- Darker navy raglan sleeves -->
+  <path d="M21,86 C23,75 29,70 37,68 L33,89 A44,44 0 0,1 21,86 Z" fill="#1D4ED8" />
+  <path d="M79,86 C77,75 71,70 63,68 L67,89 A44,44 0 0,0 79,86 Z" fill="#1D4ED8" />
+  <path d="M21,86 C23,72 34,67 50,67 C66,67 77,72 79,86 A44,44 0 0,1 21,86 Z" fill="none" stroke="#1E40AF" stroke-width="2" />
+  <!-- Sporty white crew collar & chest stripe -->
+  <path d="M39,68 C44,75 56,75 61,68 C57,77 43,77 39,68 Z" fill="#FFFFFF" />
+  <path d="M36,80 H64" fill="none" stroke="#FACC15" stroke-width="3.2" stroke-linecap="round" />
   <!-- Neck -->
   <path d="M44,61 H56 V71 C53,73 47,73 44,71 Z" fill="#FDBA74" />
-  <!-- Cute ears -->
-  <path d="M26.50,47.00 A4.30,5.60 0 1,0 35.10,47.00 A4.30,5.60 0 1,0 26.50,47.00 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.5" />
-  <path d="M64.90,47.00 A4.30,5.60 0 1,0 73.50,47.00 A4.30,5.60 0 1,0 64.90,47.00 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.5" />
-  <!-- Round cheerful boy face -->
-  <path d="M30.00,46.00 A20.00,20.50 0 1,0 70.00,46.00 A20.00,20.50 0 1,0 30.00,46.00 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.6" />
-  <!-- Playful messy chestnut hair with lively top swirl -->
-  <path d="M27,44 C25,27 36,16 50,16 C64,16 75,27 73,44 C70,35 65,30 58,29 C53,33 46,34 40,31 C34,32 30,37 27,44 Z" fill="#92400E" stroke="#78350F" stroke-width="1.6" stroke-linejoin="round" />
-  <path d="M40,18 C43,11 53,10 58,15 C53,14 48,15 44,18 Z" fill="#92400E" stroke="#78350F" stroke-width="1.4" stroke-linejoin="round" />
-  <path d="M51,16 C55,11 63,12 65,18 C60,16 55,16 51,16 Z" fill="#92400E" stroke="#78350F" stroke-width="1.4" stroke-linejoin="round" />
-  <path d="M37,24 C44,19 55,19 62,24" fill="none" stroke="#B45309" stroke-width="2.4" stroke-linecap="round" />
-  <!-- Cheerful brows & big sparkling eyes -->
-  <path d="M36,39 C39,37 43,37 45,39" fill="none" stroke="#78350F" stroke-width="2" stroke-linecap="round" />
-  <path d="M55,39 C57,37 61,37 64,39" fill="none" stroke="#78350F" stroke-width="2" stroke-linecap="round" />
-  <path d="M37.40,45.50 A3.60,3.60 0 1,0 44.60,45.50 A3.60,3.60 0 1,0 37.40,45.50 Z" fill="#1E293B" />
-  <path d="M55.40,45.50 A3.60,3.60 0 1,0 62.60,45.50 A3.60,3.60 0 1,0 55.40,45.50 Z" fill="#1E293B" />
-  <path d="M38.60,44.20 A1.30,1.30 0 1,0 41.20,44.20 A1.30,1.30 0 1,0 38.60,44.20 Z" fill="#FFFFFF" />
-  <path d="M56.60,44.20 A1.30,1.30 0 1,0 59.20,44.20 A1.30,1.30 0 1,0 56.60,44.20 Z" fill="#FFFFFF" />
-  <!-- Cute freckles & rosy cheeks -->
-  <path d="M31.50,52.00 A3.80,2.50 0 1,0 39.10,52.00 A3.80,2.50 0 1,0 31.50,52.00 Z" fill="#FDA4AF" fill-opacity="0.68" />
-  <path d="M60.90,52.00 A3.80,2.50 0 1,0 68.50,52.00 A3.80,2.50 0 1,0 60.90,52.00 Z" fill="#FDA4AF" fill-opacity="0.68" />
-  <path d="M36.50,51.20 A0.80,0.80 0 1,0 38.10,51.20 A0.80,0.80 0 1,0 36.50,51.20 Z" fill="#C2410C" fill-opacity="0.55" />
-  <path d="M61.90,51.20 A0.80,0.80 0 1,0 63.50,51.20 A0.80,0.80 0 1,0 61.90,51.20 Z" fill="#C2410C" fill-opacity="0.55" />
-  <!-- Little nose & wide joyful boy grin -->
-  <path d="M48.8,50.5 C49.6,52.2 50.6,52.2 51.4,50.5" fill="none" stroke="#EA580C" stroke-width="1.6" stroke-linecap="round" />
-  <path d="M41.5,55.5 C44.5,62.2 55.5,62.2 58.5,55.5 Z" fill="#FFFFFF" stroke="#E11D48" stroke-width="2" stroke-linejoin="round" />
-  <!-- Bright sky-blue star accent matching cameo series -->
-  <path d="M83,18 L84.7,21.8 L88.9,22.2 L85.7,24.9 L86.7,29.0 L83,26.8 L79.3,29.0 L80.3,24.9 L77.1,22.2 L81.3,21.8 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="1.1" stroke-linejoin="round" />
+  <!-- Clear boy ears (fully visible below short haircut) -->
+  <path d="M25.50,48.00 A4.50,6.00 0 1,0 34.50,48.00 A4.50,6.00 0 1,0 25.50,48.00 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.6" />
+  <path d="M65.50,48.00 A4.50,6.00 0 1,0 74.50,48.00 A4.50,6.00 0 1,0 65.50,48.00 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.6" />
+  <!-- Boy face silhouette -->
+  <path d="M29.50,47.00 A20.50,20.50 0 1,0 70.50,47.00 A20.50,20.50 0 1,0 29.50,47.00 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.6" />
+  <!-- Short energetic spiky boy haircut (cropped above ears, tousled top spikes) -->
+  <path d="M29,43 L28,34 C28,24 35,18 43,18 L48,11 L53,16 L61,12 L62,18 C70,20 73,27 72,35 L71,43 L68,38 C67,31 62,27 56,28 L52,24 L47,29 C41,27 34,30 32,37 Z" fill="#78350F" stroke="#451A03" stroke-width="1.7" stroke-linejoin="round" />
+  <!-- Short cropped hair texture highlights -->
+  <path d="M36,24 C42,20 48,19 54,21" fill="none" stroke="#92400E" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M47,17 L55,19" fill="none" stroke="#B45309" stroke-width="1.8" stroke-linecap="round" />
+  <!-- Bold boyish eyebrows -->
+  <path d="M35,39.5 C38,37.8 42.5,37.8 45.5,39.5" fill="none" stroke="#78350F" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M54.5,39.5 C57.5,37.8 62,37.8 65,39.5" fill="none" stroke="#78350F" stroke-width="2.5" stroke-linecap="round" />
+  <!-- Bright lively eyes -->
+  <path d="M37.40,46.00 A3.50,3.50 0 1,0 44.40,46.00 A3.50,3.50 0 1,0 37.40,46.00 Z" fill="#1E293B" />
+  <path d="M55.60,46.00 A3.50,3.50 0 1,0 62.60,46.00 A3.50,3.50 0 1,0 55.60,46.00 Z" fill="#1E293B" />
+  <path d="M38.60,44.70 A1.25,1.25 0 1,0 41.10,44.70 A1.25,1.25 0 1,0 38.60,44.70 Z" fill="#FFFFFF" />
+  <path d="M56.80,44.70 A1.25,1.25 0 1,0 59.30,44.70 A1.25,1.25 0 1,0 56.80,44.70 Z" fill="#FFFFFF" />
+  <!-- Cute playful freckles (subtle warm cheeks, no lipstick/pink blush look) -->
+  <path d="M33.00,52.20 A0.90,0.90 0 1,0 34.80,52.20 A0.90,0.90 0 1,0 33.00,52.20 Z" fill="#C2410C" fill-opacity="0.6" />
+  <path d="M36.50,53.40 A0.90,0.90 0 1,0 38.30,53.40 A0.90,0.90 0 1,0 36.50,53.40 Z" fill="#C2410C" fill-opacity="0.6" />
+  <path d="M39.50,51.80 A0.85,0.85 0 1,0 41.20,51.80 A0.85,0.85 0 1,0 39.50,51.80 Z" fill="#C2410C" fill-opacity="0.55" />
+  <path d="M65.20,52.20 A0.90,0.90 0 1,0 67.00,52.20 A0.90,0.90 0 1,0 65.20,52.20 Z" fill="#C2410C" fill-opacity="0.6" />
+  <path d="M61.70,53.40 A0.90,0.90 0 1,0 63.50,53.40 A0.90,0.90 0 1,0 61.70,53.40 Z" fill="#C2410C" fill-opacity="0.6" />
+  <path d="M58.80,51.80 A0.85,0.85 0 1,0 60.50,51.80 A0.85,0.85 0 1,0 58.80,51.80 Z" fill="#C2410C" fill-opacity="0.55" />
+  <!-- Little boy nose & wide cheerful grin (natural brown stroke, no red lip outline) -->
+  <path d="M48.6,51.0 C49.5,52.9 50.7,52.9 51.6,51.0" fill="none" stroke="#EA580C" stroke-width="1.7" stroke-linecap="round" />
+  <path d="M41.5,56.5 C45.0,62.8 55.0,62.8 58.5,56.5 Z" fill="#FFFFFF" stroke="#78350F" stroke-width="2" stroke-linejoin="round" />
+  <!-- Golden adventure star accent -->
+  <path d="M83,18 L84.7,21.8 L88.9,22.2 L85.7,24.9 L86.7,29.0 L83,26.8 L79.3,29.0 L80.3,24.9 L77.1,22.2 L81.3,21.8 Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.1" stroke-linejoin="round" />
 </svg>
