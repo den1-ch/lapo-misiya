@@ -147,9 +147,9 @@ test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 128
       // 1. Долина: перевіряємо всі 3 пори доби (сонце й місяць взаємовиключні, контраст заголовка відповідає небу)
       await assertHudGroupsClean('valley');
       const todBtn = page.locator('#btn-time-of-day');
+      const titleLoc = page.locator('#valley-title');
+      const subLoc = page.locator('#valley-sub');
       for (let i = 0; i < 3; i++) {
-        // Чекаємо завершення CSS-переходу кольору заголовка (transition: color 0.3s)
-        await page.waitForTimeout(450);
         const state = await page.evaluate(() => {
           const btnText = document.querySelector('#btn-time-of-day')?.textContent || '';
           const stopTop = document.querySelector('#skyStopTop')?.getAttribute('stop-color') || '';
@@ -164,8 +164,6 @@ test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 128
             moonDisplay: moon ? getComputedStyle(moon).display : 'none',
             titleEvening: Boolean(title?.classList.contains('evening')),
             subEvening: Boolean(sub?.classList.contains('evening')),
-            titleColor: title ? getComputedStyle(title).color : '',
-            subColor: sub ? getComputedStyle(sub).color : '',
           };
         });
         const isEvening = state.btnText.includes('Вечір');
@@ -175,16 +173,21 @@ test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 128
           expect(state.moonDisplay).not.toBe('none');
           expect(state.titleEvening).toBe(true);
           expect(state.subEvening).toBe(true);
-          expect(state.titleColor).toBe('rgb(255, 255, 255)');
+          // Авто-очікування завершення CSS-переходу кольору (transition: color 0.3s) без гонки на повільному WebKit CI
+          await expect(titleLoc).toHaveCSS('color', 'rgb(255, 255, 255)');
+          await expect(subLoc).toHaveCSS('color', 'rgb(240, 249, 255)');
         } else {
           expect(state.moonDisplay).toBe('none');
           expect(state.sunDisplay).not.toBe('none');
           expect(state.titleEvening).toBe(false);
           expect(state.subEvening).toBe(false);
-          expect(state.titleColor).not.toBe('rgb(255, 255, 255)');
+          await expect(titleLoc).toHaveCSS('color', 'rgb(12, 74, 110)');
+          await expect(subLoc).toHaveCSS('color', 'rgb(7, 89, 133)');
         }
-        await todBtn.click();
-        await page.waitForTimeout(80);
+        if (i < 2) {
+          await todBtn.click();
+          await expect(todBtn).not.toHaveText(state.btnText);
+        }
       }
 
       // 2. Syllable Bridge (1 • Місток та 2 • Острови): ліві дошки не заходять під переднє колесо пікапа
@@ -193,8 +196,13 @@ test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 128
       await assertHudGroupsClean('bridge');
 
       for (const modeId of ['#pill-mode-1', '#pill-mode-2'] as const) {
-        await page.locator(modeId).click();
-        await page.waitForTimeout(250);
+        const modeBtn = page.locator(modeId);
+        await modeBtn.click();
+        await expect(modeBtn).toHaveClass(/active/);
+        // Чекаємо щонайменше 2 кадри RAF, щоб BridgeRiverCanvas гарантовано перемалювався в новому режимі
+        await page.evaluate(
+          () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+        );
         const wheelBox = await page.locator('#wheel-front').boundingBox();
         const firstPlankLeftStr = await page
           .locator('canvas.scene-canvas-bg')

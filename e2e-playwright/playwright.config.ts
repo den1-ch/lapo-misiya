@@ -35,6 +35,8 @@ export default defineConfig({
     },
     {
       name: 'webkit',
+      // На Linux CI (без GPU) WebKit рендерить Canvas/SVG на CPU ~8–11× повільніше за Chromium/macOS
+      timeout: process.env.CI ? 90_000 : 45_000,
       use: { ...devices['Desktop Safari'] },
     },
   ],

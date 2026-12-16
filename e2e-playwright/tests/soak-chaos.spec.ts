@@ -14,8 +14,10 @@ const STATIONS = ['bridge', 'balloons', 'train', 'words', 'album'] as const;
 test.describe('Soak / Chaos E2E (24 швидких переходи, стабільний RAF, повторний вхід)', () => {
   test('24 хаотичних переходи між усіма екранами: 0 помилок, 0 битих IMG/404, стабільний RAF, робочі кульки та вечірня Долина', async ({
     page,
+    browserName,
   }) => {
-    test.setTimeout(90_000);
+    // На Linux CI (без GPU) WebKit софтверно рендерить 28 переходів ~110–150с, тому даємо реалістичний запас
+    test.setTimeout(process.env.CI && browserName === 'webkit' ? 240_000 : 90_000);
     await page.setViewportSize({ width: 1112, height: 834 });
 
     // Інструментація requestAnimationFrame для перевірки відсутності дублювання RAF-циклів
@@ -66,7 +68,7 @@ test.describe('Soak / Chaos E2E (24 швидких переходи, стабі�
       const label = (await todBtn.textContent()) || '';
       if (label.includes('Вечір')) break;
       await todBtn.click();
-      await page.waitForTimeout(80);
+      await expect(todBtn).not.toHaveText(label);
     }
     await expect(todBtn).toContainText('Вечір');
 
