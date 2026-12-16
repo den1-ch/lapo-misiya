@@ -4,7 +4,7 @@
 **Дата:** 2026-12-16  
 **Цільові платформи:**
 1. **Фаза 1:** Публічний Web / PWA на **Cloudflare Pages** (`https://read.orbitatomlab.com`) — ✅ Запущено
-2. **Фаза 2:** **Google Play Store** (категорія Families / Kids, `https://play.google.com/store/apps/details?id=com.orbitatomlab.lapomisiya`) — ✅ Опубліковано в Production (`v5.24` / `vc 51`)
+2. **Фаза 2:** **Google Play Store** (категорія Families / Kids, Android Java) — ⏳ Open testing на перевірці (`v5.24` / `vc 51`), Production ще не створено
 3. **Фаза 3:** **Apple App Store** (категорія Kids / iPadOS через Capacitor) — ⏳ У черзі
 
 > **Супутні документи:**
@@ -90,9 +90,10 @@ flowchart LR
   - Target Audience & Families Policy: **5 and under** + **6–8**, нуль реклами (Teacher Approved відкладено на після Production).
   - IARC: **PEGI 3 / ESRB Everyone / USK 0**; Main Store Listing (UK + EN) та Store Settings (`Games → Educational`) збережено.
   - Створено локальний Upload Keystore (`~/keystores/lapomisiya-upload.jks`), зібрано й підписано `app-release.aab` (`8.8 MB`, `jar verified.`), активовано **Internal testing**.
-- [x] **2.9 Реліз у Production на Google Play:** *(✅ опубліковано `2026-12-16` о 07:36 для 177 країн, `v5.24` / `vc 51`; акаунт без обмеження 12 тестерів / 14 днів)*
-  - [x] Пройдено перевірку Google Play Families Policy та опубліковано у **Production** (`https://play.google.com/store/apps/details?id=com.orbitatomlab.lapomisiya`).
-  - [ ] Перевірити **Pre-launch report (Robo Test)** та Android Vitals після перших завантажень і за потреби випустити патч за відгуками батьків.
+- [ ] **2.9 Open Testing та вихід у Production:** *(⏳ `v5.24` / `vc 51` на треку Open testing у статусі `In review` `2026-12-16`; Production-реліз ще не створювався)*
+  - [x] Пройдено первинну перевірку Store Listing / App Content / Closed testing (`Published`).
+  - [ ] Дочекатися завершення перевірки **Open testing** (або створити реліз у **Production** та відправити на перевірку), перевірити **Pre-launch report (Robo Test)** без крашів/ANR.
+  - [ ] Після схвалення — перевірити публічну доступність у Google Play та запустити поетапний реліз у Production.
 
 ---
 
