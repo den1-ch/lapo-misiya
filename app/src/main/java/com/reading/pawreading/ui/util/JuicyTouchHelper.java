@@ -16,6 +16,8 @@ import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
+import com.reading.pawreading.R;
+
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -52,22 +54,81 @@ public final class JuicyTouchHelper {
         }
     }
 
+    private static final class SpringPair {
+        final SpringAnimation x;
+        final SpringAnimation y;
+
+        SpringPair(View view) {
+            this.x = new SpringAnimation(view, DynamicAnimation.SCALE_X, 1f);
+            this.y = new SpringAnimation(view, DynamicAnimation.SCALE_Y, 1f);
+            this.x.setSpring(new SpringForce(1f)
+                    .setStiffness(SpringForce.STIFFNESS_LOW)
+                    .setDampingRatio(SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY));
+            this.y.setSpring(new SpringForce(1f)
+                    .setStiffness(SpringForce.STIFFNESS_LOW)
+                    .setDampingRatio(SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY));
+        }
+
+        void cancel() {
+            x.cancel();
+            y.cancel();
+        }
+
+        void startWithVelocity(float vx, float vy) {
+            x.getSpring().setFinalPosition(1f);
+            y.getSpring().setFinalPosition(1f);
+            x.setStartVelocity(vx);
+            y.setStartVelocity(vy);
+            x.start();
+            y.start();
+        }
+    }
+
+    private static SpringPair getOrCreateSprings(View view) {
+        Object existing = view.getTag(R.id.tag_juicy_springs);
+        if (existing instanceof SpringPair) {
+            return (SpringPair) existing;
+        }
+        SpringPair pair = new SpringPair(view);
+        view.setTag(R.id.tag_juicy_springs, pair);
+        ensureDetachCleanup(view);
+        return pair;
+    }
+
+    private static void ensureDetachCleanup(View view) {
+        if (view.getTag(R.id.tag_juicy_detach_listener) != null) {
+            return;
+        }
+        View.OnAttachStateChangeListener listener = new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                // No-op
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                cancelPendingViewAnimations(v);
+                cancelTaggedAnimator(v, R.id.tag_juicy_ring_anim);
+                cancelTaggedAnimator(v, R.id.tag_juicy_revival_anim);
+            }
+        };
+        view.setTag(R.id.tag_juicy_detach_listener, listener);
+        view.addOnAttachStateChangeListener(listener);
+    }
+
+    private static void cancelTaggedAnimator(View view, int tagId) {
+        Object existing = view.getTag(tagId);
+        if (existing instanceof Animator) {
+            ((Animator) existing).cancel();
+            view.setTag(tagId, null);
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private static void attachInternal(View view, float downScaleX, float downScaleY) {
         if (view == null) return;
 
-        SpringAnimation springX = new SpringAnimation(view, DynamicAnimation.SCALE_X, 1f);
-        SpringAnimation springY = new SpringAnimation(view, DynamicAnimation.SCALE_Y, 1f);
-
-        SpringForce forceX = new SpringForce(1f)
-                .setStiffness(SpringForce.STIFFNESS_LOW)
-                .setDampingRatio(SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY);
-        SpringForce forceY = new SpringForce(1f)
-                .setStiffness(SpringForce.STIFFNESS_LOW)
-                .setDampingRatio(SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY);
-
-        springX.setSpring(forceX);
-        springY.setSpring(forceY);
+        SpringPair springs = getOrCreateSprings(view);
 
         view.setOnTouchListener((v, event) -> {
             if (!v.isEnabled()) {
@@ -75,8 +136,7 @@ public final class JuicyTouchHelper {
             }
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                springX.cancel();
-                springY.cancel();
+                springs.cancel();
                 v.performHapticFeedback(
                         HapticFeedbackConstants.KEYBOARD_TAP,
                         HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
@@ -88,12 +148,7 @@ public final class JuicyTouchHelper {
                         .start();
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 v.animate().cancel();
-                forceX.setFinalPosition(1f);
-                forceY.setFinalPosition(1f);
-                springX.setStartVelocity(-2.4f);
-                springY.setStartVelocity(2.8f);
-                springX.start();
-                springY.start();
+                springs.startWithVelocity(-2.4f, 2.8f);
             }
             return false;
         });
@@ -101,28 +156,20 @@ public final class JuicyTouchHelper {
 
     /**
      * Програмний радісний «стрибок желе» для елемента (наприклад, при правильній відповіді).
+     * Перевикористовує пару {@link SpringAnimation} і скасовує активні пружини перед запуском.
      */
     public static void bounceJoyfully(View view) {
         if (view == null) return;
+        SpringPair springs = getOrCreateSprings(view);
+        springs.cancel();
+        view.animate().cancel();
         view.performHapticFeedback(
                 HapticFeedbackConstants.KEYBOARD_TAP,
                 HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
         );
         view.setScaleX(1.16f);
         view.setScaleY(0.84f);
-
-        SpringAnimation sx = new SpringAnimation(view, DynamicAnimation.SCALE_X, 1f);
-        SpringAnimation sy = new SpringAnimation(view, DynamicAnimation.SCALE_Y, 1f);
-        sx.getSpring()
-                .setStiffness(SpringForce.STIFFNESS_LOW)
-                .setDampingRatio(SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY);
-        sy.getSpring()
-                .setStiffness(SpringForce.STIFFNESS_LOW)
-                .setDampingRatio(SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY);
-        sx.setStartVelocity(-3.0f);
-        sy.setStartVelocity(3.6f);
-        sx.start();
-        sy.start();
+        springs.startWithVelocity(-3.0f, 3.6f);
     }
 
     /**
@@ -160,15 +207,16 @@ public final class JuicyTouchHelper {
 
             @Override
             public void onAnimationEnd(Animator animation) {
-                if (ringView.getTag() == set) {
-                    ringView.setTag(null);
+                if (ringView.getTag(R.id.tag_juicy_ring_anim) == set) {
+                    ringView.setTag(R.id.tag_juicy_ring_anim, null);
                 }
                 if (!cancelled[0]) {
                     ringView.setVisibility(View.GONE);
                 }
             }
         });
-        ringView.setTag(set);
+        ensureDetachCleanup(ringView);
+        ringView.setTag(R.id.tag_juicy_ring_anim, set);
         set.start();
     }
 
@@ -177,11 +225,7 @@ public final class JuicyTouchHelper {
      */
     public static void resetCelebrationRing(View ringView) {
         if (ringView == null) return;
-        Object existing = ringView.getTag();
-        if (existing instanceof AnimatorSet) {
-            ((AnimatorSet) existing).cancel();
-        }
-        ringView.setTag(null);
+        cancelTaggedAnimator(ringView, R.id.tag_juicy_ring_anim);
         ringView.setVisibility(View.GONE);
         ringView.setScaleX(1f);
         ringView.setScaleY(1f);
@@ -247,12 +291,13 @@ public final class JuicyTouchHelper {
         set.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                if (target.getTag() == set) {
-                    target.setTag(null);
+                if (target.getTag(R.id.tag_juicy_revival_anim) == set) {
+                    target.setTag(R.id.tag_juicy_revival_anim, null);
                 }
             }
         });
-        target.setTag(set);
+        ensureDetachCleanup(target);
+        target.setTag(R.id.tag_juicy_revival_anim, set);
         set.start();
         return set;
     }
@@ -262,11 +307,7 @@ public final class JuicyTouchHelper {
      */
     public static void cancelWordRevival(View target) {
         if (target == null) return;
-        Object existing = target.getTag();
-        if (existing instanceof AnimatorSet) {
-            ((AnimatorSet) existing).cancel();
-        }
-        target.setTag(null);
+        cancelTaggedAnimator(target, R.id.tag_juicy_revival_anim);
         target.animate().cancel();
     }
 
@@ -291,14 +332,14 @@ public final class JuicyTouchHelper {
     }
 
     /**
-     * Скасовує будь-який активний Animator у тегу View та очищає ViewPropertyAnimator разом із withEndAction.
+     * Скасовує активний shake-Animator і пружини у типізованих тегах View та очищає ViewPropertyAnimator.
      */
     public static void cancelPendingViewAnimations(View view) {
         if (view == null) return;
-        Object tag = view.getTag();
-        if (tag instanceof Animator) {
-            ((Animator) tag).cancel();
-            view.setTag(null);
+        cancelTaggedAnimator(view, R.id.tag_juicy_shake_anim);
+        Object springs = view.getTag(R.id.tag_juicy_springs);
+        if (springs instanceof SpringPair) {
+            ((SpringPair) springs).cancel();
         }
         view.animate().withEndAction(null).cancel();
     }
@@ -356,12 +397,13 @@ public final class JuicyTouchHelper {
                     shake.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
-                            if (target.getTag() == shake) {
-                                target.setTag(null);
+                            if (target.getTag(R.id.tag_juicy_shake_anim) == shake) {
+                                target.setTag(R.id.tag_juicy_shake_anim, null);
                             }
                         }
                     });
-                    target.setTag(shake);
+                    ensureDetachCleanup(target);
+                    target.setTag(R.id.tag_juicy_shake_anim, shake);
                     shake.start();
                 })
                 .start();

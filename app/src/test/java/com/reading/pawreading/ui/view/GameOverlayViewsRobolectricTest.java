@@ -268,6 +268,39 @@ public class GameOverlayViewsRobolectricTest {
     }
 
     @Test
+    public void m5ConfettiViewBurstCombinedEmitsBothThemesSimultaneously() {
+        ConfettiView confetti = new ConfettiView(host);
+        confetti.setVisibility(View.GONE);
+        host.root.addView(confetti);
+        measureAndLayout(confetti, 600, 800);
+
+        confetti.burstCombined(ConfettiView.Theme.WATER_SPLASH, ConfettiView.Theme.RAINBOW_STARS);
+        mainLooper.idleFor(Duration.ofMillis(48L));
+        assertEquals(View.VISIBLE, confetti.getVisibility());
+
+        List<?> particles = ReflectionHelpers.getField(confetti, "particles");
+        boolean hasWater = false;
+        boolean hasStars = false;
+        for (Object p : particles) {
+            ConfettiView.Theme t = ReflectionHelpers.getField(p, "theme");
+            if (t == ConfettiView.Theme.WATER_SPLASH) hasWater = true;
+            if (t == ConfettiView.Theme.RAINBOW_STARS) hasStars = true;
+        }
+        assertTrue("burstCombined має містити частинки основної теми", hasWater);
+        assertTrue("burstCombined має містити частинки додаткової теми", hasStars);
+        drawToBitmap(confetti, 600, 800);
+
+        // Ідентичні або null-теми безпечно делегують у burstTheme
+        confetti.burstCombined(ConfettiView.Theme.DANDELION_PUFFS, ConfettiView.Theme.DANDELION_PUFFS);
+        mainLooper.idleFor(Duration.ofMillis(48L));
+        confetti.burstCombined(null, ConfettiView.Theme.RAINBOW_STARS);
+        mainLooper.idleFor(Duration.ofMillis(48L));
+        confetti.burstCombined(null, null);
+        mainLooper.idleFor(Duration.ofMillis(48L));
+        host.root.removeView(confetti);
+    }
+
+    @Test
     public void bubblePartyAndConfettiCancelPendingPostOnDetachAndPauseOnWindowVisibilityChange() {
         SoundManager sm = SoundManager.getInstance(appContext);
 

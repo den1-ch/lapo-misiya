@@ -94,6 +94,7 @@ public class WordBuilderActivity extends BaseChildActivity {
     private int wrongAttemptsForCurrentSlot = 0;
     private int totalWrongAttemptsInWord = 0;
     private boolean isFirstWordLoad = true;
+    private int wordGeneration = 0;
     private ObjectAnimator activeHintAnim;
 
     private final Runnable idleHintRunnable = this::triggerSmartHint;
@@ -168,6 +169,7 @@ public class WordBuilderActivity extends BaseChildActivity {
             JuicyTouchHelper.attach(roundPills[i]);
             roundPills[i].setOnClickListener(v -> {
                 isWordCompleted = false;
+                clearPendingBubbleParty();
                 soundManager.cancelSequence();
                 soundManager.playEffect(R.raw.snd_pop);
                 selectRound(r, 0);
@@ -188,6 +190,7 @@ public class WordBuilderActivity extends BaseChildActivity {
             JuicyTouchHelper.attach(btnReplayWord);
             btnReplayWord.setOnClickListener(v -> {
                 isWordCompleted = false;
+                clearPendingBubbleParty();
                 soundManager.cancelSequence();
                 soundManager.playEffect(R.raw.snd_pop);
                 loadCurrentWord();
@@ -197,6 +200,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         JuicyTouchHelper.attach(btnNextWord);
         btnNextWord.setOnClickListener(v -> {
             isWordCompleted = false;
+            clearPendingBubbleParty();
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
             advanceToNextWord();
@@ -276,6 +280,7 @@ public class WordBuilderActivity extends BaseChildActivity {
     private void loadCurrentWord() {
         handler.removeCallbacksAndMessages(null);
         cancelHintAnimation();
+        final int generation = ++wordGeneration;
         isWordCompleted = false;
         isCharacterRevealed = false;
         activeDragPointerId = MotionEvent.INVALID_POINTER_ID;
@@ -312,7 +317,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         buildWordSlots(len);
         if (syllableArcsView != null) {
             slotsContainer.post(() -> {
-                if (!isFinishing() && !isDestroyed()) {
+                if (generation == wordGeneration && !isFinishing() && !isDestroyed()) {
                     syllableArcsView.bindWord(word, slotsContainer, slotFilled);
                 }
             });
@@ -720,7 +725,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         progressManager.recordAttemptResult(word, totalWrongAttemptsInWord == 0);
         int updatedStars = progressManager.addStar();
         tvStars.setText(String.valueOf(updatedStars));
-        boolean milestoneReached = progressManager.isBubblePartyMilestone(updatedStars);
+        armMilestoneBubbleParty(progressManager.isBubblePartyMilestone(updatedStars), bubblePartyView, soundManager);
 
         lettersPoolContainer.setVisibility(View.GONE);
         if (wordActionRow != null) wordActionRow.setVisibility(View.VISIBLE);
@@ -730,7 +735,7 @@ public class WordBuilderActivity extends BaseChildActivity {
         btnNextWord.animate().scaleX(1f).scaleY(1f).setDuration(300)
                 .setInterpolator(new OvershootInterpolator()).start();
 
-        playWordRevivalSequence(task, milestoneReached);
+        playWordRevivalSequence(task);
     }
 
     private void revealCompletedWord(WordTask task) {
@@ -754,12 +759,16 @@ public class WordBuilderActivity extends BaseChildActivity {
             mascotCelebrate();
             JuicyTouchHelper.playWordRevivalAnimation(ivCharacter, task.getRevivalAnim());
             JuicyTouchHelper.playCelebrationRingBurst(celebrationWordGlow);
-            confettiView.burstTheme(pickThemeForWord(task));
-            if (progressManager.isStreakMilestone()) confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
+            ConfettiView.Theme wordTheme = pickThemeForWord(task);
+            if (progressManager.isStreakMilestone() && wordTheme != ConfettiView.Theme.RAINBOW_STARS) {
+                confettiView.burstCombined(wordTheme, ConfettiView.Theme.RAINBOW_STARS);
+            } else {
+                confettiView.burstTheme(wordTheme);
+            }
         }
     }
 
-    private void playWordRevivalSequence(WordTask task, boolean milestoneReached) {
+    private void playWordRevivalSequence(WordTask task) {
         String word = task.getTargetWord();
 
         List<SoundManager.AudioStep> seq = new ArrayList<>();
@@ -797,8 +806,11 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         soundManager.playSequence(
                 seq,
-                () -> { if (isActivityActive() && milestoneReached) bubblePartyView.startBubbleParty(soundManager); },
-                () -> revealCompletedWord(task)
+                this::triggerPendingBubblePartyIfReady,
+                () -> {
+                    revealCompletedWord(task);
+                    triggerPendingBubblePartyIfReady();
+                }
         );
     }
 

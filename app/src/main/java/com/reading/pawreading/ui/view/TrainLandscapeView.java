@@ -46,6 +46,9 @@ public class TrainLandscapeView extends View {
     private final Path clipRoundPath = new Path();
     private final RectF oval = new RectF();
 
+    private static final int MAX_STEAM_CLOUDS = 36;
+    private static final int MAX_SPARKS = 48;
+
     private final List<SteamCloud> steamClouds = new ArrayList<>();
     private final List<CouplerSpark> sparks = new ArrayList<>();
 
@@ -83,6 +86,12 @@ public class TrainLandscapeView extends View {
      * Запускає прискорений рух пейзажу, золоті іскри зчіпки та кольорові клуби пари з паровоза!
      */
     public void triggerDepartureCelebration(boolean warmVowelTint) {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            steamClouds.clear();
+            sparks.clear();
+            boostTimerSec = 0f;
+            return;
+        }
         boostTimerSec = 2.4f;
         float d = getResources().getDisplayMetrics().density;
         int w = getWidth() > 0 ? getWidth() : 800;
@@ -93,6 +102,7 @@ public class TrainLandscapeView extends View {
         int tintColor = warmVowelTint ? 0xFFFFCDD2 : 0xFFBAE6FD;
 
         for (int i = 0; i < 6; i++) {
+            while (steamClouds.size() >= MAX_STEAM_CLOUDS) steamClouds.remove(0);
             SteamCloud sc = new SteamCloud();
             sc.x = chimneyX + i * 6f * d;
             sc.y = chimneyY - i * 4f * d;
@@ -107,6 +117,7 @@ public class TrainLandscapeView extends View {
         float couplerX = w * 0.52f;
         float couplerY = h * 0.62f;
         for (int s = 0; s < 12; s++) {
+            while (sparks.size() >= MAX_SPARKS) sparks.remove(0);
             double a = s * (Math.PI * 2.0 / 12.0);
             CouplerSpark sp = new CouplerSpark();
             sp.x = couplerX;
@@ -197,7 +208,13 @@ public class TrainLandscapeView extends View {
         }
 
         // 4. Кольорові хмаринки пари та золоті іскри магнітної зчіпки
-        stepAndDrawSteamAndSparks(canvas, d, dt);
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            stepAndDrawSteamAndSparks(canvas, d, dt);
+        } else {
+            steamClouds.clear();
+            sparks.clear();
+            boostTimerSec = 0f;
+        }
         canvas.restore();
 
         if (isShown() && ValueAnimator.areAnimatorsEnabled()) {

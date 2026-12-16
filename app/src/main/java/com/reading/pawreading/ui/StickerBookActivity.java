@@ -1,5 +1,7 @@
 package com.reading.pawreading.ui;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
@@ -26,6 +28,7 @@ import com.reading.pawreading.data.model.WordTask;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.ConfettiView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -44,6 +47,9 @@ public class StickerBookActivity extends BaseChildActivity {
     private ConfettiView confettiView;
     private String activeThemeId = "all";
     private Runnable introPromptRunnable;
+    private final List<ImageView> stickerIcons = new ArrayList<>();
+    private final List<View> stickerCards = new ArrayList<>();
+    private final List<Animator> activeWiggleAnims = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,7 +70,6 @@ public class StickerBookActivity extends BaseChildActivity {
 
         View btnListen = findViewById(R.id.btnListen);
         btnListen.setOnClickListener(v -> soundManager.playSound(R.raw.prompt_stickers));
-        JuicyTouchHelper.attachToAll(btnHome, btnListen);
 
         if (savedInstanceState != null) {
             activeThemeId = sanitizeThemeId(savedInstanceState.getString(STATE_ACTIVE_THEME));
@@ -98,7 +103,24 @@ public class StickerBookActivity extends BaseChildActivity {
     @Override
     protected void onDestroy() {
         cancelPendingIntroPrompt();
+        cancelStickerAnimations();
         super.onDestroy();
+    }
+
+    private void cancelStickerAnimations() {
+        if (!activeWiggleAnims.isEmpty()) {
+            List<Animator> snapshot = new ArrayList<>(activeWiggleAnims);
+            activeWiggleAnims.clear();
+            for (Animator anim : snapshot) {
+                anim.cancel();
+            }
+        }
+        for (ImageView icon : stickerIcons) {
+            JuicyTouchHelper.cancelWordRevival(icon);
+        }
+        stickerIcons.clear();
+        JuicyTouchHelper.cancelAllViewAnimations(stickerCards);
+        stickerCards.clear();
     }
 
     @Override
@@ -120,6 +142,7 @@ public class StickerBookActivity extends BaseChildActivity {
     }
 
     private void populateStickersGrid() {
+        cancelStickerAnimations();
         rowsContainer.removeAllViews();
         List<WordTask> totalList = LevelRepository.getAllWordTasks();
         int totalUnlocked = progressManager.getUnlockedWordsCount();
@@ -250,6 +273,8 @@ public class StickerBookActivity extends BaseChildActivity {
 
         card.addView(icon);
         card.addView(label);
+        stickerIcons.add(icon);
+        stickerCards.add(card);
         JuicyTouchHelper.attach(card);
 
         card.setOnClickListener(v -> {
@@ -266,9 +291,22 @@ public class StickerBookActivity extends BaseChildActivity {
                 confettiView.burstAt(cx, cy, ConfettiView.Theme.RAINBOW_STARS);
             } else {
                 soundManager.playSound(R.raw.snd_pop);
+                JuicyTouchHelper.cancelPendingViewAnimations(v);
                 ObjectAnimator wiggle = ObjectAnimator.ofFloat(v, "translationX", 0f, dpToPx(6));
                 wiggle.setDuration(240);
                 wiggle.setInterpolator(new CycleInterpolator(2f));
+                wiggle.addListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        activeWiggleAnims.remove(wiggle);
+                        if (v.getTag(R.id.tag_juicy_shake_anim) == wiggle) {
+                            v.setTag(R.id.tag_juicy_shake_anim, null);
+                        }
+                        v.setTranslationX(0f);
+                    }
+                });
+                v.setTag(R.id.tag_juicy_shake_anim, wiggle);
+                activeWiggleAnims.add(wiggle);
                 wiggle.start();
             }
         });

@@ -1,17 +1,24 @@
 package com.reading.pawreading.ui;
 
+import android.animation.Animator;
 import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -20,8 +27,10 @@ import androidx.test.core.app.ApplicationProvider;
 
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.data.FamilyPhotoStore;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
+import com.reading.pawreading.ui.util.JuicyTouchHelper;
 import com.reading.pawreading.ui.view.AdventureValleyMapView;
 
 import org.junit.After;
@@ -32,12 +41,20 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowSoundPool;
 import org.robolectric.util.ReflectionHelpers;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -424,6 +441,7 @@ public class MainAndStickerBookRobolectricTest {
         // H1: згортання MainActivity протягом 130ms скасовує відкладений startActivity та скидає isLaunching
         mainController = Robolectric.buildActivity(MainActivity.class).setup();
         mainLooper.idle();
+        UiTestSupport.enableDeterministicChoreographer();
         MainActivity main = mainController.get();
 
         main.findViewById(R.id.cardWords).performClick();
@@ -445,6 +463,7 @@ public class MainAndStickerBookRobolectricTest {
         assertEquals(WordBuilderActivity.class.getName(), launched.getComponent().getClassName());
         UiTestSupport.destroyQuietly(mainController);
         mainController = null;
+        ShadowChoreographer.reset();
 
         // H1: згортання StickerBookActivity протягом 300ms скасовує відкладений prompt_stickers
         ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
@@ -455,5 +474,157 @@ public class MainAndStickerBookRobolectricTest {
         mainLooper.idleFor(Duration.ofMillis(500L));
         assertFalse("Після onPause() відкладений prompt_stickers не має грати у фоні",
                 shadowPool.wasResourcePlayed(R.raw.prompt_stickers));
+    }
+
+    @Test
+    public void l3MainActivityRecreatePersistsTimeOfDayAndHandlesCorruptedState() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            final AdventureValleyMapView.TimeOfDay[] expected = new AdventureValleyMapView.TimeOfDay[1];
+            scenario.onActivity(activity -> {
+                AdventureValleyMapView map = activity.findViewById(R.id.valleyMapView);
+                AdventureValleyMapView.TimeOfDay initial = map.getTimeOfDay();
+                activity.findViewById(R.id.pillTimeOfDay).performClick();
+                expected[0] = map.getTimeOfDay();
+                assertTrue("Клік по пігулці змінює час доби", expected[0] != initial);
+            });
+
+            scenario.recreate();
+            scenario.onActivity(activity -> {
+                AdventureValleyMapView map = activity.findViewById(R.id.valleyMapView);
+                assertEquals("Після recreate() обраний вручну час доби має зберегтися",
+                        expected[0], map.getTimeOfDay());
+                TextView pill = activity.findViewById(R.id.pillTimeOfDay);
+                assertEquals(map.getTimeBadgeLabel(), pill.getText().toString());
+                pill.performClick();
+                assertTrue("Після recreate() повторний клік по пігулці має перемикати час доби далі",
+                        map.getTimeOfDay() != expected[0]);
+            });
+        }
+
+        // Пошкоджене значення STATE_TIME_OF_DAY безпечно ігнорується
+        Bundle bad = new Bundle();
+        bad.putString(MainActivity.STATE_TIME_OF_DAY, "INVALID_MODE");
+        mainController = Robolectric.buildActivity(MainActivity.class).setup(bad);
+        assertNotNull(((AdventureValleyMapView) mainController.get().findViewById(R.id.valleyMapView)).getTimeOfDay());
+    }
+
+    @Test
+    public void m1StickerBookCancelsWiggleAndRevivalAnimatorsAndJuicyReusesSprings() {
+        ProgressManager pm = new ProgressManager(appContext);
+        pm.unlockWordSticker("МАМА");
+
+        stickerController = Robolectric.buildActivity(StickerBookActivity.class).setup();
+        mainLooper.idle();
+        StickerBookActivity activity = stickerController.get();
+        LinearLayout rows = activity.findViewById(R.id.stickersRowsContainer);
+
+        // Клік по заблокованій наклейці запускає wiggle, а по відкритій — revival
+        TextView lockedLabel = UiTestSupport.findFirstTextViewWithText(rows, "? ? ?", false);
+        assertNotNull(lockedLabel);
+        View lockedCard = (View) lockedLabel.getParent();
+        lockedCard.performClick();
+        List<Animator> wiggles = ReflectionHelpers.getField(activity, "activeWiggleAnims");
+        assertEquals(1, wiggles.size());
+        Animator activeWiggle = wiggles.get(0);
+        assertTrue(activeWiggle.isRunning());
+
+        TextView unlockedLabel = UiTestSupport.findFirstTextViewWithText(rows, "МАМА", false);
+        assertNotNull(unlockedLabel);
+        LinearLayout unlockedCard = (LinearLayout) unlockedLabel.getParent();
+        unlockedCard.performClick();
+        ImageView unlockedIcon = (ImageView) unlockedCard.getChildAt(0);
+        Animator revival = (Animator) unlockedIcon.getTag(R.id.tag_juicy_revival_anim);
+        assertNotNull(revival);
+        assertTrue(revival.isRunning());
+
+        // Перемикання вкладки (перед removeAllViews) скасовує всі активні аніматори
+        LevelRepository.ThemeInfo familyTheme = LevelRepository.getThemes().get(2);
+        TextView themeChip = null;
+        for (TextView tv : UiTestSupport.collectTextViews(rows)) {
+            if (tv.getText() != null && tv.getText().toString().contains(familyTheme.title)) {
+                themeChip = tv;
+                break;
+            }
+        }
+        assertNotNull(themeChip);
+        themeChip.performClick();
+        assertFalse("Перемикання вкладки має скасовувати wiggle", activeWiggle.isRunning());
+        assertFalse("Перемикання вкладки має скасовувати revival", revival.isRunning());
+
+        // Перевикористання пружин у JuicyTouchHelper та очищення при detach без затирання custom tag
+        View probe = new View(activity);
+        probe.setTag("keep_me");
+        rows.addView(probe);
+        JuicyTouchHelper.attach(probe);
+        Object springPair1 = probe.getTag(R.id.tag_juicy_springs);
+        assertNotNull(springPair1);
+        JuicyTouchHelper.bounceJoyfully(probe);
+        assertEquals("bounceJoyfully має перевикористовувати ту саму пару пружин",
+                springPair1, probe.getTag(R.id.tag_juicy_springs));
+        assertEquals("Зовнішній getTag() не повинен змінюватися", "keep_me", probe.getTag());
+
+        Animator probeRevival = JuicyTouchHelper.playWordRevivalAnimation(probe, "WARM_HEARTS");
+        assertNotNull(probeRevival);
+        assertTrue(probeRevival.isRunning());
+        rows.removeView(probe);
+        assertFalse("onViewDetachedFromWindow має скасовувати аніматори JuicyTouchHelper",
+                probeRevival.isRunning());
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void m2BindCharacterImageLoadsColdCustomPhotoAsynchronouslyWithoutMainThreadDecode() throws Exception {
+        File tmpDir = Files.createTempDirectory("paw_base_bind_test").toFile();
+        try {
+            File png = new File(tmpDir, "dad.png");
+            Bitmap bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+            new Canvas(bmp).drawColor(Color.BLUE);
+            try (FileOutputStream fos = new FileOutputStream(png)) {
+                assertTrue(bmp.compress(Bitmap.CompressFormat.PNG, 100, fos));
+            } finally {
+                bmp.recycle();
+            }
+
+            FamilyPhotoStore seed = FamilyPhotoStore.getInstance(appContext);
+            assertTrue(seed.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_DAD, Uri.fromFile(png)));
+
+            // Скидаємо singleton -> фото є на диску, RAM-кеш холодний
+            ReflectionHelpers.callStaticMethod(FamilyPhotoStore.class, "resetInstanceForTesting");
+            FamilyPhotoStore coldStore = FamilyPhotoStore.getInstance(appContext);
+            assertNull(coldStore.getCachedBitmap(FamilyPhotoStore.KEY_DAD));
+
+            mainController = Robolectric.buildActivity(MainActivity.class).setup();
+            MainActivity activity = mainController.get();
+            ImageView iv = new ImageView(activity);
+
+            // На холодному кеші bindCharacterImage одразу ставить ілюстрацію і НЕ декодує синхронно на Main Thread
+            activity.bindCharacterImage(iv, R.drawable.img_dad);
+            assertFalse("До завершення фонового I/O показується дефолтна ілюстрація",
+                    iv.getDrawable() instanceof BitmapDrawable);
+
+            ExecutorService ioExec = ReflectionHelpers.getField(coldStore, "ioExecutor");
+            assertNotNull(ioExec);
+            ioExec.submit(() -> {}).get(5, TimeUnit.SECONDS);
+            mainLooper.idle();
+
+            assertTrue("Після фонового декодування ImageView має показати сімейне фото",
+                    iv.getDrawable() instanceof BitmapDrawable);
+            assertNotNull(coldStore.getCachedBitmap(FamilyPhotoStore.KEY_DAD));
+
+            // Повторна прив'язка на теплому кеші миттєво бере Bitmap синхронно
+            ImageView warmIv = new ImageView(activity);
+            activity.bindCharacterImage(warmIv, R.drawable.img_dad);
+            assertTrue(warmIv.getDrawable() instanceof BitmapDrawable);
+
+            // Несімейний drawable скидає тег і ставить звичайний ресурс
+            activity.bindCharacterImage(warmIv, R.drawable.img_cat);
+            assertNull(warmIv.getTag(R.id.tag_character_photo_bind));
+            assertFalse(warmIv.getDrawable() instanceof BitmapDrawable);
+        } finally {
+            FamilyPhotoStore.getInstance(appContext).deleteAllPhotos();
+            File[] files = tmpDir.listFiles();
+            if (files != null) for (File f : files) f.delete();
+            tmpDir.delete();
+        }
     }
 }

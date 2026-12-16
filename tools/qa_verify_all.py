@@ -737,7 +737,7 @@ def verify_p0_lifecycle_regressions() -> None:
         if tok not in wb_java:
             raise RuntimeError(f"❌ Регресія P0 #1/#2: WordBuilderActivity.java втратив `{tok}`!")
     idx_next_word_vis = wb_java.find("btnNextWord.setVisibility(View.VISIBLE)")
-    idx_revival_call = wb_java.find("playWordRevivalSequence(task, milestoneReached)")
+    idx_revival_call = wb_java.find("playWordRevivalSequence(task)")
     if idx_next_word_vis < 0 or idx_revival_call < 0 or idx_next_word_vis > idx_revival_call:
         raise RuntimeError("❌ Регресія P0 #1: WordBuilderActivity.java має відкривати btnNextWord ДО запуску playWordRevivalSequence!")
 

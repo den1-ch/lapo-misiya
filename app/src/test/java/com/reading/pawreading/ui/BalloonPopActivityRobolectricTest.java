@@ -3,6 +3,7 @@ package com.reading.pawreading.ui;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
@@ -15,6 +16,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.reading.pawreading.R;
+import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.BalloonTask;
@@ -30,6 +32,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAudioManager;
 import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowSoundPool;
@@ -87,15 +90,25 @@ public class BalloonPopActivityRobolectricTest {
             assertFalse(stage.getChildAt(i).isEnabled());
         }
 
-        // P0 #2: згортання посеред інтро скасовує аудіо, а повернення запускає політ
+        // P0 #2 + M3: згортання посеред інтро скасовує аудіо, а повернення повторно озвучує цільовий склад перед запуском
+        ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+        int targetRes = tasks.get(0).getTargetAudioResId();
+        shadowPool.notifyResourceLoaded(targetRes, true);
+        shadowPool.clearPlayed();
+
         controller.pause();
         assertTrue((boolean) ReflectionHelpers.getField(activity, "pendingResumeLaunch"));
 
         controller.resume();
-        mainLooper.idle();
+        assertTrue("При виході з pendingResumeLaunch має повторно озвучуватися цільовий склад",
+                shadowPool.wasResourcePlayed(targetRes));
+        assertFalse("Кульки чекають завершення повторної озвучки перед зльотом",
+                (boolean) ReflectionHelpers.getField(activity, "flightStarted"));
+
+        mainLooper.idleFor(Duration.ofMillis(1700L));
         assertTrue((boolean) ReflectionHelpers.getField(activity, "flightStarted"));
         for (int i = 0; i < stage.getChildCount(); i++) {
-            assertTrue("Після onResume кульки мають стати активними", stage.getChildAt(i).isEnabled());
+            assertTrue("Після озвучення складу кульки мають стати активними", stage.getChildAt(i).isEnabled());
         }
     }
 
@@ -254,7 +267,7 @@ public class BalloonPopActivityRobolectricTest {
                 final int idx = expectedIdx;
                 scenario.moveToState(Lifecycle.State.STARTED);
                 scenario.moveToState(Lifecycle.State.RESUMED);
-                mainLooper.idleFor(Duration.ofMillis(20L));
+                mainLooper.idleFor(Duration.ofMillis(1700L));
                 scenario.onActivity(activity -> {
                     View correct = findBalloonBox(activity, tasks.get(idx).getTargetText(), true);
                     assertNotNull(correct);
@@ -353,6 +366,85 @@ public class BalloonPopActivityRobolectricTest {
                 1, (int) ReflectionHelpers.getField(activity, "currentIndex"));
     }
 
+    @Test
+    public void m1WrongTapPhaseShakeAndM3RecreateSolvedAndTransientAudioFocusGuard() {
+        ProgressManager pm = new ProgressManager(appContext);
+        for (int i = 0; i < 4; i++) pm.addStar();
+
+        ShadowAudioManager shadowAudio = shadowOf((AudioManager) appContext.getSystemService(Context.AUDIO_SERVICE));
+        shadowAudio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+
+        BalloonPopActivity activity = launchActivity();
+        launchFlightByIntroPauseResume();
+
+        // M1: хибний тап задає фазовий shakeRemainingSec без конфлікту з flightAnimator
+        View wrongBalloon = findBalloonBox(activity, tasks.get(0).getTargetText(), false);
+        assertNotNull(wrongBalloon);
+        wrongBalloon.performClick();
+        List<?> activeBalloons = ReflectionHelpers.getField(activity, "activeBalloons");
+        boolean foundShake = false;
+        for (Object fb : activeBalloons) {
+            float rem = ReflectionHelpers.getField(fb, "shakeRemainingSec");
+            if (rem > 0f) foundShake = true;
+        }
+        assertTrue("Хибний тап має вмикати фазовий shakeRemainingSec", foundShake);
+        mainLooper.idleFor(Duration.ofMillis(120L));
+
+        // M3: при AUDIOFOCUS_LOSS_TRANSIENT під час перемоги 5-ї зірки BubbleParty НЕ стартує поверх чужого звуку
+        ShadowSoundPool shadowPool = UiTestSupport.getShadowSoundPool(appContext);
+        shadowPool.notifyResourceLoaded(R.raw.snd_success, true);
+        View correctBalloon = findBalloonBox(activity, tasks.get(0).getTargetText(), true);
+        assertNotNull(correctBalloon);
+        correctBalloon.performClick();
+        assertEquals(5, pm.getStars());
+
+        ShadowAudioManager.AudioFocusRequest req = shadowAudio.getLastAudioFocusRequest();
+        assertNotNull(req);
+        assertNotNull(req.audioFocusRequest);
+        AudioManager.OnAudioFocusChangeListener focusListener = ReflectionHelpers.callInstanceMethod(
+                req.audioFocusRequest, "getOnAudioFocusChangeListener");
+        assertNotNull(focusListener);
+
+        focusListener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+        mainLooper.idleFor(Duration.ofMillis(100L));
+        BubblePartyOverlayView bubbleParty = activity.findViewById(R.id.bubblePartyView);
+        assertEquals("Під час AUDIOFOCUS_LOSS_TRANSIENT BubbleParty не має запускатися зі звуком",
+                View.GONE, bubbleParty.getVisibility());
+        FeedbackPorts.RoundTransitionGate gate = ReflectionHelpers.getField(activity, "postPopGate");
+        assertTrue("postPopGate лишається зведеним до AUDIOFOCUS_GAIN", gate.isPending());
+
+        // Після повернення AUDIOFOCUS_GAIN BubbleParty безпечно стартує
+        focusListener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN);
+        mainLooper.idleFor(Duration.ofMillis(60L));
+        assertEquals("Після AUDIOFOCUS_GAIN BubbleParty має стартувати",
+                View.VISIBLE, bubbleParty.getVisibility());
+        UiTestSupport.destroyQuietly(controller);
+        controller = null;
+
+        // M3: поворот (recreate) після пройденого раунду без BubbleParty одразу переходить до наступного без дубля зірки
+        Bundle solvedNoParty = new Bundle();
+        solvedNoParty.putInt(BaseChildActivity.STATE_TASK_INDEX, 0);
+        solvedNoParty.putBoolean(BalloonPopActivity.STATE_ROUND_SOLVED, true);
+        solvedNoParty.putBoolean(BalloonPopActivity.STATE_PENDING_BUBBLE_PARTY, false);
+        controller = Robolectric.buildActivity(BalloonPopActivity.class).setup(solvedNoParty);
+        mainLooper.idleFor(Duration.ofMillis(40L));
+        assertEquals("Пройдений раунд після recreate() має перейти на наступний індекс 1",
+                1, (int) ReflectionHelpers.getField(controller.get(), "currentIndex"));
+        UiTestSupport.destroyQuietly(controller);
+        controller = null;
+
+        // M3: поворот із очікуючим 5-зірковим BubbleParty зберігає свято і не дає дубля зірки
+        Bundle solvedWithParty = new Bundle();
+        solvedWithParty.putInt(BaseChildActivity.STATE_TASK_INDEX, 1);
+        solvedWithParty.putBoolean(BalloonPopActivity.STATE_ROUND_SOLVED, true);
+        solvedWithParty.putBoolean(BalloonPopActivity.STATE_PENDING_BUBBLE_PARTY, true);
+        controller = Robolectric.buildActivity(BalloonPopActivity.class).setup(solvedWithParty);
+        mainLooper.idleFor(Duration.ofMillis(60L));
+        assertEquals("Після recreate() збережене BubbleParty має запуститися",
+                View.VISIBLE, controller.get().findViewById(R.id.bubblePartyView).getVisibility());
+        assertEquals("Стартова зірка не нараховується повторно", 5, pm.getStars());
+    }
+
     private BalloonPopActivity launchActivity() {
         controller = Robolectric.buildActivity(BalloonPopActivity.class).setup();
         mainLooper.idleFor(Duration.ofMillis(20L));
@@ -362,7 +454,7 @@ public class BalloonPopActivityRobolectricTest {
     private void launchFlightByIntroPauseResume() {
         controller.pause();
         controller.resume();
-        mainLooper.idleFor(Duration.ofMillis(20L));
+        mainLooper.idleFor(Duration.ofMillis(1700L));
     }
 
     private View findBalloonBox(BalloonPopActivity activity, String targetText, boolean wantCorrect) {

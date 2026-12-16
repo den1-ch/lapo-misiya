@@ -8,6 +8,7 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
@@ -27,6 +28,8 @@ import com.reading.pawreading.ui.view.ConfettiView;
  * - Математичний замочок «Батьківський куточок» у лівому верхньому куті
  */
 public class MainActivity extends BaseChildActivity {
+
+    static final String STATE_TIME_OF_DAY = "state_time_of_day";
 
     private TextView tvMenuStars;
     private TextView tvMenuStickers;
@@ -75,6 +78,16 @@ public class MainActivity extends BaseChildActivity {
         JuicyTouchHelper.attachSubtle(cardWords);
         JuicyTouchHelper.attachSubtle(cardStickerBook);
 
+        if (savedInstanceState != null && valleyMapView != null) {
+            String savedTime = savedInstanceState.getString(STATE_TIME_OF_DAY);
+            if (savedTime != null) {
+                try {
+                    valleyMapView.setTimeOfDay(AdventureValleyMapView.TimeOfDay.valueOf(savedTime));
+                } catch (IllegalArgumentException ignored) {
+                    // Фолбек на автоматичний час доби при пошкодженому стані
+                }
+            }
+        }
         syncTimeOfDayHeader();
 
         // Клік по живій Тосі дарує похвалу, стрибок радості та фонтан зірочок
@@ -109,6 +122,14 @@ public class MainActivity extends BaseChildActivity {
         cardTrain.setOnClickListener(v -> animateCardLaunch(v, SyllableTrainActivity.class));
         cardWords.setOnClickListener(v -> animateCardLaunch(v, WordBuilderActivity.class));
         cardStickerBook.setOnClickListener(v -> animateCardLaunch(v, StickerBookActivity.class));
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (valleyMapView != null && valleyMapView.getTimeOfDay() != null) {
+            outState.putString(STATE_TIME_OF_DAY, valleyMapView.getTimeOfDay().name());
+        }
     }
 
     private void syncTimeOfDayHeader() {

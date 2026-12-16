@@ -91,6 +91,7 @@ public class SoundManager {
     private int lastPraiseIndex = -1;
     private boolean muted;
     private boolean soundPoolPaused = false;
+    private Runnable onAudioFocusGainListener;
 
     private SoundManager(Context context) {
         this.appContext = context.getApplicationContext();
@@ -103,7 +104,8 @@ public class SoundManager {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
 
-        this.focusController = new AudioFocusController(appContext, attributes, sequenceHandler, this::stopAll);
+        this.focusController = new AudioFocusController(
+                appContext, attributes, sequenceHandler, this::stopAll, this::handleAudioFocusRegained);
         this.soundPool = new SoundPool.Builder()
                 .setMaxStreams(6)
                 .setAudioAttributes(attributes)
@@ -153,6 +155,24 @@ public class SoundManager {
 
     public boolean isMuted() {
         return muted;
+    }
+
+    public boolean isTransientAudioFocusLost() {
+        return focusController.isTransientFocusLoss();
+    }
+
+    public void clearTransientAudioFocusLoss() {
+        focusController.clearTransientFocusLoss();
+    }
+
+    public void setOnAudioFocusGainListener(Runnable listener) {
+        this.onAudioFocusGainListener = listener;
+    }
+
+    private void handleAudioFocusRegained() {
+        if (onAudioFocusGainListener != null) {
+            onAudioFocusGainListener.run();
+        }
     }
 
     public void setMuted(boolean muted) {

@@ -106,24 +106,30 @@ public class ProgressManager {
         Set<String> mastered = store.getStringSet(KEY_MASTERED_ITEMS);
         Set<String> practice = store.getStringSet(KEY_PRACTICE_ITEMS);
 
+        final int nextStreak;
+        final boolean updateBest;
         if (solvedFirstTry) {
             mastered.add(itemText);
             practice.remove(itemText);
-            int nextStreak = getCurrentStreak() + 1;
-            store.putInt(KEY_CURRENT_STREAK, nextStreak);
-            if (nextStreak > getBestStreak()) {
-                store.putInt(KEY_BEST_STREAK, nextStreak);
-            }
+            nextStreak = getCurrentStreak() + 1;
+            updateBest = nextStreak > getBestStreak();
         } else {
             if (!mastered.contains(itemText)) {
                 practice.add(itemText);
             }
             // Тихе скидання серії без штрафу за зірочками чи наліпками
-            store.putInt(KEY_CURRENT_STREAK, 0);
+            nextStreak = 0;
+            updateBest = false;
         }
 
-        store.putStringSet(KEY_MASTERED_ITEMS, mastered);
-        store.putStringSet(KEY_PRACTICE_ITEMS, practice);
+        store.editBatch(batch -> {
+            batch.putInt(KEY_CURRENT_STREAK, nextStreak);
+            if (updateBest) {
+                batch.putInt(KEY_BEST_STREAK, nextStreak);
+            }
+            batch.putStringSet(KEY_MASTERED_ITEMS, mastered);
+            batch.putStringSet(KEY_PRACTICE_ITEMS, practice);
+        });
     }
 
     public List<String> getMasteredItems() {

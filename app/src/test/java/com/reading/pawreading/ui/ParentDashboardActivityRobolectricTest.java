@@ -356,6 +356,41 @@ public class ParentDashboardActivityRobolectricTest {
         }
     }
 
+    @Test
+    public void m2DoubleTapPhotoPickerGuardsPendingSlotAndResetsOnLaunchException() {
+        ParentDashboardActivity activity = launchActivity();
+
+        // Якщо вибір фото для KEY_DAD уже активний, повторний виклик для KEY_MOM ігнорується
+        ReflectionHelpers.setField(activity, "pendingPhotoSlotKey", FamilyPhotoStore.KEY_DAD);
+        ReflectionHelpers.callInstanceMethod(activity, "launchPhotoPicker",
+                ClassParameter.from(String.class, FamilyPhotoStore.KEY_MOM));
+        assertEquals("Подвійний тап не повинен перезаписувати pendingPhotoSlotKey",
+                FamilyPhotoStore.KEY_DAD, ReflectionHelpers.getField(activity, "pendingPhotoSlotKey"));
+
+        // При RuntimeException під час запуску системного Photo Picker pendingPhotoSlotKey скидається
+        ReflectionHelpers.setField(activity, "pendingPhotoSlotKey", null);
+        androidx.activity.result.ActivityResultLauncher<?> throwingLauncher =
+                new androidx.activity.result.ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest>() {
+                    @Override
+                    public void launch(androidx.activity.result.PickVisualMediaRequest input,
+                                       androidx.core.app.ActivityOptionsCompat options) {
+                        throw new IllegalStateException("no photo picker");
+                    }
+                    @Override public void unregister() {}
+                    @Override
+                    public androidx.activity.result.contract.ActivityResultContract<androidx.activity.result.PickVisualMediaRequest, ?> getContract() {
+                        return null;
+                    }
+                };
+        ReflectionHelpers.setField(activity, "photoPickerLauncher", throwingLauncher);
+        ReflectionHelpers.callInstanceMethod(activity, "launchPhotoPicker",
+                ClassParameter.from(String.class, FamilyPhotoStore.KEY_MOM));
+        assertNull("Після збою запуску Photo Picker слот має звільнитися",
+                ReflectionHelpers.getField(activity, "pendingPhotoSlotKey"));
+        TextView tvStatus = activity.findViewById(R.id.tvFamilyPhotosStatus);
+        assertTrue(tvStatus.getText().toString().contains("Не вдалося відкрити галерею"));
+    }
+
     private static void awaitPhotoExecutor(ExecutorService executor) throws Exception {
         executor.submit(() -> {}).get(5, TimeUnit.SECONDS);
     }

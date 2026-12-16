@@ -300,11 +300,22 @@ public class SoundManagerRobolectricTest {
         assertEquals(1, cancelled.get());
 
         AtomicInteger cancelledTransient = new AtomicInteger();
+        AtomicInteger focusGainCount = new AtomicInteger();
+        soundManager.setOnAudioFocusGainListener(focusGainCount::incrementAndGet);
         soundManager.playSequence(Collections.singletonList(SoundManager.step(R.raw.snd_success, 200L)),
                 null, cancelledTransient::incrementAndGet);
         listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
         assertEquals(1, cancelledTransient.get());
+        assertTrue("AUDIOFOCUS_LOSS_TRANSIENT має виставляти isTransientAudioFocusLost()",
+                soundManager.isTransientAudioFocusLost());
 
+        listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN);
+        assertFalse("AUDIOFOCUS_GAIN має скидати isTransientAudioFocusLost()",
+                soundManager.isTransientAudioFocusLost());
+        assertEquals("AUDIOFOCUS_GAIN має викликати onAudioFocusGainListener", 1, focusGainCount.get());
+
+        soundManager.setOnAudioFocusGainListener(null);
+        soundManager.clearTransientAudioFocusLoss();
         soundManager.playSound(R.raw.snd_success);
         soundManager.stopAll();
         assertSame(lastReq.audioFocusRequest, shadowAudioManager.getLastAbandonedAudioFocusRequest());

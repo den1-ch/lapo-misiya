@@ -141,8 +141,10 @@ public class WordBuilderActivityRobolectricTest {
         assertEquals(1.0f, ivCharacter.getAlpha(), 0.01f);
         assertEquals(View.VISIBLE, btnNextWord.getVisibility());
         assertEquals("У паузі celebrationGlow не має запускатися (H2)", View.GONE, celebrationGlow.getVisibility());
-        assertNull("У паузі playCelebrationRingBurst не має ставити AnimatorSet", celebrationGlow.getTag());
-        assertNull("У паузі playWordRevivalAnimation не має стартувати", ivCharacter.getTag());
+        assertNull("У паузі playCelebrationRingBurst не має ставити AnimatorSet",
+                celebrationGlow.getTag(R.id.tag_juicy_ring_anim));
+        assertNull("У паузі playWordRevivalAnimation не має стартувати",
+                ivCharacter.getTag(R.id.tag_juicy_revival_anim));
         assertNotEquals("У паузі ConfettiView не має ставати видимим", View.VISIBLE, confettiView.getVisibility());
     }
 
@@ -187,12 +189,12 @@ public class WordBuilderActivityRobolectricTest {
         View celebrationGlow = activity.findViewById(R.id.celebrationWordGlow);
         ImageView ivCharacter = activity.findViewById(R.id.ivCharacter);
         assertEquals(View.VISIBLE, celebrationGlow.getVisibility());
-        assertNotNull(celebrationGlow.getTag());
-        assertNotNull(ivCharacter.getTag());
+        assertNotNull(celebrationGlow.getTag(R.id.tag_juicy_ring_anim));
+        assertNotNull(ivCharacter.getTag(R.id.tag_juicy_revival_anim));
 
         mainLooper.idleFor(Duration.ofMillis(1300L));
         assertEquals(View.GONE, celebrationGlow.getVisibility());
-        assertNull(celebrationGlow.getTag());
+        assertNull(celebrationGlow.getTag(R.id.tag_juicy_ring_anim));
     }
 
     @Test
@@ -418,6 +420,7 @@ public class WordBuilderActivityRobolectricTest {
     @Test
     public void wordRevivalAnimationsSupportAllFiveModesAndParticleThemes() {
         View target = new View(appContext);
+        target.setTag("custom_tag");
         String[] modes = {"WARM_HEARTS", "FLOAT_BUBBLES", "FLUTTER_FLY", "ZOOM_SPIN", "BOUNCE_JOY", null};
         long[] expectedDurations = {760L, 620L, 600L, 560L, 520L, 520L};
 
@@ -425,16 +428,18 @@ public class WordBuilderActivityRobolectricTest {
             AnimatorSet set = JuicyTouchHelper.playWordRevivalAnimation(target, modes[i]);
             assertNotNull("Анімація має стартувати для режиму " + modes[i], set);
             assertEquals(expectedDurations[i], set.getDuration());
-            assertEquals(set, target.getTag());
+            assertEquals(set, target.getTag(R.id.tag_juicy_revival_anim));
+            assertEquals("Зовнішній view.getTag() не має затиратися", "custom_tag", target.getTag());
             mainLooper.idleFor(Duration.ofMillis(expectedDurations[i] + 50L));
-            assertNull("Після завершення тег має очищатися", target.getTag());
+            assertNull("Після завершення тег має очищатися", target.getTag(R.id.tag_juicy_revival_anim));
         }
 
         // Перевірка cancelWordRevival та null-захисту
         AnimatorSet running = JuicyTouchHelper.playWordRevivalAnimation(target, "WARM_HEARTS");
         assertNotNull(running);
         JuicyTouchHelper.cancelWordRevival(target);
-        assertNull(target.getTag());
+        assertNull(target.getTag(R.id.tag_juicy_revival_anim));
+        assertEquals("custom_tag", target.getTag());
         assertNull(JuicyTouchHelper.playWordRevivalAnimation(null, "BOUNCE_JOY"));
         JuicyTouchHelper.cancelWordRevival(null);
 
@@ -578,7 +583,8 @@ public class WordBuilderActivityRobolectricTest {
         try {
             wrongTile.dispatchTouchEvent(down);
             mainLooper.idleFor(Duration.ofMillis(260L));
-            assertNull("Під час активного перетягування shake-аніматор не має стартувати", wrongTile.getTag());
+            assertNull("Під час активного перетягування shake-аніматор не має стартувати",
+                    wrongTile.getTag(R.id.tag_juicy_shake_anim));
             wrongTile.dispatchTouchEvent(cancel);
         } finally {
             down.recycle();
@@ -626,6 +632,65 @@ public class WordBuilderActivityRobolectricTest {
         assertTrue(matchingTile.performClick());
         boolean[] filled = ReflectionHelpers.getField(activity, "slotFilled");
         assertTrue("Прямий performClick() має ставити літеру в перший слот", filled[0]);
+    }
+
+    @Test
+    public void m3PreservesBubblePartyOnListenInterruptAndM5GuardsGenerationAndCombinesStreakConfetti() {
+        ProgressManager pm = new ProgressManager(appContext);
+        for (int i = 0; i < 4; i++) pm.addStar();
+        // 2 поспіль без помилок -> наступне слово дасть 3-тю серію (streakMilestone) і 5-ту зірку (BubbleParty)
+        pm.recordAttemptResult("МАМА", true);
+        pm.recordAttemptResult("ТАТО", true);
+
+        WordBuilderActivity activity = launchActivity();
+        unlockIntroViaPauseResume();
+
+        // M5: перевірка generation-лічильника (застаріле слово не перетирає нове в syllableArcsView)
+        int genBefore = ReflectionHelpers.getField(activity, "wordGeneration");
+        activity.findViewById(R.id.pillRound2).performClick();
+        int genRound2 = ReflectionHelpers.getField(activity, "wordGeneration");
+        assertTrue("Зміна раунду має збільшувати wordGeneration", genRound2 > genBefore);
+
+        // Повертаємося в Раунд 1 та обираємо слово з тематикою WATER_SPLASH (КИТ) для перевірки адитивного конфеті
+        activity.findViewById(R.id.pillRound1).performClick();
+        List<WordTask> round1Words = LevelRepository.getWordsForRound(1);
+        int waterIdx = -1;
+        for (int i = 0; i < round1Words.size(); i++) {
+            if ("FLOAT_BUBBLES".equals(round1Words.get(i).getRevivalAnim())) {
+                waterIdx = i;
+                break;
+            }
+        }
+        assertTrue("У раунді 1 має бути слово з FLOAT_BUBBLES (WATER_SPLASH)", waterIdx >= 0);
+        ReflectionHelpers.setField(activity, "currentWordIndex", waterIdx);
+        ReflectionHelpers.callInstanceMethod(activity, "loadCurrentWord");
+        unlockIntroViaPauseResume();
+
+        WordTask waterTask = round1Words.get(waterIdx);
+        completeCurrentWordByTapping(activity, waterTask.getTargetWord());
+        assertEquals(5, pm.getStars());
+        assertTrue(pm.isStreakMilestone());
+
+        // M3: тап по «Послухай» під час переможної послідовності НЕ губить 5-зіркове BubbleParty
+        activity.findViewById(R.id.btnListen).performClick();
+        mainLooper.idleFor(Duration.ofMillis(60L));
+
+        assertEquals("BubbleParty має стартувати попри переривання через btnListen",
+                View.VISIBLE, activity.findViewById(R.id.bubblePartyView).getVisibility());
+
+        // M5: при streakMilestone ConfettiView містить частинки ОБОХ тем (WATER_SPLASH + RAINBOW_STARS)
+        ConfettiView confetti = activity.findViewById(R.id.confettiView);
+        List<?> particles = ReflectionHelpers.getField(confetti, "particles");
+        assertNotNull(particles);
+        boolean hasWater = false;
+        boolean hasStars = false;
+        for (Object p : particles) {
+            ConfettiView.Theme t = ReflectionHelpers.getField(p, "theme");
+            if (t == ConfettiView.Theme.WATER_SPLASH) hasWater = true;
+            if (t == ConfettiView.Theme.RAINBOW_STARS) hasStars = true;
+        }
+        assertTrue("Тематичний салют слова (WATER_SPLASH) не має стиратися", hasWater);
+        assertTrue("Серійний салют (RAINBOW_STARS) має додаватися адитивно", hasStars);
     }
 
     private WordBuilderActivity launchActivity() {

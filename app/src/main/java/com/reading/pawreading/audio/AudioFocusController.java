@@ -14,8 +14,15 @@ final class AudioFocusController {
     private final AudioManager audioManager;
     private final AudioFocusRequest focusRequest;
     private boolean hasFocus = false;
+    private boolean transientFocusLoss = false;
 
-    AudioFocusController(Context appContext, AudioAttributes attributes, Handler handler, Runnable onFocusLoss) {
+    AudioFocusController(
+            Context appContext,
+            AudioAttributes attributes,
+            Handler handler,
+            Runnable onFocusLoss,
+            Runnable onFocusGain
+    ) {
         this.audioManager = (AudioManager) appContext.getSystemService(Context.AUDIO_SERVICE);
         this.focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
                 .setAudioAttributes(attributes)
@@ -23,7 +30,13 @@ final class AudioFocusController {
                     if (focusChange == AudioManager.AUDIOFOCUS_LOSS
                             || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
                         hasFocus = false;
+                        transientFocusLoss = (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
                         onFocusLoss.run();
+                    } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+                        transientFocusLoss = false;
+                        if (onFocusGain != null) {
+                            onFocusGain.run();
+                        }
                     }
                 }, handler)
                 .build();
@@ -33,6 +46,9 @@ final class AudioFocusController {
         if (muted || hasFocus || audioManager == null) return;
         int result = audioManager.requestAudioFocus(focusRequest);
         hasFocus = (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+        if (hasFocus) {
+            transientFocusLoss = false;
+        }
     }
 
     void abandonIfHeld() {
@@ -44,5 +60,13 @@ final class AudioFocusController {
 
     boolean hasFocus() {
         return hasFocus;
+    }
+
+    boolean isTransientFocusLoss() {
+        return transientFocusLoss;
+    }
+
+    void clearTransientFocusLoss() {
+        transientFocusLoss = false;
     }
 }

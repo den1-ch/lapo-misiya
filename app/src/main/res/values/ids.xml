@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tag_juicy_springs" type="id" />
+    <item name="tag_juicy_detach_listener" type="id" />
+    <item name="tag_juicy_ring_anim" type="id" />
+    <item name="tag_juicy_revival_anim" type="id" />
+    <item name="tag_juicy_shake_anim" type="id" />
+    <item name="tag_character_photo_bind" type="id" />
+</resources>

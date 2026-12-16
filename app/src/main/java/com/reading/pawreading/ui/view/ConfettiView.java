@@ -131,17 +131,41 @@ public class ConfettiView extends View {
         });
     }
 
+    /**
+     * Адитивний святковий салют двох тем одночасно в одному циклі анімації (наприклад, тема слова + серія зірок).
+     */
+    public void burstCombined(Theme primary, Theme secondary) {
+        if (secondary == null || secondary == primary) {
+            burstTheme(primary != null ? primary : Theme.CONFETTI);
+            return;
+        }
+        Theme first = primary != null ? primary : Theme.CONFETTI;
+        scheduleBurst(() -> {
+            int w = getWidth() > 0 ? getWidth() : 1000;
+            int h = getHeight() > 0 ? getHeight() : 1200;
+            particles.clear();
+            appendParticles(w * 0.5f, h * 0.24f, true, first, (first == Theme.DANDELION_PUFFS) ? 28 : 34);
+            appendParticles(w * 0.5f, h * 0.24f, true, secondary, (secondary == Theme.DANDELION_PUFFS) ? 28 : 34);
+            long dur = (first == Theme.DANDELION_PUFFS || secondary == Theme.DANDELION_PUFFS) ? 2600L : 2100L;
+            startParticlesAnimator(dur);
+        });
+    }
+
     public void burstAt(float centerX, float centerY, Theme theme) {
         scheduleBurst(() -> spawnParticles(centerX, centerY, false, theme));
     }
 
     private void spawnParticles(float originX, float originY, boolean wideSpread, Theme theme) {
+        particles.clear();
+        int count = (theme == Theme.DANDELION_PUFFS) ? 38 : 54;
+        appendParticles(originX, originY, wideSpread, theme, count);
+        startParticlesAnimator((theme == Theme.DANDELION_PUFFS) ? 2600L : 2100L);
+    }
+
+    private void appendParticles(float originX, float originY, boolean wideSpread, Theme theme, int count) {
         int w = getWidth() > 0 ? getWidth() : 1000;
         int h = getHeight() > 0 ? getHeight() : 1200;
         float density = getResources().getDisplayMetrics().density;
-
-        particles.clear();
-        int count = (theme == Theme.DANDELION_PUFFS) ? 38 : 54;
 
         for (int i = 0; i < count; i++) {
             Particle p = new Particle();
@@ -209,7 +233,10 @@ public class ConfettiView extends View {
             p.alpha = 1.0f;
             particles.add(p);
         }
+    }
 
+    private void startParticlesAnimator(long durationMs) {
+        float density = getResources().getDisplayMetrics().density;
         if (animator != null) {
             animator.cancel();
         }
@@ -218,7 +245,6 @@ public class ConfettiView extends View {
         lastFrameMs = System.currentTimeMillis();
         elapsedSec = 0f;
 
-        long durationMs = (theme == Theme.DANDELION_PUFFS) ? 2600L : 2100L;
         animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(durationMs);
         animator.setInterpolator(new LinearInterpolator());

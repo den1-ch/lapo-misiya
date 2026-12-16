@@ -27,7 +27,9 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.FamilyPhotoStore;
+import com.reading.pawreading.ports.FeedbackPorts;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
+import com.reading.pawreading.ui.view.BubblePartyOverlayView;
 import com.reading.pawreading.ui.view.PuppyMascotView;
 
 /**
@@ -50,9 +52,44 @@ public abstract class BaseChildActivity extends AppCompatActivity {
     protected Insets safeAreaInsets = Insets.NONE;
 
     protected boolean isResumed = false;
+    protected final FeedbackPorts.RoundTransitionGate milestoneBubbleGate =
+            new FeedbackPorts.RoundTransitionGate();
+    @Nullable private BubblePartyOverlayView managedBubblePartyView;
+    @Nullable private SoundManager managedBubbleSoundManager;
 
     protected boolean isActivityActive() {
         return isResumed && !isFinishing() && !isDestroyed();
+    }
+
+    protected void armMilestoneBubbleParty(
+            boolean milestoneReached,
+            @Nullable BubblePartyOverlayView overlay,
+            @Nullable SoundManager sm
+    ) {
+        milestoneBubbleGate.reset();
+        managedBubblePartyView = overlay;
+        managedBubbleSoundManager = sm;
+        if (milestoneReached && overlay != null && sm != null) {
+            milestoneBubbleGate.arm(true);
+        }
+    }
+
+    protected void clearPendingBubbleParty() {
+        milestoneBubbleGate.reset();
+    }
+
+    protected void triggerPendingBubblePartyIfReady() {
+        if (!isActivityActive() || !milestoneBubbleGate.isPending()) return;
+        if (managedBubbleSoundManager != null && managedBubbleSoundManager.isTransientAudioFocusLost()) return;
+        milestoneBubbleGate.consumeAndRun(() -> {
+            if (managedBubblePartyView != null && managedBubbleSoundManager != null) {
+                managedBubblePartyView.startBubbleParty(managedBubbleSoundManager);
+            }
+        }, null);
+    }
+
+    protected void onAudioFocusRegained() {
+        triggerPendingBubblePartyIfReady();
     }
 
     @Override
@@ -114,16 +151,37 @@ public abstract class BaseChildActivity extends AppCompatActivity {
     }
 
     /**
-     * Підставляє локальне сімейне фото для ТАТО/МАМА/БАБА/ДІДО, якщо воно збережене у FamilyPhotoStore,
-     * або стандартний векторний drawable у всіх інших випадках.
+     * Підставляє локальне сімейне фото для ТАТО/МАМА/БАБА/ДІДО без блокування Main Thread:
+     * синхронно перевіряє RAM-кеш ({@code getCachedBitmap}), а на холодному старті показує
+     * стандартну ілюстрацію та асинхронно декодує фото з диска з перевіркою токена прив'язки View.
      */
     protected void bindCharacterImage(@NonNull ImageView target, @DrawableRes int defaultDrawableRes) {
-        Bitmap custom = FamilyPhotoStore.getInstance(this).loadBitmapForDrawable(defaultDrawableRes);
-        if (custom != null) {
-            target.setImageBitmap(custom);
-        } else {
+        String slotKey = FamilyPhotoStore.keyForDrawableRes(defaultDrawableRes);
+        if (slotKey == null) {
+            target.setTag(R.id.tag_character_photo_bind, null);
             target.setImageResource(defaultDrawableRes);
+            return;
         }
+        FamilyPhotoStore store = FamilyPhotoStore.getInstance(this);
+        Bitmap cached = store.getCachedBitmap(slotKey);
+        if (cached != null) {
+            target.setTag(R.id.tag_character_photo_bind, null);
+            target.setImageBitmap(cached);
+            return;
+        }
+        target.setImageResource(defaultDrawableRes);
+        final Object bindToken = new Object();
+        target.setTag(R.id.tag_character_photo_bind, bindToken);
+        store.loadBitmapAsync(slotKey, decoded -> {
+            if (decoded == null || decoded.isRecycled()) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (bindToken != target.getTag(R.id.tag_character_photo_bind)) return;
+                if (!decoded.isRecycled()) {
+                    target.setImageBitmap(decoded);
+                }
+            });
+        });
     }
 
     /**
@@ -173,6 +231,7 @@ public abstract class BaseChildActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        clearPendingBubbleParty();
         if (cancelSequenceFirst) {
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
@@ -237,12 +296,18 @@ public abstract class BaseChildActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isResumed = true;
+        SoundManager sm = SoundManager.getInstance(this);
+        sm.clearTransientAudioFocusLoss();
+        sm.setOnAudioFocusGainListener(this::onAudioFocusRegained);
+        triggerPendingBubblePartyIfReady();
     }
 
     @Override
     protected void onPause() {
         isResumed = false;
-        SoundManager.getInstance(this).stopAll();
+        SoundManager sm = SoundManager.getInstance(this);
+        sm.setOnAudioFocusGainListener(null);
+        sm.stopAll();
         super.onPause();
     }
 

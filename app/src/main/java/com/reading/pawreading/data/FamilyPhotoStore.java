@@ -31,6 +31,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 
 /**
  * Локальне сховище «Сімейних фото» (ТАТО / МАМА / БАБА / ДІДО) — Рівень 1 (data/).
@@ -75,7 +79,10 @@ public final class FamilyPhotoStore {
     private static FamilyPhotoStore instance;
 
     private final File photosDir;
+    private final Object fileLock = new Object();
+    private final Object cacheLock = new Object();
     private final Map<String, Bitmap> bitmapCache = new HashMap<>();
+    private ExecutorService ioExecutor;
 
     public FamilyPhotoStore(File photosDir) {
         this.photosDir = photosDir;
@@ -90,7 +97,37 @@ public final class FamilyPhotoStore {
     }
 
     static synchronized void resetInstanceForTesting() {
-        instance = null;
+        if (instance != null) {
+            instance.shutdownIoExecutor();
+            instance = null;
+        }
+    }
+
+    private synchronized ExecutorService getIoExecutor() {
+        if (ioExecutor == null || ioExecutor.isShutdown()) {
+            ioExecutor = Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "paw-family-photo-io");
+                t.setDaemon(true);
+                return t;
+            });
+        }
+        return ioExecutor;
+    }
+
+    private synchronized void shutdownIoExecutor() {
+        if (ioExecutor != null) {
+            ioExecutor.shutdownNow();
+            ioExecutor = null;
+        }
+    }
+
+    public void loadBitmapAsync(String key, Consumer<Bitmap> onLoaded) {
+        if (!isValidKey(key) || onLoaded == null) return;
+        try {
+            getIoExecutor().execute(() -> onLoaded.accept(loadBitmap(key)));
+        } catch (RejectedExecutionException ignored) {
+            // Ігноруємо при зупинці пулу під час завершення
+        }
     }
 
     public static List<PortraitSlot> getSlots() {
@@ -139,9 +176,11 @@ public final class FamilyPhotoStore {
         return new File(photosDir, key + ".png");
     }
 
-    public synchronized boolean hasCustomPhoto(String key) {
-        File file = getPhotoFile(key);
-        return file != null && file.isFile() && file.length() > 0L;
+    public boolean hasCustomPhoto(String key) {
+        synchronized (fileLock) {
+            File file = getPhotoFile(key);
+            return file != null && file.isFile() && file.length() > 0L;
+        }
     }
 
     public boolean hasCustomPhotoForDrawable(int drawableResId) {
@@ -150,34 +189,46 @@ public final class FamilyPhotoStore {
     }
 
     /**
-     * Повертає кешований у пам’яті Bitmap без дискового I/O (безпечно для Main Thread).
+     * Повертає кешований у пам’яті Bitmap без дискового I/O та без блокування на fileLock (безпечно для Main Thread).
      */
-    public synchronized Bitmap getCachedBitmap(String key) {
+    public Bitmap getCachedBitmap(String key) {
         if (!isValidKey(key)) return null;
-        Bitmap cached = bitmapCache.get(key);
-        if (cached != null && cached.isRecycled()) {
-            bitmapCache.remove(key);
-            return null;
+        synchronized (cacheLock) {
+            Bitmap cached = bitmapCache.get(key);
+            if (cached != null && cached.isRecycled()) {
+                bitmapCache.remove(key);
+                return null;
+            }
+            return cached;
         }
-        return cached;
     }
 
-    public synchronized Bitmap loadBitmap(String key) {
+    public Bitmap loadBitmap(String key) {
         if (!isValidKey(key)) return null;
         Bitmap cached = getCachedBitmap(key);
         if (cached != null) {
             return cached;
         }
-        File file = getPhotoFile(key);
-        if (file == null || !file.isFile() || file.length() <= 0L) {
-            bitmapCache.remove(key);
-            return null;
+        synchronized (fileLock) {
+            cached = getCachedBitmap(key);
+            if (cached != null) {
+                return cached;
+            }
+            File file = getPhotoFile(key);
+            if (file == null || !file.isFile() || file.length() <= 0L) {
+                synchronized (cacheLock) {
+                    bitmapCache.remove(key);
+                }
+                return null;
+            }
+            Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath());
+            if (decoded != null) {
+                synchronized (cacheLock) {
+                    bitmapCache.put(key, decoded);
+                }
+            }
+            return decoded;
         }
-        Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath());
-        if (decoded != null) {
-            bitmapCache.put(key, decoded);
-        }
-        return decoded;
     }
 
     public Bitmap loadBitmapForDrawable(int drawableResId) {
@@ -202,14 +253,16 @@ public final class FamilyPhotoStore {
                 return false;
             }
             medallion = renderCircularMedallion(source);
-            if (!writePngAtomically(key, medallion)) {
-                return false;
+            synchronized (fileLock) {
+                if (!writePngAtomically(key, medallion)) {
+                    return false;
+                }
+                synchronized (cacheLock) {
+                    bitmapCache.put(key, medallion);
+                }
+                committed = true;
+                return true;
             }
-            synchronized (this) {
-                bitmapCache.put(key, medallion);
-            }
-            committed = true;
-            return true;
         } catch (Throwable ignored) {
             return false;
         } finally {
@@ -222,18 +275,26 @@ public final class FamilyPhotoStore {
         }
     }
 
-    public synchronized boolean deletePhoto(String key) {
+    public boolean deletePhoto(String key) {
         if (!isValidKey(key)) return false;
-        bitmapCache.remove(key);
-        File file = getPhotoFile(key);
-        return file == null || !file.exists() || file.delete();
+        synchronized (fileLock) {
+            synchronized (cacheLock) {
+                bitmapCache.remove(key);
+            }
+            File file = getPhotoFile(key);
+            return file == null || !file.exists() || file.delete();
+        }
     }
 
-    public synchronized void deleteAllPhotos() {
-        bitmapCache.clear();
-        for (PortraitSlot slot : SLOTS) {
-            File file = getPhotoFile(slot.key);
-            if (file != null && file.exists()) file.delete();
+    public void deleteAllPhotos() {
+        synchronized (fileLock) {
+            synchronized (cacheLock) {
+                bitmapCache.clear();
+            }
+            for (PortraitSlot slot : SLOTS) {
+                File file = getPhotoFile(slot.key);
+                if (file != null && file.exists()) file.delete();
+            }
         }
     }
 

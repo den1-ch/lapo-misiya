@@ -262,6 +262,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         });
 
         btnReplay.setOnClickListener(v -> {
+            clearPendingBubbleParty();
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
             loadCurrentTask(false);
@@ -270,6 +271,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
         });
 
         btnNext.setOnClickListener(v -> {
+            clearPendingBubbleParty();
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
             currentTaskIndex = (currentTaskIndex + 1) % tasks.size();
@@ -281,6 +283,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
     private void switchBridgeMode(int mode) {
         if (currentBridgeMode == mode) return;
+        clearPendingBubbleParty();
         soundManager.cancelSequence();
         soundManager.playEffect(R.raw.snd_pop);
         currentBridgeMode = mode;
@@ -695,7 +698,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
 
         showInWorldMergeShowcase(task);
 
-        boolean milestone = progressManager.isBubblePartyMilestone(newStars);
+        armMilestoneBubbleParty(progressManager.isBubblePartyMilestone(newStars), bubblePartyView, soundManager);
 
         List<SoundManager.AudioStep> winSteps = Arrays.asList(
                 SoundManager.pauseStep(120L, null),
@@ -707,11 +710,7 @@ public class SyllableBridgeActivity extends BaseChildActivity {
                 SoundManager.step(soundManager.pickRandomPraiseResId(), 600L)
         );
 
-        soundManager.playSequence(winSteps, () -> {
-            if (isActivityActive() && milestone) {
-                bubblePartyView.startBubbleParty(soundManager);
-            }
-        });
+        soundManager.playSequence(winSteps, this::triggerPendingBubblePartyIfReady, this::triggerPendingBubblePartyIfReady);
     }
 
     private void showInWorldMergeShowcase(SyllableTask task) {

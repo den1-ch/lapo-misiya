@@ -11,10 +11,12 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -122,5 +124,68 @@ public class ProgressManagerRobolectricTest {
         assertTrue(afterReset.getPracticeItems().isEmpty());
         assertTrue(afterReset.isRoundEnabled(1));
         assertEquals(1, afterReset.getFirstEnabledRound());
+    }
+
+    @Test
+    public void l3RecordAttemptResultWritesAllFieldsInSingleSharedPreferencesBatch() {
+        SharedPreferences delegate = appContext.getSharedPreferences(
+                "paw_reading_batch_test", Context.MODE_PRIVATE
+        );
+        delegate.edit().clear().commit();
+        AtomicInteger editCalls = new AtomicInteger();
+        AtomicInteger applyCalls = new AtomicInteger();
+
+        SharedPreferences countingPrefs = (SharedPreferences) Proxy.newProxyInstance(
+                SharedPreferences.class.getClassLoader(),
+                new Class<?>[]{SharedPreferences.class},
+                (proxy, method, args) -> {
+                    if ("edit".equals(method.getName())) {
+                        editCalls.incrementAndGet();
+                        SharedPreferences.Editor realEditor = delegate.edit();
+                        return Proxy.newProxyInstance(
+                                SharedPreferences.Editor.class.getClassLoader(),
+                                new Class<?>[]{SharedPreferences.Editor.class},
+                                (ep, em, ea) -> {
+                                    if ("apply".equals(em.getName())) {
+                                        applyCalls.incrementAndGet();
+                                    }
+                                    Object res = em.invoke(realEditor, ea);
+                                    return res == realEditor ? ep : res;
+                                }
+                        );
+                    }
+                    return method.invoke(delegate, args);
+                }
+        );
+
+        KeyValueStore.SharedPreferencesStore store = new KeyValueStore.SharedPreferencesStore(countingPrefs);
+        ProgressManager pm = new ProgressManager(store);
+
+        // Перша успішна спроба (оновлює current_streak, best_streak, mastered_items, practice_items) -> 1 edit / 1 apply
+        pm.recordAttemptResult("КІТ", true);
+        assertEquals("recordAttemptResult(true) має робити рівно 1 SharedPreferences.edit()", 1, editCalls.get());
+        assertEquals("recordAttemptResult(true) має робити рівно 1 Editor.apply()", 1, applyCalls.get());
+        assertEquals(1, pm.getCurrentStreak());
+        assertEquals(1, pm.getBestStreak());
+        assertEquals(Collections.singletonList("КІТ"), pm.getMasteredItems());
+
+        // Помилкова спроба -> також рівно 1 edit / 1 apply
+        editCalls.set(0);
+        applyCalls.set(0);
+        pm.recordAttemptResult("РИБА", false);
+        assertEquals("recordAttemptResult(false) має робити рівно 1 SharedPreferences.edit()", 1, editCalls.get());
+        assertEquals("recordAttemptResult(false) має робити рівно 1 Editor.apply()", 1, applyCalls.get());
+        assertEquals(0, pm.getCurrentStreak());
+        assertEquals(1, pm.getBestStreak());
+        assertEquals(Collections.singletonList("РИБА"), pm.getPracticeItems());
+
+        // Пряма перевірка putBoolean у BatchEditor (100% покриття SharedPreferencesStore)
+        editCalls.set(0);
+        applyCalls.set(0);
+        store.editBatch(b -> b.putBoolean("round_enabled_3", false).putInt("total_stars", 4));
+        assertEquals(1, editCalls.get());
+        assertEquals(1, applyCalls.get());
+        assertFalse(pm.isRoundEnabled(3));
+        assertEquals(4, pm.getStars());
     }
 }

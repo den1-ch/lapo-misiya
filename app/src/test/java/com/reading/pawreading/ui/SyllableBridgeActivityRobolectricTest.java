@@ -181,7 +181,8 @@ public class SyllableBridgeActivityRobolectricTest {
         assertEquals(View.VISIBLE, activity.findViewById(R.id.bottomActionRow).getVisibility());
         View celebrationRing = activity.findViewById(R.id.celebrationBurstRing);
         assertEquals(View.VISIBLE, celebrationRing.getVisibility());
-        assertNotNull("Анімація золотого кільця має бути запущена через AnimatorSet", celebrationRing.getTag());
+        assertNotNull("Анімація золотого кільця має бути запущена через AnimatorSet",
+                celebrationRing.getTag(R.id.tag_juicy_ring_anim));
         assertEquals(first.getResultSyllable(),
                 ((TextView) activity.findViewById(R.id.tvWinSyllable)).getText().toString());
 
@@ -196,7 +197,7 @@ public class SyllableBridgeActivityRobolectricTest {
         assertFalse((boolean) ReflectionHelpers.getField(activity, "isMerged"));
         assertEquals(View.GONE, activity.findViewById(R.id.mergeResultBanner).getVisibility());
         assertEquals(View.GONE, celebrationRing.getVisibility());
-        assertEquals(null, celebrationRing.getTag());
+        assertEquals(null, celebrationRing.getTag(R.id.tag_juicy_ring_anim));
 
         activity.findViewById(R.id.btnNextSyllable).performClick();
         mainLooper.idle();
@@ -370,6 +371,26 @@ public class SyllableBridgeActivityRobolectricTest {
         assertEquals("Після onResume nudgeHintRunnable має відновитися",
                 PuppyMascotView.State.HINT, mascot.getMascotState());
         mainLooper.idleFor(Duration.ofMillis(700L));
+    }
+
+    @Test
+    public void m3PreservesFiveStarBubblePartyOnListenInterruptAndClearsOnNext() {
+        ProgressManager pm = new ProgressManager(appContext);
+        for (int i = 0; i < 4; i++) pm.addStar();
+
+        SyllableBridgeActivity activity = launchActivity();
+        View carView = activity.findViewById(R.id.carView);
+        View targetIsland = activity.findViewById(R.id.targetIslandView);
+        float dragDx = Math.max(400f, targetIsland.getX() - carView.getX() + 120f);
+        UiTestSupport.dispatchDrag(carView, 10f, 10f, 10f + dragDx, 10f, 8);
+        mainLooper.idle();
+        assertEquals(5, pm.getStars());
+
+        // Перериваємо winSteps тапом на «Послухай» -> BubbleParty не втрачається
+        activity.findViewById(R.id.btnListen).performClick();
+        mainLooper.idleFor(Duration.ofMillis(60L));
+        assertEquals("5-зіркове BubbleParty має стартувати попри тап по btnListen",
+                View.VISIBLE, activity.findViewById(R.id.bubblePartyView).getVisibility());
     }
 
     private SyllableBridgeActivity launchActivity() {

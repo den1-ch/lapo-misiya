@@ -55,6 +55,9 @@ public class BalloonSkySceneView extends View {
     private final Path cloudPath = new Path();
     private final RectF oval = new RectF();
 
+    private static final int MAX_PUFFS = 24;
+    private static final int MAX_RIBBONS = 24;
+
     private final List<SparklePuff> puffs = new ArrayList<>();
     private final List<FallingRibbon> fallingRibbons = new ArrayList<>();
 
@@ -87,8 +90,14 @@ public class BalloonSkySceneView extends View {
      * Запускає м'який «чпок» із кільцем іскристого пилу та плануючою донизу стрічкою!
      */
     public void spawnPopEffect(float cx, float cy, int balloonColor) {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            puffs.clear();
+            fallingRibbons.clear();
+            return;
+        }
         float d = getResources().getDisplayMetrics().density;
 
+        while (puffs.size() >= MAX_PUFFS) puffs.remove(0);
         SparklePuff puff = new SparklePuff();
         puff.cx = cx;
         puff.cy = cy;
@@ -98,6 +107,7 @@ public class BalloonSkySceneView extends View {
         puff.color = balloonColor;
         puffs.add(puff);
 
+        while (fallingRibbons.size() >= MAX_RIBBONS) fallingRibbons.remove(0);
         FallingRibbon ribbon = new FallingRibbon();
         ribbon.x = cx;
         ribbon.y = cy + 20f * d;
@@ -166,10 +176,14 @@ public class BalloonSkySceneView extends View {
         canvas.drawPath(hillPath, fillPaint);
 
         // 5. Оновлення та малювання Sparkle Puff та плануючих стрічок (Float Strings)
-        stepAndDrawPopEffects(canvas, h, d, dt);
-
-        if (isShown() && ValueAnimator.areAnimatorsEnabled()) {
-            postInvalidateOnAnimation();
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            stepAndDrawPopEffects(canvas, h, d, dt);
+            if (isShown()) {
+                postInvalidateOnAnimation();
+            }
+        } else {
+            puffs.clear();
+            fallingRibbons.clear();
         }
     }
 

@@ -394,6 +394,36 @@ public class SceneAndMascotViewsRobolectricTest {
                 assertEquals("При вимкнених анімаціях View не повинен викликати postInvalidateOnAnimation()",
                         0, counters[i].get());
             }
+
+            // L3: при вимкнених анімаціях спавн частинок пропускається, а списки лишаються порожніми
+            sky.spawnPopEffect(120f, 120f, 0xFFF43F5E);
+            train.triggerDepartureCelebration(true);
+            assertTrue(((List<?>) ReflectionHelpers.getField(sky, "puffs")).isEmpty());
+            assertTrue(((List<?>) ReflectionHelpers.getField(sky, "fallingRibbons")).isEmpty());
+            assertTrue(((List<?>) ReflectionHelpers.getField(train, "steamClouds")).isEmpty());
+            assertTrue(((List<?>) ReflectionHelpers.getField(train, "sparks")).isEmpty());
+
+            // L3: при ввімкнених анімаціях розмір списків частинок обмежений верхньою межею
+            setAnimatorDurationScale(1.0f);
+            for (int i = 0; i < 40; i++) {
+                sky.spawnPopEffect(120f, 120f, 0xFFF43F5E);
+            }
+            for (int i = 0; i < 12; i++) {
+                train.triggerDepartureCelebration(i % 2 == 0);
+            }
+            assertTrue(((List<?>) ReflectionHelpers.getField(sky, "puffs")).size() <= 24);
+            assertTrue(((List<?>) ReflectionHelpers.getField(sky, "fallingRibbons")).size() <= 24);
+            assertTrue(((List<?>) ReflectionHelpers.getField(train, "steamClouds")).size() <= 36);
+            assertTrue(((List<?>) ReflectionHelpers.getField(train, "sparks")).size() <= 48);
+
+            // Якщо анімації вимкнулися після спавну, наступний onDraw очищає накопичені частинки
+            setAnimatorDurationScale(0.0f);
+            drawToBitmap(sky, 360, 260);
+            drawToBitmap(train, 360, 260);
+            assertTrue(((List<?>) ReflectionHelpers.getField(sky, "puffs")).isEmpty());
+            assertTrue(((List<?>) ReflectionHelpers.getField(sky, "fallingRibbons")).isEmpty());
+            assertTrue(((List<?>) ReflectionHelpers.getField(train, "steamClouds")).isEmpty());
+            assertTrue(((List<?>) ReflectionHelpers.getField(train, "sparks")).isEmpty());
         } finally {
             setAnimatorDurationScale(1.0f);
             for (View view : views) {

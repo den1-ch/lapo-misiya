@@ -188,6 +188,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
         if (btnReplayTrain != null) {
             JuicyTouchHelper.attach(btnReplayTrain);
             btnReplayTrain.setOnClickListener(v -> {
+                clearPendingBubbleParty();
                 soundManager.cancelSequence();
                 soundManager.playEffect(R.raw.snd_pop);
                 loadTrainTask();
@@ -195,6 +196,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
         }
 
         btnNextTrain.setOnClickListener(v -> {
+            clearPendingBubbleParty();
             soundManager.cancelSequence();
             soundManager.playEffect(R.raw.snd_pop);
             currentTaskIdx = (currentTaskIdx + 1) % tasks.size();
@@ -525,7 +527,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
         int updatedStars = progressManager.addStar();
         tvStars.setText(String.valueOf(updatedStars));
         confettiView.burstTheme(ConfettiView.Theme.RAINBOW_STARS);
-        boolean milestoneReached = progressManager.isBubblePartyMilestone(updatedStars);
+        armMilestoneBubbleParty(progressManager.isBubblePartyMilestone(updatedStars), bubblePartyView, soundManager);
 
         wagonsPoolContainer.setVisibility(View.GONE);
         if (trainActionRow != null) trainActionRow.setVisibility(View.VISIBLE);
@@ -559,9 +561,7 @@ public class SyllableTrainActivity extends BaseChildActivity {
                 SoundManager.step(soundManager.pickRandomPraiseResId(), 600L)
         );
 
-        soundManager.playSequence(steps, () -> {
-            if (isActivityActive() && milestoneReached) bubblePartyView.startBubbleParty(soundManager);
-        });
+        soundManager.playSequence(steps, this::triggerPendingBubblePartyIfReady, this::triggerPendingBubblePartyIfReady);
     }
 
     private void animateSteamPuffs() {

@@ -1,6 +1,5 @@
 package com.reading.pawreading.ui;
 
-import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -10,7 +9,6 @@ import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.CycleInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
@@ -44,31 +42,26 @@ import java.util.List;
  */
 public class BalloonPopActivity extends BaseChildActivity {
 
+    static final String STATE_ROUND_SOLVED = "state_round_solved";
+    static final String STATE_PENDING_BUBBLE_PARTY = "state_pending_bubble_party";
+
     private static final FoilBalloonView.Shape[] BALLOON_SHAPES = {
-            FoilBalloonView.Shape.HEART,
-            FoilBalloonView.Shape.STAR,
-            FoilBalloonView.Shape.KITTY,
-            FoilBalloonView.Shape.BEAR,
-            FoilBalloonView.Shape.SUN
+            FoilBalloonView.Shape.HEART, FoilBalloonView.Shape.STAR, FoilBalloonView.Shape.KITTY,
+            FoilBalloonView.Shape.BEAR, FoilBalloonView.Shape.SUN
     };
 
     // Палітри 3D-глянцю: {світлий блік, основний тон, глибока тінь}
     private static final int[][] BALLOON_PALETTES = {
-            {0xFFFF99AC, 0xFFF43F5E, 0xFFBE123C}, // Coral Rose
-            {0xFF93C5FD, 0xFF3B82F6, 0xFF1D4ED8}, // Sky Blue
-            {0xFFFDE68A, 0xFFF59E0B, 0xFFB45309}, // Sunny Amber
-            {0xFFD8B4FE, 0xFF8B5CF6, 0xFF6D28D9}, // Lavender Purple
-            {0xFF6EE7B7, 0xFF10B981, 0xFF047857}  // Emerald Mint
+            {0xFFFF99AC, 0xFFF43F5E, 0xFFBE123C}, {0xFF93C5FD, 0xFF3B82F6, 0xFF1D4ED8},
+            {0xFFFDE68A, 0xFFF59E0B, 0xFFB45309}, {0xFFD8B4FE, 0xFF8B5CF6, 0xFF6D28D9},
+            {0xFF6EE7B7, 0xFF10B981, 0xFF047857}
     };
 
     private static class FloatingBalloon {
         FrameLayout view;
         FoilBalloonView foilView;
         BalloonTask.BalloonChoice choice;
-        float baseX;
-        float y;
-        float speedY;
-        float phase;
+        float baseX, y, speedY, phase, shakeRemainingSec;
     }
 
     private BalloonSkySceneView balloonSkySceneView;
@@ -143,35 +136,36 @@ public class BalloonPopActivity extends BaseChildActivity {
         preloadAudio();
         setupControls();
 
-        balloonsStage.post(() -> { if (!isFinishing() && !isDestroyed()) startBalloonRound(savedInstanceState == null); });
+        boolean restoredSolved = savedInstanceState != null && savedInstanceState.getBoolean(STATE_ROUND_SOLVED, false);
+        boolean restoredParty = savedInstanceState != null && savedInstanceState.getBoolean(STATE_PENDING_BUBBLE_PARTY, false);
+        if (restoredSolved && restoredParty) {
+            roundSolved = true;
+            postPopGate.arm(true);
+        } else {
+            if (restoredSolved) currentIndex = (currentIndex + 1) % tasks.size();
+            balloonsStage.post(() -> { if (!isFinishing() && !isDestroyed()) startBalloonRound(savedInstanceState == null); });
+        }
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_TASK_INDEX, currentIndex);
+        outState.putBoolean(STATE_ROUND_SOLVED, roundSolved);
+        outState.putBoolean(STATE_PENDING_BUBBLE_PARTY, postPopGate.hasPendingBubbleParty());
     }
 
     private void preloadAudio() {
         soundManager.preload(R.raw.prompt_balloon, R.raw.snd_success);
         for (BalloonTask task : tasks) {
-            for (BalloonTask.BalloonChoice c : task.getShuffledChoices()) {
-                soundManager.preload(c.getAudioResId());
-            }
+            for (BalloonTask.BalloonChoice c : task.getShuffledChoices()) soundManager.preload(c.getAudioResId());
         }
     }
 
     private void setupControls() {
-        findViewById(R.id.btnHome).setOnClickListener(v ->
-                navigateToHome(soundManager, false, MainActivity.class));
-
-        View btnListen = findViewById(R.id.btnListen);
-        btnListen.setOnClickListener(v -> playTargetPrompt());
-
-        ivPuppyHelper.setOnClickListener(v -> {
-            JuicyTouchHelper.bounceJoyfully(v);
-            playTargetPrompt();
-        });
+        findViewById(R.id.btnHome).setOnClickListener(v -> navigateToHome(soundManager, false, MainActivity.class));
+        findViewById(R.id.btnListen).setOnClickListener(v -> playTargetPrompt());
+        ivPuppyHelper.setOnClickListener(v -> { JuicyTouchHelper.bounceJoyfully(v); playTargetPrompt(); });
     }
 
     private void playTargetPrompt() {
@@ -203,6 +197,7 @@ public class BalloonPopActivity extends BaseChildActivity {
         if (isFinishing() || isDestroyed()) return;
         handler.removeCallbacks(idleHintRunnable);
         if (flightAnimator != null) flightAnimator.cancel();
+        cancelActiveBalloonAnimations();
         balloonsStage.removeAllViews();
         activeBalloons.clear();
         roundSolved = false;
@@ -300,9 +295,15 @@ public class BalloonPopActivity extends BaseChildActivity {
                 }
                 float swayX = (float) Math.sin(fb.phase) * dpToPx(11);
                 float gentleTilt = (float) Math.cos(fb.phase) * 4.5f;
+                float shakeTilt = 0f;
+                if (fb.shakeRemainingSec > 0f) {
+                    fb.shakeRemainingSec = Math.max(0f, fb.shakeRemainingSec - dt);
+                    float p = 1f - (fb.shakeRemainingSec / 0.34f);
+                    shakeTilt = (float) Math.sin(p * Math.PI * 4.0) * 12f * (1f - p * 0.35f);
+                }
                 fb.view.setX(fb.baseX + swayX);
                 fb.view.setY(fb.y);
-                fb.view.setRotation(gentleTilt);
+                fb.view.setRotation(gentleTilt + shakeTilt);
             }
         });
         flightAnimator.start();
@@ -393,11 +394,7 @@ public class BalloonPopActivity extends BaseChildActivity {
             wrongTapsInRound++;
             mascotEncourage();
             scheduleIdleHint();
-
-            ObjectAnimator bounce = ObjectAnimator.ofFloat(balloonView, "rotation", 0f, 12f);
-            bounce.setDuration(320);
-            bounce.setInterpolator(new CycleInterpolator(2f));
-            bounce.start();
+            if (ValueAnimator.areAnimatorsEnabled()) tapped.shakeRemainingSec = 0.34f;
 
             BalloonTask currentTask = tasks.get(currentIndex);
             soundManager.playSequence(
@@ -419,11 +416,12 @@ public class BalloonPopActivity extends BaseChildActivity {
 
     private void onWinCancelled() {
         if (!postPopGate.isPending() || isFinishing() || isDestroyed()) return;
-        if (isResumed) handler.post(this::finishRoundTransition);
+        if (isResumed && !soundManager.isTransientAudioFocusLost()) handler.post(this::finishRoundTransition);
     }
 
     private void finishRoundTransition() {
         if (isFinishing() || isDestroyed()) return;
+        if (postPopGate.hasPendingBubbleParty() && soundManager.isTransientAudioFocusLost()) return;
         postPopGate.consumeAndRun(
                 () -> bubblePartyView.startBubbleParty(soundManager, () -> {
                     if (!isActivityActive()) { postPopGate.arm(false); return; }
@@ -432,6 +430,11 @@ public class BalloonPopActivity extends BaseChildActivity {
                 }),
                 this::advanceToNextRound
         );
+    }
+
+    @Override
+    protected void onAudioFocusRegained() {
+        if (isActivityActive() && postPopGate.isPending()) finishRoundTransition();
     }
 
     private void advanceToNextRound() {
@@ -449,13 +452,10 @@ public class BalloonPopActivity extends BaseChildActivity {
         for (int i = 0; i < 5; i++) {
             ImageView dot = new ImageView(this);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(20), dpToPx(20));
-            if (i > 0) {
-                lp.setMarginStart(dpToPx(6));
-            }
+            if (i > 0) lp.setMarginStart(dpToPx(6));
             dot.setLayoutParams(lp);
             dot.setImageResource(R.drawable.ic_star);
-            boolean lit = (stars > 0 && stepInFive == 0) || (i < stepInFive);
-            dot.setAlpha(lit ? 1.0f : 0.25f);
+            dot.setAlpha(((stars > 0 && stepInFive == 0) || i < stepInFive) ? 1.0f : 0.25f);
             seriesProgressRow.addView(dot);
         }
     }
@@ -467,7 +467,7 @@ public class BalloonPopActivity extends BaseChildActivity {
             finishRoundTransition();
         } else if (pendingResumeLaunch) {
             pendingResumeLaunch = false;
-            launchBalloonsFlight();
+            playTargetPrompt();
         } else {
             if (flightAnimator != null && flightAnimator.isPaused()) { lastTickMs = System.currentTimeMillis(); flightAnimator.resume(); }
             if (flightStarted && !roundSolved) scheduleIdleHint();
@@ -482,10 +482,18 @@ public class BalloonPopActivity extends BaseChildActivity {
         super.onPause();
     }
 
+    private void cancelActiveBalloonAnimations() {
+        for (FloatingBalloon fb : activeBalloons) {
+            fb.shakeRemainingSec = 0f;
+            JuicyTouchHelper.cancelPendingViewAnimations(fb.view);
+        }
+    }
+
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if (flightAnimator != null) flightAnimator.cancel();
+        cancelActiveBalloonAnimations();
         super.onDestroy();
     }
 }

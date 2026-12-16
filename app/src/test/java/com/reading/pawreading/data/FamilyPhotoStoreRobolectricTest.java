@@ -29,7 +29,14 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -345,6 +352,58 @@ public class FamilyPhotoStoreRobolectricTest {
             }
         };
         assertFalse(store.savePhotoFromUri(oomApi27Context, FamilyPhotoStore.KEY_GRANDMA, Uri.fromFile(plainPng)));
+    }
+
+    @Test
+    public void m2ConcurrentSaveDeleteAndReadMaintainCacheAndDiskInvariant() throws Exception {
+        File src = writeTempImage("conc_dad.png", makePngBytes(200, 200));
+        Uri srcUri = Uri.fromFile(src);
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            List<Callable<Void>> tasks = new ArrayList<>();
+            tasks.add(() -> {
+                for (int i = 0; i < 20; i++) {
+                    store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_DAD, srcUri);
+                }
+                return null;
+            });
+            tasks.add(() -> {
+                for (int i = 0; i < 20; i++) {
+                    store.deletePhoto(FamilyPhotoStore.KEY_DAD);
+                }
+                return null;
+            });
+            tasks.add(() -> {
+                for (int i = 0; i < 40; i++) {
+                    Bitmap b = store.getCachedBitmap(FamilyPhotoStore.KEY_DAD);
+                    if (b != null) assertFalse(b.isRecycled());
+                    store.hasCustomPhoto(FamilyPhotoStore.KEY_DAD);
+                }
+                return null;
+            });
+            tasks.add(() -> {
+                for (int i = 0; i < 20; i++) {
+                    store.loadBitmap(FamilyPhotoStore.KEY_DAD);
+                }
+                return null;
+            });
+
+            List<Future<Void>> futures = pool.invokeAll(tasks);
+            for (Future<Void> f : futures) {
+                f.get(15, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        // Після завершення конкурентних операцій .png.tmp відсутній, а RAM-кеш узгоджений із диском
+        assertFalse(new File(photosDir, FamilyPhotoStore.KEY_DAD + ".png.tmp").exists());
+        if (!store.hasCustomPhoto(FamilyPhotoStore.KEY_DAD)) {
+            assertNull("Видалене фото не має лишатися привидом у bitmapCache",
+                    store.getCachedBitmap(FamilyPhotoStore.KEY_DAD));
+        } else {
+            assertNotNull(store.loadBitmap(FamilyPhotoStore.KEY_DAD));
+        }
     }
 
     private File writeTempImage(String name, byte[] bytes) throws IOException {

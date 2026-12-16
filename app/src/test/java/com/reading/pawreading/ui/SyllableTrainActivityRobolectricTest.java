@@ -354,7 +354,8 @@ public class SyllableTrainActivityRobolectricTest {
         try {
             wrongWagon.dispatchTouchEvent(reDown);
             mainLooper.idleFor(Duration.ofMillis(260L));
-            assertNull("Shake не має стартувати під час нового перетягування", wrongWagon.getTag());
+            assertNull("Shake не має стартувати під час нового перетягування",
+                    wrongWagon.getTag(R.id.tag_juicy_shake_anim));
             wrongWagon.dispatchTouchEvent(reCancel);
         } finally {
             reDown.recycle();
@@ -457,6 +458,25 @@ public class SyllableTrainActivityRobolectricTest {
         assertTrue(correctWagon.performClick());
         assertTrue("Прямий performClick() має зчіплювати правильний вагончик",
                 (boolean) ReflectionHelpers.getField(activity, "isCoupled"));
+    }
+
+    @Test
+    public void m3PreservesFiveStarBubblePartyWhenInterruptedByListenOrCharacterTap() {
+        ProgressManager pm = new ProgressManager(appContext);
+        for (int i = 0; i < 4; i++) pm.addStar();
+
+        SyllableTrainActivity activity = launchActivity();
+        SyllableTrainTask firstTask = tasks.get(0);
+        TextView correctWagon = findWagon(activity, firstTask.getSecondSyllable(), true);
+        assertNotNull(correctWagon);
+        UiTestSupport.dispatchTap(correctWagon);
+        assertEquals(5, pm.getStars());
+
+        // Тап по «Послухай» під час переможної озвучки скасовує playSequence, але НЕ губить BubbleParty
+        activity.findViewById(R.id.btnListen).performClick();
+        mainLooper.idleFor(Duration.ofMillis(60L));
+        assertEquals("5-зіркове BubbleParty має стартувати після переривання через btnListen",
+                View.VISIBLE, activity.findViewById(R.id.bubblePartyView).getVisibility());
     }
 
     private SyllableTrainActivity launchActivity() {

@@ -114,7 +114,7 @@ public class ParentDashboardActivity extends BaseChildActivity {
         View btnEmail = findViewById(R.id.btnLinkEmail);
         View btnStudio = findViewById(R.id.btnLinkStudio);
         JuicyTouchHelper.attachToAll(
-                btnHome, btnReset, btnToggleSoundMute, btnPrivacy, btnSupport, btnEmail, btnStudio
+                btnReset, btnToggleSoundMute, btnPrivacy, btnSupport, btnEmail, btnStudio
         );
 
         setupSoundMuteToggle();
@@ -319,10 +319,17 @@ public class ParentDashboardActivity extends BaseChildActivity {
             resetLp.setMarginStart(dp(6));
             btnReset.setLayoutParams(resetLp);
             btnReset.setOnClickListener(v -> {
-                familyPhotoStore.deletePhoto(slot.key);
-                soundManager.playSound(R.raw.snd_pop);
-                setFamilyStatus("Портрет «" + slot.word + "» скинуто до стандартної ілюстрації.", false);
-                renderFamilyPhotosGrid();
+                v.setEnabled(false);
+                ++photoGridGeneration;
+                submitPhotoTask(() -> {
+                    familyPhotoStore.deletePhoto(slot.key);
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        soundManager.playSound(R.raw.snd_pop);
+                        setFamilyStatus("Портрет «" + slot.word + "» скинуто до стандартної ілюстрації.", false);
+                        renderFamilyPhotosGrid();
+                    });
+                });
             });
             actions.addView(btnReset);
         }
@@ -350,10 +357,18 @@ public class ParentDashboardActivity extends BaseChildActivity {
     }
 
     private void launchPhotoPicker(String slotKey) {
+        if (pendingPhotoSlotKey != null || isFinishing() || isDestroyed()) {
+            return;
+        }
         pendingPhotoSlotKey = slotKey;
-        photoPickerLauncher.launch(new PickVisualMediaRequest.Builder()
-                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                .build());
+        try {
+            photoPickerLauncher.launch(new PickVisualMediaRequest.Builder()
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                    .build());
+        } catch (RuntimeException ex) {
+            pendingPhotoSlotKey = null;
+            setFamilyStatus("Не вдалося відкрити галерею на цьому пристрої.", true);
+        }
     }
 
     private void loadPortraitAsync(
