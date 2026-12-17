@@ -252,6 +252,14 @@ public class ParentDashboardActivity extends BaseChildActivity {
                 currentRow.addView(createPortraitCard(slots.get(i), i % 2 == 1, roundedBold, generation));
             }
         }
+        if (slots.size() % 2 == 1 && currentRow != null) {
+            View spacer = new View(this);
+            spacer.setVisibility(View.INVISIBLE);
+            LinearLayout.LayoutParams spacerLp = new LinearLayout.LayoutParams(0, 0, 1f);
+            spacerLp.setMarginStart(dp(10));
+            spacer.setLayoutParams(spacerLp);
+            currentRow.addView(spacer);
+        }
     }
 
     private View createPortraitCard(

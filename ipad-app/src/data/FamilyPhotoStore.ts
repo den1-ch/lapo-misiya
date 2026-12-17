@@ -1,11 +1,11 @@
 /**
- * Локальне сховище «Сімейних фото» (ТАТО / МАМА / БАБА / ДІДО) — Рівень 1 (data/).
+ * Локальне сховище «Сімейних фото» (ТАТО / МАМА / БАБА / ДІДО / БРАТИК) — Рівень 1 (data/).
  * - Клієнтська обрізка обраного зображення у круглий портрет 256×256 із золотою рамкою (~25–60 КБ)
  * - 100% офлайн-збереження виключно у localStorage поточного пристрою (0 мережевих запитів)
  * - Миттєве скидання до векторної ілюстрації в 1 клік
  */
 
-export type FamilyPortraitKey = 'img_dad' | 'img_mom' | 'img_grandma' | 'img_grandpa';
+export type FamilyPortraitKey = 'img_dad' | 'img_mom' | 'img_grandma' | 'img_grandpa' | 'img_brother';
 
 export interface FamilyPortraitSlot {
   key: FamilyPortraitKey;
@@ -25,6 +25,7 @@ export const FAMILY_PORTRAIT_SLOTS: readonly FamilyPortraitSlot[] = [
   { key: 'img_mom', word: 'МАМА', label: 'Мама', defaultSvg: 'assets/svg/img_mom.svg' },
   { key: 'img_grandma', word: 'БАБА', label: 'Баба', defaultSvg: 'assets/svg/img_grandma.svg' },
   { key: 'img_grandpa', word: 'ДІДО', label: 'Дідо', defaultSvg: 'assets/svg/img_grandpa.svg' },
+  { key: 'img_brother', word: 'БРАТИК', label: 'Братик', defaultSvg: 'assets/svg/img_brother.svg' },
 ];
 
 const FAMILY_PHOTOS_STORAGE_KEY = 'paw_reading_family_photos_v1';
@@ -63,7 +64,7 @@ export class FamilyPhotoStore {
     if (FAMILY_PORTRAIT_KEY_SET.has(srcOrKey)) {
       return srcOrKey as FamilyPortraitKey;
     }
-    const match = srcOrKey.match(/(?:^|\/)(img_(?:dad|mom|grandma|grandpa))(?:\.[a-z0-9]+)?$/i);
+    const match = srcOrKey.match(/(?:^|\/)(img_(?:dad|mom|grandma|grandpa|brother))(?:\.[a-z0-9]+)?$/i);
     if (match && FAMILY_PORTRAIT_KEY_SET.has(match[1])) {
       return match[1] as FamilyPortraitKey;
     }

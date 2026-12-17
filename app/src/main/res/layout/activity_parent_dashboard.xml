@@ -164,7 +164,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Секція локальних Сімейних фото (ТАТО / МАМА / БАБА / ДІДО) -->
+                <!-- Секція локальних Сімейних фото (ТАТО / МАМА / БАБА / ДІДО / БРАТИК) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

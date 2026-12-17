@@ -645,7 +645,7 @@ def verify_svg_regressions() -> None:
         if not req_file.exists():
             raise RuntimeError(f"❌ Регресія Фази 2C: відсутній обов'язковий файл {req_file.relative_to(REPO_ROOT)}!")
     fps_txt = fps_path.read_text(encoding="utf-8")
-    for token in ("family_photos", "img_dad", "img_mom", "img_grandma", "img_grandpa", "getFilesDir()"):
+    for token in ("family_photos", "img_dad", "img_mom", "img_grandma", "img_grandpa", "img_brother", "getFilesDir()"):
         if token not in fps_txt:
             raise RuntimeError(f"❌ Регресія Фази 2C: FamilyPhotoStore.java втратив `{token}`!")
     gate_txt = gate_path.read_text(encoding="utf-8")

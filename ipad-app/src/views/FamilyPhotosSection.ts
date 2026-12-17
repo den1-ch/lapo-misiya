@@ -33,12 +33,12 @@ export class FamilyPhotosSection {
     section.style.marginBottom = '16px';
 
     section.innerHTML = `
-      <div style="font-size:19px;color:#92400E;margin-bottom:4px;">📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО)</div>
+      <div style="font-size:19px;color:#92400E;margin-bottom:4px;">📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО / БРАТИК)</div>
       <div style="font-size:14px;color:#78350F;font-weight:700;line-height:1.4;margin-bottom:12px;">
         Додайте власні фото рідних — вони автоматично обріжуться у круглий портрет із золотою рамкою та збережуться
         <strong>виключно локально на цьому пристрої</strong> (нічого не передається в інтернет).
       </div>
-      <div id="family-photos-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;"></div>
+      <div id="family-photos-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:10px;"></div>
       <div id="family-photos-status" style="font-size:14px;font-weight:700;margin-top:10px;display:none;"></div>
     `;
 
@@ -75,7 +75,7 @@ export class FamilyPhotosSection {
       card.style.background = '#FFFFFF';
       card.style.border = `2px solid ${isCustom ? '#F59E0B' : '#FDE68A'}`;
       card.style.borderRadius = '18px';
-      card.style.padding = '12px 10px';
+      card.style.padding = '12px 8px';
       card.style.display = 'flex';
       card.style.flexDirection = 'column';
       card.style.alignItems = 'center';
@@ -102,7 +102,7 @@ export class FamilyPhotosSection {
           <button
             type="button"
             data-family-pick="${slot.key}"
-            style="height:36px;padding:0 12px;border-radius:14px;background:#0284C7;color:#FFFFFF;font-size:14px;"
+            style="height:36px;padding:0 10px;border-radius:14px;background:#0284C7;color:#FFFFFF;font-size:14px;"
           >📷 ${isCustom ? 'Змінити' : 'Обрати'}</button>
           ${
             isCustom

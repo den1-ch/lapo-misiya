@@ -53,9 +53,17 @@ describe('Golden-Snapshot контракт зворотної сумісност
 
     const photos = new FamilyPhotoStore();
     for (const slot of FAMILY_PORTRAIT_SLOTS) {
-      expect(photos.hasCustomPhoto(slot.key)).toBe(true);
-      expect(photos.getPhoto(slot.key)).toBe(GOLDEN_V5_12_FAMILY_PHOTOS[slot.key]);
-      expect(photos.resolveImageSrc(slot.defaultSvg)).toBe(GOLDEN_V5_12_FAMILY_PHOTOS[slot.key]);
+      if (slot.key in GOLDEN_V5_12_FAMILY_PHOTOS) {
+        const expected = GOLDEN_V5_12_FAMILY_PHOTOS[slot.key as keyof typeof GOLDEN_V5_12_FAMILY_PHOTOS];
+        expect(photos.hasCustomPhoto(slot.key)).toBe(true);
+        expect(photos.getPhoto(slot.key)).toBe(expected);
+        expect(photos.resolveImageSrc(slot.defaultSvg)).toBe(expected);
+      } else {
+        // Новий слот (img_brother), якого не було у v5.12, безпечно фолбечиться до стандартного SVG
+        expect(photos.hasCustomPhoto(slot.key)).toBe(false);
+        expect(photos.getPhoto(slot.key)).toBeNull();
+        expect(photos.resolveImageSrc(slot.defaultSvg)).toBe(slot.defaultSvg);
+      }
     }
 
     expect(loadMutedPreference()).toBe(true);
@@ -93,6 +101,18 @@ describe('Golden-Snapshot контракт зворотної сумісност
     expect(reloadedPhotos.getPhoto('img_mom')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_mom);
     expect(reloadedPhotos.getPhoto('img_grandma')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_grandma);
     expect(reloadedPhotos.getPhoto('img_grandpa')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_grandpa);
+    expect(reloadedPhotos.getPhoto('img_brother')).toBeNull();
+
+    // Збереження нового 5-го портрета img_brother не втрачає жодного з 4 портретів v5.12
+    const brotherPhoto = 'data:image/webp;base64,V61_BROTHER_PORTRAIT_DATA';
+    expect(reloadedPhotos.setPhoto('img_brother', brotherPhoto)).toBe(true);
+    const reloadedAfterBrother = new FamilyPhotoStore();
+    expect(reloadedAfterBrother.getPhoto('img_dad')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_dad);
+    expect(reloadedAfterBrother.getPhoto('img_mom')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_mom);
+    expect(reloadedAfterBrother.getPhoto('img_grandma')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_grandma);
+    expect(reloadedAfterBrother.getPhoto('img_grandpa')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_grandpa);
+    expect(reloadedAfterBrother.getPhoto('img_brother')).toBe(brotherPhoto);
+    expect(reloadedAfterBrother.resolveImageSrc('assets/svg/img_brother.svg')).toBe(brotherPhoto);
     expect(loadMutedPreference()).toBe(true);
   });
 

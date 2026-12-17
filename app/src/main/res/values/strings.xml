@@ -52,7 +52,7 @@
     <string name="parent_sound_off_sub">Звук тимчасово вимкнено (зберігається на пристрої)</string>
     <string name="parent_sound_on_btn">🔊 Увімкнено</string>
     <string name="parent_sound_off_btn">🔇 Вимкнено</string>
-    <string name="parent_family_photos_title">📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО)</string>
+    <string name="parent_family_photos_title">📸 Сімейні фото (ТАТО / МАМА / БАБА / ДІДО / БРАТИК)</string>
     <string name="parent_family_photos_desc">Додайте власні фото рідних — вони автоматично обріжуться у круглий портрет із золотою рамкою та збережуться виключно локально на цьому пристрої (нічого не передається в інтернет).</string>
     <string name="parent_app_pinning_title">💡 Захист від випадкового виходу дитини</string>
     <string name="parent_app_pinning_desc">На Android увімкніть Налаштування ➔ Безпека та конфіденційність ➔ Закріплення застосунку (App Pinning). Це захистить гру від випадкового згортання та системних жестів.</string>

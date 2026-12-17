@@ -142,30 +142,41 @@ describe('FamilyPhotoStore (Рівень 1 — Data)', () => {
   });
 
   it('зберігає, читає, резолвить і скидає портрети, включно зі сховищем без removeItem', () => {
-    expect(FAMILY_PORTRAIT_SLOTS).toHaveLength(4);
+    expect(FAMILY_PORTRAIT_SLOTS).toHaveLength(5);
     expect(FamilyPhotoStore.isCustomPhotoUrl('data:image/webp;base64,AAAA')).toBe(true);
     expect(FamilyPhotoStore.isCustomPhotoUrl('https://evil.example/a.png')).toBe(false);
     expect(FamilyPhotoStore.extractPortraitKey('img_dad')).toBe('img_dad');
     expect(FamilyPhotoStore.extractPortraitKey('assets/svg/img_mom.svg')).toBe('img_mom');
+    expect(FamilyPhotoStore.extractPortraitKey('img_brother')).toBe('img_brother');
+    expect(FamilyPhotoStore.extractPortraitKey('assets/svg/img_brother.svg')).toBe('img_brother');
     expect(FamilyPhotoStore.extractPortraitKey('assets/svg/img_cat.svg')).toBeNull();
     expect(FamilyPhotoStore.extractPortraitKey('')).toBeNull();
 
     const store = createMemoryStorage();
     const photos = new FamilyPhotoStore(store);
     const dadData = 'data:image/webp;base64,DAD_OK';
+    const brotherData = 'data:image/webp;base64,BROTHER_OK';
 
     expect(photos.setPhoto('img_dad', 'https://not-data-url')).toBe(false);
     expect(photos.setPhoto('img_dad', dadData)).toBe(true);
+    expect(photos.setPhoto('img_brother', brotherData)).toBe(true);
     expect(photos.hasCustomPhoto('img_dad')).toBe(true);
+    expect(photos.hasCustomPhoto('img_brother')).toBe(true);
     expect(photos.getPhoto('img_dad')).toBe(dadData);
+    expect(photos.getPhoto('img_brother')).toBe(brotherData);
     expect(photos.resolveImageSrc('assets/svg/img_dad.svg')).toBe(dadData);
+    expect(photos.resolveImageSrc('assets/svg/img_brother.svg')).toBe(brotherData);
     expect(photos.resolveImageSrc('assets/svg/img_cat.svg')).toBe('assets/svg/img_cat.svg');
 
     // Відновлення зі сховища
     const reloaded = new FamilyPhotoStore(store);
     expect(reloaded.getPhoto('img_dad')).toBe(dadData);
+    expect(reloaded.getPhoto('img_brother')).toBe(brotherData);
 
     reloaded.resetPhoto('img_mom'); // no-op
+    reloaded.resetPhoto('img_brother');
+    expect(reloaded.getPhoto('img_brother')).toBeNull();
+    expect(reloaded.resolveImageSrc('assets/svg/img_brother.svg')).toBe('assets/svg/img_brother.svg');
     reloaded.resetPhoto('img_dad');
     expect(reloaded.getPhoto('img_dad')).toBeNull();
     expect(store.data.has('paw_reading_family_photos_v1')).toBe(false);

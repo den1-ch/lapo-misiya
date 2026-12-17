@@ -30,8 +30,8 @@ android {
         applicationId "com.orbitatomlab.lapomisiya"
         minSdk 26
         targetSdk 36
-        versionCode 52
-        versionName "6.0"
+        versionCode 53
+        versionName "6.1"
 
         vectorDrawables.useSupportLibrary = true
     }
@@ -83,6 +83,10 @@ android {
             res.srcDirs = ['src/main/res', '../shared-assets/res']
         }
     }
+}
+
+base {
+    archivesName = "lapo-misiya-v${android.defaultConfig.versionName}-vc${android.defaultConfig.versionCode}"
 }
 
 tasks.withType(Test).configureEach {

@@ -140,9 +140,12 @@ public class ParentDashboardActivityRobolectricTest {
         assertTrue(((TextView) activity.findViewById(R.id.tvMasteredList)).getText().toString().contains("МАМА"));
         assertTrue(((TextView) activity.findViewById(R.id.tvPracticeList)).getText().toString().contains("РИБА"));
 
-        // Сімейна сітка має 2 ряди по 2 портрети (ТАТО/МАМА/БАБА/ДІДО)
+        // Сімейна сітка має 3 ряди по 2 колонки (ТАТО/МАМА, БАБА/ДІДО, БРАТИК + невидимий spacer)
         LinearLayout familyGrid = activity.findViewById(R.id.familyPhotosContainer);
-        assertEquals(2, familyGrid.getChildCount());
+        assertEquals(3, familyGrid.getChildCount());
+        LinearLayout thirdRow = (LinearLayout) familyGrid.getChildAt(2);
+        assertEquals(2, thirdRow.getChildCount());
+        assertEquals(View.INVISIBLE, thirdRow.getChildAt(1).getVisibility());
 
         // Підтверджуємо скидання прогресу в діалозі
         activity.findViewById(R.id.btnResetProgress).performClick();

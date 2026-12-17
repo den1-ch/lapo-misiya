@@ -168,10 +168,17 @@ public class FamilyPhotoStoreRobolectricTest {
     public void deletePhotoAndDeleteAllPhotosEvictMemoryCacheAndFiles() throws IOException {
         File dadSrc = writeTempImage("dad_del.png", makePngBytes(300, 300));
         File momSrc = writeTempImage("mom_del.png", makePngBytes(300, 300));
+        File brotherSrc = writeTempImage("brother_del.png", makePngBytes(300, 300));
         assertTrue(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_DAD, Uri.fromFile(dadSrc)));
         assertTrue(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_MOM, Uri.fromFile(momSrc)));
+        assertTrue(store.savePhotoFromUri(appContext, FamilyPhotoStore.KEY_BROTHER, Uri.fromFile(brotherSrc)));
         assertNotNull(store.loadBitmap(FamilyPhotoStore.KEY_DAD));
         assertNotNull(store.loadBitmap(FamilyPhotoStore.KEY_MOM));
+        assertNotNull(store.loadBitmapForDrawable(R.drawable.img_brother));
+
+        assertTrue(store.deletePhoto(FamilyPhotoStore.KEY_BROTHER));
+        assertFalse(store.hasCustomPhoto(FamilyPhotoStore.KEY_BROTHER));
+        assertNull(store.loadBitmapForDrawable(R.drawable.img_brother));
 
         assertTrue(store.deletePhoto(FamilyPhotoStore.KEY_DAD));
         assertFalse(store.hasCustomPhoto(FamilyPhotoStore.KEY_DAD));

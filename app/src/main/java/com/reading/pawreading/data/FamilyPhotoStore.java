@@ -37,7 +37,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 
 /**
- * Локальне сховище «Сімейних фото» (ТАТО / МАМА / БАБА / ДІДО) — Рівень 1 (data/).
+ * Локальне сховище «Сімейних фото» (ТАТО / МАМА / БАБА / ДІДО / БРАТИК) — Рівень 1 (data/).
  * - Зберігає портрети виключно у внутрішній директорії context.getFilesDir()/family_photos/
  * - Нуль мережевих запитів, нуль зовнішніх дозволів (працює з Android Photo Picker)
  * - Автоматичний центр-кроп у круг 256×256 із золотою медальйонною рамкою та збереження у PNG
@@ -49,6 +49,7 @@ public final class FamilyPhotoStore {
     public static final String KEY_MOM = "img_mom";
     public static final String KEY_GRANDMA = "img_grandma";
     public static final String KEY_GRANDPA = "img_grandpa";
+    public static final String KEY_BROTHER = "img_brother";
 
     public static final String PHOTOS_SUBDIR = "family_photos";
     public static final int PORTRAIT_SIZE_PX = 256;
@@ -73,7 +74,8 @@ public final class FamilyPhotoStore {
             new PortraitSlot(KEY_DAD, "ТАТО", "Тато", R.drawable.img_dad),
             new PortraitSlot(KEY_MOM, "МАМА", "Мама", R.drawable.img_mom),
             new PortraitSlot(KEY_GRANDMA, "БАБА", "Баба", R.drawable.img_grandma),
-            new PortraitSlot(KEY_GRANDPA, "ДІДО", "Дідо", R.drawable.img_grandpa)
+            new PortraitSlot(KEY_GRANDPA, "ДІДО", "Дідо", R.drawable.img_grandpa),
+            new PortraitSlot(KEY_BROTHER, "БРАТИК", "Братик", R.drawable.img_brother)
     ));
 
     private static FamilyPhotoStore instance;
@@ -138,7 +140,8 @@ public final class FamilyPhotoStore {
         return KEY_DAD.equals(key)
                 || KEY_MOM.equals(key)
                 || KEY_GRANDMA.equals(key)
-                || KEY_GRANDPA.equals(key);
+                || KEY_GRANDPA.equals(key)
+                || KEY_BROTHER.equals(key);
     }
 
     public static String keyForDrawableRes(int drawableResId) {
@@ -146,6 +149,7 @@ public final class FamilyPhotoStore {
         if (drawableResId == R.drawable.img_mom) return KEY_MOM;
         if (drawableResId == R.drawable.img_grandma) return KEY_GRANDMA;
         if (drawableResId == R.drawable.img_grandpa) return KEY_GRANDPA;
+        if (drawableResId == R.drawable.img_brother) return KEY_BROTHER;
         return null;
     }
 

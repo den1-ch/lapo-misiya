@@ -55,9 +55,9 @@ public class FamilyPhotoStoreJvmTest {
     }
 
     @Test
-    public void slotsContainFourFamilyMembersInExpectedOrder() {
+    public void slotsContainFiveFamilyMembersInExpectedOrder() {
         List<FamilyPhotoStore.PortraitSlot> slots = FamilyPhotoStore.getSlots();
-        assertEquals("Рівно 4 сімейних портрети", 4, slots.size());
+        assertEquals("Рівно 5 сімейних портретів", 5, slots.size());
 
         assertEquals(FamilyPhotoStore.KEY_DAD, slots.get(0).key);
         assertEquals("ТАТО", slots.get(0).word);
@@ -75,6 +75,11 @@ public class FamilyPhotoStoreJvmTest {
         assertEquals(FamilyPhotoStore.KEY_GRANDPA, slots.get(3).key);
         assertEquals("ДІДО", slots.get(3).word);
         assertEquals(R.drawable.img_grandpa, slots.get(3).defaultDrawableRes);
+
+        assertEquals(FamilyPhotoStore.KEY_BROTHER, slots.get(4).key);
+        assertEquals("БРАТИК", slots.get(4).word);
+        assertEquals("Братик", slots.get(4).label);
+        assertEquals(R.drawable.img_brother, slots.get(4).defaultDrawableRes);
     }
 
     @Test
@@ -83,6 +88,7 @@ public class FamilyPhotoStoreJvmTest {
         assertEquals("img_mom", FamilyPhotoStore.keyForDrawableRes(R.drawable.img_mom));
         assertEquals("img_grandma", FamilyPhotoStore.keyForDrawableRes(R.drawable.img_grandma));
         assertEquals("img_grandpa", FamilyPhotoStore.keyForDrawableRes(R.drawable.img_grandpa));
+        assertEquals("img_brother", FamilyPhotoStore.keyForDrawableRes(R.drawable.img_brother));
         assertNull("Звичайна тваринка не є сімейним ключем",
                 FamilyPhotoStore.keyForDrawableRes(R.drawable.img_cat));
 
@@ -90,6 +96,7 @@ public class FamilyPhotoStoreJvmTest {
         assertTrue(FamilyPhotoStore.isValidKey("img_mom"));
         assertTrue(FamilyPhotoStore.isValidKey("img_grandma"));
         assertTrue(FamilyPhotoStore.isValidKey("img_grandpa"));
+        assertTrue(FamilyPhotoStore.isValidKey("img_brother"));
 
         assertFalse("null не є валідним ключем", FamilyPhotoStore.isValidKey(null));
         assertFalse("Порожній рядок не є валідним ключем", FamilyPhotoStore.isValidKey(""));

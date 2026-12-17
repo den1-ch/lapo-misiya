@@ -34,7 +34,7 @@ describe('FamilyPhotosSection (Рівень 3 — DOM View)', () => {
     vi.restoreAllMocks();
   });
 
-  it('рендерить 4 слоти портретів та відкриває системний вибір файлу при кліку', () => {
+  it('рендерить 5 слотів портретів та відкриває системний вибір файлу при кліку', () => {
     const store = new FamilyPhotoStore(createMemoryPhotoStorage());
     const callbacks = { onChanged: vi.fn(), onPlayEffect: vi.fn() };
     const section = new FamilyPhotosSection(store, callbacks);
@@ -42,6 +42,8 @@ describe('FamilyPhotosSection (Рівень 3 — DOM View)', () => {
     document.body.appendChild(root);
 
     expect(root.id).toBe('family-photos-section');
+    expect(root.textContent).toContain('БРАТИК');
+    expect(root.querySelectorAll('[data-family-preview]')).toHaveLength(5);
     for (const slot of FAMILY_PORTRAIT_SLOTS) {
       const img = root.querySelector(`[data-family-preview="${slot.key}"]`) as HTMLImageElement;
       const pickBtn = root.querySelector(`[data-family-pick="${slot.key}"]`) as HTMLButtonElement;
