@@ -51,3 +51,12 @@ Whenever shipping code, UI, audio, or artwork changes, increment the version num
 ## 6. Mandatory Git Commit After Every Verified Update
 
 - After completing any code, UI, audio, artwork, or test change and confirming `python3 tools/qa_verify_all.py --require-tsc` exits with code `0`, **always create a clean, descriptive `git commit`** containing all verified changes (never commit secrets/API keys or temporary scratch files).
+
+## 7. Store Listings & Release Notes Sync (Separate Commit)
+
+- Whenever a **new mini-game / major feature** is added or **words / rounds / syllables** are added or updated in `shared-assets/content/curriculum.json`:
+  1. Update **`store/google-play/listing_uk.md`** and **`store/google-play/listing_en.md`**:
+     - Keep word/round/game counts accurate in `Short Description` (≤ 80 chars) and `Full Description` (≤ 4 000 chars).
+     - Update **`Release Notes`** (≤ 500 chars each, UK + EN) for the new `versionName` / `versionCode` summarizing what was added.
+     - Recalculate and update the exact character-count comments (`<!-- ... | Фактично / Actual: ... -->`) next to every modified field.
+  2. **Always save store listing / Release Notes updates in a separate, dedicated `git commit`** (e.g., `docs(store): update Google Play listings and release notes for vX.Y`) — do not mix store copy changes into the gameplay/content implementation commit.
