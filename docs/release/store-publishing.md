@@ -22,6 +22,30 @@
   ```
   - Зберігайте `.jks` і `keystore.properties` **поза Git** (вони в `.gitignore`) із надійною резервною копією.
 
+#### Покрокова шпаргалка випуску нового Android-релізу
+1. **Підняти версію (усі 5 місць згідно з `AGENTS.md` §3):**
+   - `app/build.gradle`: `versionCode` (+1, суворо зростає для кожного завантаження в Play Console) та `versionName` (напр. `5.25`).
+   - `ipad-app/index.html`, `ipad-app/package.json`, `ipad-app/src/main.ts`, `ipad-app/src/screens/ParentDashboardModal.ts` *(для синхронної версії на обох платформах)*.
+2. **Прогнати повну QA-перевірку та Android JaCoCo-покриття:**
+   ```bash
+   python3 tools/qa_verify_all.py --require-tsc
+   JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew jacocoTestCoverageVerification
+   ```
+3. **Зібрати підписаний `app-release.aab` і перевірити підпис:**
+   *(використовує локальний `keystore.properties` із `~/keystores/lapomisiya-upload.jks`)*
+   ```bash
+   JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew clean bundleRelease
+   "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/jarsigner" -verify app/build/outputs/bundle/release/app-release.aab
+   ```
+   - Очікуваний результат: `jar verified.` та файл `app/build/outputs/bundle/release/app-release.aab` (`< 9 MiB`).
+4. **Завантажити у Google Play Console:**
+   - Відкрити **Test and release → Testing → Internal / Open testing** (або **Production**) → **Create new release**.
+   - Перетягнути `app/build/outputs/bundle/release/app-release.aab` у блок **App bundles**.
+   - Заповнити **Release notes** двома локалями (`<uk>...</uk>` та `<en-US>...</en-US>`, ≤ 500 символів кожна; шаблони у `store/google-play/listing_uk.md` і `listing_en.md`).
+   - Натиснути **Next → Save** (або **Save and publish** для Internal testing) → **Publishing overview → Send changes for review**.
+   - Для просування вже завантаженого `.aab` на вищий трек (напр. з *Internal* чи *Open testing* у *Production*) достатньо натиснути **Promote release** — повторно завантажувати бандл не потрібно.
+5. **Оновити статус у `docs/release/launch-roadmap.md` та зафіксувати локальний `git commit`.**
+
 ### 1.3 Графіка та метадані вітрини (UK + EN)
 
 | Асет / Поле | Вимоги Google Play | Примітки для «Лапо-Місії» |
