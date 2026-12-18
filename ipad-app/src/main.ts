@@ -12,6 +12,7 @@ import { registerTactileMicroClick } from './engine/JuicySpring';
 import { DEV_QA } from './ports/buildFlags';
 import { QaBridge } from './qa/QaBridge';
 import { BalloonPopScreen } from './screens/BalloonPopScreen';
+import { MemoryGameScreen } from './screens/MemoryGameScreen';
 import { ParentDashboardModal } from './screens/ParentDashboardModal';
 import { AppContext, ScreenId, ScreenIdValue, ScreenRouter } from './screens/ScreenRouter';
 import { StickerBookScreen } from './screens/StickerBookScreen';
@@ -241,6 +242,7 @@ function bootstrapApp(): void {
   router.register(ScreenId.BALLOONS, (ctx) => new BalloonPopScreen(ctx));
   router.register(ScreenId.TRAIN, (ctx) => new SyllableTrainScreen(ctx));
   router.register(ScreenId.WORDS, (ctx) => new WordBuilderScreen(ctx));
+  router.register(ScreenId.MEMORY, (ctx) => new MemoryGameScreen(ctx));
   router.register(ScreenId.STICKERS, (ctx) => new StickerBookScreen(ctx));
 
   router.navigate(ScreenId.VALLEY);

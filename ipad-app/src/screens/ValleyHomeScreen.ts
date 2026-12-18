@@ -10,7 +10,9 @@
 import { LevelRepository } from '../data/LevelRepository';
 import { JuicySpring } from '../engine/JuicySpring';
 import { ParticleTheme } from '../views/ConfettiOverlay';
+import { getMemoryStationSvgMarkup, MEMORY_STATION_COPY } from '../views/MemoryStationNode';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
+import { VALLEY_TOD_PRESETS, ValleyTodPreset } from '../views/ValleyTimePresets';
 import { AppContext, AppScreen, ScreenId, ScreenIdValue } from './ScreenRouter';
 
 interface StationMetadata {
@@ -27,35 +29,6 @@ interface StationMetadata {
   accent: string;
   btnLabel: string;
   t: number;
-}
-
-interface TodPreset {
-  skyTop: string;
-  skyMid: string;
-  skyBot: string;
-  farHillTop: string;
-  farHillBot: string;
-  midHillTop: string;
-  midHillBot: string;
-  foreHillTop: string;
-  foreHillBot: string;
-  riverTop: string;
-  riverBot: string;
-  pathTop: string;
-  pathBot: string;
-  sunOpacity: string;
-  sunTransform: string;
-  sunCore: string;
-  moonOpacity: string;
-  starsOpacity: string;
-  cloudsOpacity: string;
-  windowFill: string;
-  windowGlowOpacity: string;
-  grassGlowOpacity: string;
-  riverWarmOpacity: string;
-  tintOpacity: string;
-  particleMode: 'morning' | 'butterflies' | 'fireflies';
-  label: string;
 }
 
 const STATIONS: Record<string, StationMetadata> = {
@@ -119,10 +92,14 @@ const STATIONS: Record<string, StationMetadata> = {
     btnLabel: 'Грати!',
     t: 0.76,
   },
+  memory: {
+    id: ScreenId.MEMORY,
+    ...MEMORY_STATION_COPY,
+  },
   album: {
     id: ScreenId.STICKERS,
     key: 'album',
-    order: 4,
+    order: 5,
     title: 'Альбом друзів',
     icon: '🏡',
     skill: 'Колекція наліпок і нагород',
@@ -136,92 +113,7 @@ const STATIONS: Record<string, StationMetadata> = {
   },
 };
 
-const TOD_PRESETS: Record<string, TodPreset> = {
-  morning: {
-    skyTop: '#FDBA74',
-    skyMid: '#FDE68A',
-    skyBot: '#E0F2FE',
-    farHillTop: '#6EE7B7',
-    farHillBot: '#34D399',
-    midHillTop: '#34D399',
-    midHillBot: '#10B981',
-    foreHillTop: '#34D399',
-    foreHillBot: '#059669',
-    riverTop: '#7DD3FC',
-    riverBot: '#0284C7',
-    pathTop: '#FEF3C7',
-    pathBot: '#FBBF24',
-    sunOpacity: '1',
-    sunTransform: 'translate(185, 135)',
-    sunCore: '#FDE047',
-    moonOpacity: '0',
-    starsOpacity: '0',
-    cloudsOpacity: '0.88',
-    windowFill: '#FEF9C3',
-    windowGlowOpacity: '0.35',
-    grassGlowOpacity: '0.12',
-    riverWarmOpacity: '0.55',
-    tintOpacity: '0',
-    particleMode: 'morning',
-    label: '🌅 Ранок',
-  },
-  day: {
-    skyTop: '#7DD3FC',
-    skyMid: '#BAE6FD',
-    skyBot: '#E0F2FE',
-    farHillTop: '#6EE7B7',
-    farHillBot: '#34D399',
-    midHillTop: '#34D399',
-    midHillBot: '#10B981',
-    foreHillTop: '#28C794',
-    foreHillBot: '#059669',
-    riverTop: '#38BDF8',
-    riverBot: '#0284C7',
-    pathTop: '#FEF3C7',
-    pathBot: '#FCD34D',
-    sunOpacity: '1',
-    sunTransform: 'translate(960, 108)',
-    sunCore: '#FEF08A',
-    moonOpacity: '0',
-    starsOpacity: '0',
-    cloudsOpacity: '0.94',
-    windowFill: '#BAE6FD',
-    windowGlowOpacity: '0',
-    grassGlowOpacity: '0',
-    riverWarmOpacity: '0',
-    tintOpacity: '0',
-    particleMode: 'butterflies',
-    label: '☀️ День',
-  },
-  evening: {
-    skyTop: '#1E3A8A',
-    skyMid: '#312E81',
-    skyBot: '#3B82F6',
-    farHillTop: '#065F46',
-    farHillBot: '#064E3B',
-    midHillTop: '#047857',
-    midHillBot: '#065F46',
-    foreHillTop: '#059669',
-    foreHillBot: '#064E3B',
-    riverTop: '#1D4ED8',
-    riverBot: '#1E3A8A',
-    pathTop: '#FDE68A',
-    pathBot: '#D97706',
-    sunOpacity: '0',
-    sunTransform: 'translate(960, 180)',
-    sunCore: '#F59E0B',
-    moonOpacity: '1',
-    starsOpacity: '1',
-    cloudsOpacity: '0.28',
-    windowFill: '#FEF08A',
-    windowGlowOpacity: '1',
-    grassGlowOpacity: '0.45',
-    riverWarmOpacity: '0.85',
-    tintOpacity: '0.14',
-    particleMode: 'fireflies',
-    label: '🌙 Вечір',
-  },
-};
+const TOD_PRESETS: Record<string, ValleyTodPreset> = VALLEY_TOD_PRESETS;
 
 const BUTTERFLY_COLORS = ['#F43F5E', '#F59E0B', '#FEF3C7', '#38BDF8', '#FB7185'];
 
@@ -321,11 +213,12 @@ export class ValleyHomeScreen implements AppScreen {
     quickBar.className = 'valley-bottom-quickbar';
     quickBar.setAttribute('aria-label', 'Швидкий перехід');
     quickBar.innerHTML = `
-      <button data-jump="bridge" class="quick-jump-pill">1. 🌉 Місток складів</button>
-      <button data-jump="balloons" class="quick-jump-pill">2. 🎈 Повітряні кульки</button>
-      <button data-jump="train" class="quick-jump-pill">3. 🚂 Складовий потяг</button>
-      <button data-jump="words" class="quick-jump-pill">4. 🔤 Склади слово</button>
-      <button data-jump="album" class="quick-jump-pill">5. 🏡 Альбом друзів</button>
+      <button data-jump="bridge" class="quick-jump-pill">1. 🌉 Місток</button>
+      <button data-jump="balloons" class="quick-jump-pill">2. 🎈 Кульки</button>
+      <button data-jump="train" class="quick-jump-pill">3. 🚂 Потяг</button>
+      <button data-jump="words" class="quick-jump-pill">4. 🔤 Слова</button>
+      <button data-jump="memory" class="quick-jump-pill">5. 🃏 Пам’ять</button>
+      <button data-jump="album" class="quick-jump-pill">6. 🏡 Альбом</button>
     `;
     mapViewport.appendChild(quickBar);
 
@@ -927,7 +820,7 @@ export class ValleyHomeScreen implements AppScreen {
     this.rootEl = null;
   }
 
-  private getValleySvgMarkup(p: TodPreset, isEvening: boolean): string {
+  private getValleySvgMarkup(p: ValleyTodPreset, isEvening: boolean): string {
     return `
       <svg id="valleySvg" viewBox="0 0 1120 700" class="valley-svg-map" preserveAspectRatio="xMidYMid meet" aria-label="Ілюстрована карта Казкової Долини Пригод">
         <defs>
@@ -1309,6 +1202,7 @@ export class ValleyHomeScreen implements AppScreen {
             <text x="0" y="5" text-anchor="middle" font-size="16" font-weight="800" fill="#0C4A6E">🏡 Альбом друзів</text>
           </g>
         </g>
+        ${getMemoryStationSvgMarkup()}
 
         <!-- ==================== 7. ЦУЦЕНЯ ТОСЯ НА СТЕЖЦІ ==================== -->
         <g id="timCharacter" transform="translate(520, 340)" style="pointer-events: none;" filter="url(#softShadow)">

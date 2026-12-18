@@ -1,0 +1,492 @@
+/* ==========================================================================
+   «Лапо-Місія» — Гра «Пам’ять: Слово ↔ Картинка» («Галявина пам’яті»)
+   Адаптивна сітка 6 (3 пари) / 8 (4 пари) карток для iPad Landscape/Portrait та телефонів
+   ========================================================================== */
+
+.memory-screen-root {
+  background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 46%, #BBF7D0 76%, #86EFAC 100%);
+}
+
+.memory-size-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid #BAE6FD;
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.16);
+}
+
+.memory-size-btn {
+  min-width: 44px;
+  height: 38px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #0369A1;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.memory-size-btn.active {
+  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+  color: #FFFFFF;
+  box-shadow: 0 3px 8px rgba(2, 132, 199, 0.3);
+}
+
+.memory-stage {
+  position: relative;
+  z-index: 16;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px clamp(14px, 3vw, 44px) clamp(14px, 2.6vh, 28px);
+  box-sizing: border-box;
+}
+
+.memory-grid {
+  display: grid;
+  width: 100%;
+  max-width: 940px;
+  gap: clamp(12px, 2vw, 22px);
+  align-items: center;
+  justify-items: center;
+}
+
+.memory-grid.pair-count-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 780px;
+}
+
+.memory-grid.pair-count-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 960px;
+}
+
+.memory-card-slot {
+  position: relative;
+  width: 100%;
+  max-width: 236px;
+  aspect-ratio: 1 / 1.06;
+  perspective: 950px;
+}
+
+.memory-grid.pair-count-4 .memory-card-slot {
+  max-width: 214px;
+}
+
+.memory-card-btn {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.memory-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.memory-card-btn.state-open .memory-card-inner,
+.memory-card-btn.state-matched .memory-card-inner {
+  transform: rotateY(180deg);
+}
+
+.memory-face {
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(18px, 2.4vw, 26px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* 1. Закрита сорочка (лапка Тосі) */
+.memory-face-back {
+  background: linear-gradient(180deg, #60A5FA 0%, #38BDF8 45%, #0284C7 100%);
+  border: 5px solid #FFFFFF;
+  box-shadow: 0 8px 0 #0369A1, 0 14px 24px rgba(3, 105, 161, 0.24);
+}
+
+.memory-back-pattern {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(254, 243, 199, 0.28) 6px, transparent 7px),
+    radial-gradient(circle at 82% 20%, rgba(254, 243, 199, 0.28) 6px, transparent 7px),
+    radial-gradient(circle at 18% 82%, rgba(254, 243, 199, 0.28) 6px, transparent 7px),
+    radial-gradient(circle at 82% 82%, rgba(254, 243, 199, 0.28) 6px, transparent 7px);
+}
+
+.memory-paw-svg {
+  width: 56%;
+  height: 56%;
+  filter: drop-shadow(0 4px 0 rgba(3, 105, 161, 0.26));
+}
+
+/* 2 & 3. Відкрита картка (слово / картинка) */
+.memory-face-front {
+  transform: rotateY(180deg);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+  border: 5px solid #38BDF8;
+  box-shadow: 0 8px 0 #0284C7, 0 14px 24px rgba(14, 165, 233, 0.22);
+  padding: 12px;
+}
+
+/* 4. Знайдена пара (смарагдово-золотий ореол + зірочка) */
+.memory-card-btn.state-matched .memory-face-front {
+  border-color: #10B981;
+  box-shadow:
+    0 7px 0 #059669,
+    0 0 0 4px rgba(250, 204, 21, 0.55),
+    0 12px 24px rgba(16, 185, 129, 0.26);
+  background: linear-gradient(180deg, #FFFFFF 0%, #ECFDF5 100%);
+}
+
+.memory-match-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  font-size: 16px;
+  line-height: 26px;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(217, 119, 6, 0.35);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+
+.memory-card-btn.state-matched .memory-match-badge {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Букварне слово + складові дуги */
+.memory-word-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-top: 10px;
+}
+
+.memory-word-text {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 1px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+}
+
+.memory-word-text.len-short { font-size: clamp(32px, 4.4vw, 52px); }
+.memory-word-text.len-med { font-size: clamp(28px, 3.8vw, 44px); }
+.memory-word-text.len-long { font-size: clamp(22px, 2.9vw, 34px); }
+.memory-word-text.len-extra { font-size: clamp(17px, 2.2vw, 25px); }
+
+.memory-letter {
+  display: inline-block;
+  transition: transform 0.16s ease, text-shadow 0.16s ease;
+}
+
+.memory-letter.vowel { color: #E11D48; }
+.memory-letter.consonant { color: #1D4ED8; }
+
+.memory-letter.reading-active {
+  transform: translateY(-4px) scale(1.16);
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+}
+
+.memory-arcs-wrap {
+  width: 86%;
+  max-width: 170px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.memory-arcs-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Картинка */
+.memory-image-wrap {
+  width: 84%;
+  height: 84%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.memory-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Сусідня (не вкладена!) кнопка озвучення 🔊 */
+.memory-speak-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2.5px solid #FFFFFF;
+  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+  color: #FFFFFF;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.7);
+  transition: opacity 0.2s ease, transform 0.22s ease;
+}
+
+.memory-card-slot.is-revealed .memory-speak-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.memory-card-slot.is-matched .memory-speak-btn {
+  background: linear-gradient(180deg, #94A3B8 0%, #64748B 100%);
+  opacity: 0.85;
+}
+
+/* М'яке похитування при незбігу без стресу */
+@keyframes memoryCardWobble {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px) rotate(-1.5deg); }
+  55% { transform: translateX(6px) rotate(1.5deg); }
+  80% { transform: translateX(-3px); }
+}
+
+.memory-card-slot.is-wobble {
+  animation: memoryCardWobble 0.34s ease-in-out;
+}
+
+/* Бульбашка Тосі */
+.memory-mascot-bubble {
+  position: absolute;
+  left: 118px;
+  bottom: 26px;
+  z-index: 25;
+  padding: 9px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2.5px solid #BAE6FD;
+  color: #0C4A6E;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.16);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Фінальна картка перемоги */
+.memory-win-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 74, 110, 0.26);
+  padding: 18px;
+}
+
+.memory-win-overlay.hidden {
+  display: none;
+}
+
+.memory-win-card {
+  width: min(440px, 100%);
+  padding: 24px 26px;
+  border-radius: 30px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+  border: 4px solid #FACC15;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+  text-align: center;
+}
+
+.memory-win-title {
+  margin: 6px 0 6px;
+  font-size: clamp(24px, 3.6vw, 32px);
+  color: #0C4A6E;
+}
+
+.memory-win-sub {
+  margin: 0 0 18px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0369A1;
+}
+
+.memory-win-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Секція налаштувань у Батьківському куточку */
+.parent-memory-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #F0FDFA;
+  border: 2px solid #99F6E4;
+  border-radius: 22px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+
+.parent-memory-title { font-size: 17px; color: #0F766E; }
+.parent-memory-sub { font-size: 13px; color: #115E59; font-weight: 700; margin-top: 2px; }
+
+.parent-memory-btn {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 2px solid #5EEAD4;
+  background: #FFFFFF;
+  color: #0F766E;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.parent-memory-btn.active {
+  background: linear-gradient(180deg, #14B8A6 0%, #0D9488 100%);
+  border-color: #0F766E;
+  color: #FFFFFF;
+}
+
+/* ==================== Адаптивність: iPad Portrait + Телефони ==================== */
+@media (max-width: 900px) and (orientation: portrait) {
+  .memory-grid.pair-count-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 520px;
+  }
+
+  .memory-grid.pair-count-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 500px;
+  }
+
+  .memory-card-slot,
+  .memory-grid.pair-count-4 .memory-card-slot {
+    max-width: 220px;
+    aspect-ratio: 1 / 0.96;
+  }
+
+  .memory-mascot-bubble { display: none; }
+}
+
+@media (max-width: 600px) {
+  .memory-grid.pair-count-3,
+  .memory-grid.pair-count-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 390px;
+    gap: 10px;
+  }
+
+  .memory-card-slot,
+  .memory-grid.pair-count-4 .memory-card-slot {
+    max-width: 178px;
+    aspect-ratio: 1 / 0.92;
+  }
+
+  .memory-speak-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+    top: 7px;
+    left: 7px;
+  }
+
+  .memory-match-badge {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .memory-screen-root .mascot-helper-dock,
+  .memory-mascot-bubble {
+    display: none;
+  }
+
+  .memory-word-text.len-short { font-size: clamp(24px, 7.2vw, 34px); }
+  .memory-word-text.len-med { font-size: clamp(20px, 6.2vw, 30px); }
+  .memory-word-text.len-long { font-size: clamp(17px, 5vw, 24px); }
+  .memory-word-text.len-extra { font-size: clamp(14px, 4vw, 19px); }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .memory-card-slot,
+  .memory-grid.pair-count-4 .memory-card-slot {
+    max-width: 148px;
+    aspect-ratio: 1.12 / 1;
+  }
+
+  .memory-screen-root .mascot-helper-dock,
+  .memory-mascot-bubble {
+    display: none;
+  }
+}

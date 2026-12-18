@@ -11,11 +11,13 @@ import { SoundManager } from '../audio/SoundManager';
 import { ChildProfileStore } from '../data/ChildProfileStore';
 import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository } from '../data/LevelRepository';
+import { MemoryPreferences } from '../data/MemoryPreferences';
 import { ProgressManager } from '../data/ProgressManager';
 import { JuicySpring } from '../engine/JuicySpring';
 import { DEV_QA, DevQaHooks } from '../ports/buildFlags';
 import { ChildProfileSection } from '../views/ChildProfileSection';
 import { FamilyPhotosSection } from '../views/FamilyPhotosSection';
+import { MemorySettingsSection } from '../views/MemorySettingsSection';
 
 interface AdultMathChallenge {
   label: string;
@@ -310,9 +312,10 @@ export class ParentDashboardModal {
 
       <div id="child-profile-mount"></div>
       <div id="family-photos-mount"></div>
+      <div id="memory-settings-mount"></div>
 
       <div style="background:#F8FAFC;border:2px solid #E2E8F0;border-radius:22px;padding:16px 18px;margin-bottom:16px;">
-        <div style="font-size:19px;margin-bottom:10px;">🎯 Активні раунди в грі «Склади слово»</div>
+        <div style="font-size:19px;margin-bottom:10px;">🎯 Активні раунди в іграх «Склади слово» та «Пам’ять»</div>
         <div id="rounds-toggle-list" style="display:flex;flex-direction:column;gap:10px;"></div>
         <div id="rounds-notice" style="font-size:14px;color:#E11D48;margin-top:8px;display:none;">
           Має залишатися увімкненим хоча б один раунд.
@@ -373,6 +376,11 @@ export class ParentDashboardModal {
       onPlayEffect: (soundId: string) => this.soundManager.playEffect(soundId),
     });
     familyMount.appendChild(familySection.createElement());
+    const memSection = new MemorySettingsSection(MemoryPreferences.getInstance(), {
+      onChanged: () => this.onProgressChanged(),
+      onPlayEffect: (soundId: string) => this.soundManager.playEffect(soundId),
+    });
+    (card.querySelector('#memory-settings-mount') as HTMLDivElement).appendChild(memSection.createElement());
 
     // Перемикачі раундів 1..5
     const roundsList = card.querySelector('#rounds-toggle-list') as HTMLDivElement;

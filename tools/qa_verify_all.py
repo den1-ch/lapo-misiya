@@ -1388,6 +1388,7 @@ router.register(ScreenId.BRIDGE, (c) => new SyllableBridgeScreen(c));
 router.register(ScreenId.BALLOONS, (c) => new BalloonPopScreen(c));
 router.register(ScreenId.TRAIN, (c) => new SyllableTrainScreen(c));
 router.register(ScreenId.WORDS, (c) => new WordBuilderScreen(c));
+router.register(ScreenId.MEMORY, (c) => new MemoryGameScreen(c));
 router.register(ScreenId.STICKERS, (c) => new StickerBookScreen(c));
 
 // Test 0: 1-tap WelcomeSplashOverlay на старті (розблоковує Safari WebAudio та зникає після 1 дотику)
@@ -1803,6 +1804,67 @@ if (!dblPrevented) {
   }
   if (bp.canvas.style.display !== "none") {
     throw new Error("Regression: BubblePartyOverlay canvas stayed visible after navigation!");
+  }
+}
+
+// Test F2: Нова міні-гра «Пам’ять: Слово ↔ Картинка» (станція в Долині, 6 | 8, незбіг, збіг усіх пар, +1 ⭐ за пару, «Ще раз!»)
+{
+  router.navigate(ScreenId.VALLEY);
+  await flushFrames(2);
+  const memStation = stage.querySelector("#station-memory");
+  if (!memStation) throw new Error("ValleyHomeScreen missing #station-memory node!");
+  router.navigate(ScreenId.MEMORY);
+  await flushFrames(2);
+
+  const slots = stage.querySelectorAll(".memory-card-slot");
+  if (slots.length !== 6) {
+    throw new Error("MemoryGameScreen must start with 6 cards (3 pairs), got " + slots.length);
+  }
+  const starsBefore = pm.getStars();
+
+  // Групуємо картки за pairId
+  const byPair = {};
+  for (const s of slots) {
+    const pid = s.getAttribute("data-pair-id");
+    if (!byPair[pid]) byPair[pid] = [];
+    byPair[pid].push(s);
+  }
+  const pairIds = Object.keys(byPair);
+  if (pairIds.length !== 3) {
+    throw new Error("MemoryGameScreen expected 3 distinct pairs, got " + pairIds.length);
+  }
+
+  // 1) Тест незбігу + автозакриття через 1400 мс
+  byPair[pairIds[0]][0].querySelector(".memory-card-btn").click();
+  await advanceClock(220);
+  byPair[pairIds[1]][0].querySelector(".memory-card-btn").click();
+  await advanceClock(1600);
+
+  // 2) Збираємо всі 3 пари (+3 зірочки)
+  for (const pid of pairIds) {
+    const wordSlot = byPair[pid].find((el) => el.getAttribute("data-card-kind") === "word");
+    const imgSlot = byPair[pid].find((el) => el.getAttribute("data-card-kind") === "image");
+    wordSlot.querySelector(".memory-card-btn").click();
+    await advanceClock(220);
+    const spkBtn = wordSlot.querySelector(".memory-speak-btn");
+    if (spkBtn) spkBtn.click();
+    await advanceClock(220);
+    imgSlot.querySelector(".memory-card-btn").click();
+    await advanceClock(4000);
+    await flushFrames(4);
+  }
+
+  if (pm.getStars() !== starsBefore + 3) {
+    throw new Error("MemoryGameScreen must award +1 star per pair (expected " + (starsBefore + 3) + ", got " + pm.getStars() + ")");
+  }
+
+  // Перемикач 8 карток (4 пари)
+  const btn8 = stage.querySelector("#btn-memory-size-8");
+  if (!btn8) throw new Error("MemoryGameScreen missing #btn-memory-size-8!");
+  btn8.click();
+  await flushFrames(2);
+  if (stage.querySelectorAll(".memory-card-slot").length !== 8) {
+    throw new Error("MemoryGameScreen switching to 8 cards did not render 8 slots!");
   }
 }
 

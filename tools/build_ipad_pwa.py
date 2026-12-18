@@ -587,7 +587,7 @@ def build_dist(lan_dev: bool = False) -> Tuple[int, str]:
 
     styles_out = DIST_DIR / "assets"
     styles_out.mkdir(parents=True, exist_ok=True)
-    for css_name in ("ipad-1112x834.css", "responsive.css"):
+    for css_name in ("ipad-1112x834.css", "responsive.css", "memory-game.css"):
         css_src = SRC_DIR / "styles" / css_name
         if css_src.exists():
             (styles_out / css_name).write_text(css_src.read_text(encoding="utf-8"), encoding="utf-8")
@@ -601,6 +601,7 @@ def build_dist(lan_dev: bool = False) -> Tuple[int, str]:
     index_html = (IPAD_DIR / "index.html").read_text(encoding="utf-8")
     index_html = index_html.replace('/src/styles/ipad-1112x834.css', 'assets/ipad-1112x834.css')
     index_html = index_html.replace('/src/styles/responsive.css', 'assets/responsive.css')
+    index_html = index_html.replace('/src/styles/memory-game.css', 'assets/memory-game.css')
     index_html = index_html.replace(
         '<script type="module" src="/src/main.ts"></script>',
         '<script defer src="assets/app.bundle.js"></script>',
@@ -631,6 +632,7 @@ def build_dist(lan_dev: bool = False) -> Tuple[int, str]:
         index_html
         .replace('assets/ipad-1112x834.css', f'assets/ipad-1112x834.css?v={version_hash}')
         .replace('assets/responsive.css', f'assets/responsive.css?v={version_hash}')
+        .replace('assets/memory-game.css', f'assets/memory-game.css?v={version_hash}')
         .replace('assets/app.bundle.js', f'assets/app.bundle.js?v={version_hash}')
     )
     (DIST_DIR / "index.html").write_text(index_versioned, encoding="utf-8")

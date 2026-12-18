@@ -16,6 +16,7 @@ export const ScreenId = {
   BALLOONS: 'balloons',
   TRAIN: 'train',
   WORDS: 'words',
+  MEMORY: 'memory',
   STICKERS: 'stickers',
 } as const;
 
