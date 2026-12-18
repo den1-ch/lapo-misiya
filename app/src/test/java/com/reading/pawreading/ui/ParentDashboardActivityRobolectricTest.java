@@ -23,6 +23,7 @@ import androidx.test.core.app.ApplicationProvider;
 import com.reading.pawreading.BuildConfig;
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.data.FamilyPhotoStore;
 import com.reading.pawreading.data.ProgressManager;
 
@@ -446,6 +447,62 @@ public class ParentDashboardActivityRobolectricTest {
         assertEquals(expectedAction, started.getAction());
         assertNotNull(started.getData());
         assertEquals(expectedUri, started.getData().toString());
+    }
+
+    @Test
+    public void childProfileCardValidatesSavesSwitchesModePreviewsAndRemovesProfile() {
+        ChildProfileStore.resetInstanceForTesting();
+        appContext.getSharedPreferences(ChildProfileStore.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
+        ParentDashboardActivity activity = launchActivity();
+
+        android.widget.EditText etName = activity.findViewById(R.id.etChildName);
+        TextView btnSave = activity.findViewById(R.id.btnChildSave);
+        TextView btnPreview = activity.findViewById(R.id.btnChildPreview);
+        TextView btnRemove = activity.findViewById(R.id.btnChildRemove);
+        TextView btnModeSyl = activity.findViewById(R.id.btnChildModeSyllables);
+        TextView btnModeAuto = activity.findViewById(R.id.btnChildModeAuto);
+        TextView tvStatus = activity.findViewById(R.id.tvChildProfileStatus);
+        TextView tvTtsStatus = activity.findViewById(R.id.tvChildTtsStatus);
+
+        assertEquals(View.GONE, btnRemove.getVisibility());
+        assertFalse(tvTtsStatus.getText().toString().isEmpty());
+
+        // Непідтримувана літера Ф показує підказку
+        etName.setText("СОФІЯ");
+        btnSave.performClick();
+        assertEquals(View.VISIBLE, tvStatus.getVisibility());
+        assertTrue(tvStatus.getText().toString().contains("Ф"));
+        assertFalse(ChildProfileStore.getInstance(appContext).hasProfile());
+
+        // Перемикання режиму на склади та збереження 7-літерного імені
+        btnModeSyl.performClick();
+        etName.setText("марічка");
+        btnPreview.performClick();
+        mainLooper.idle();
+
+        btnSave.performClick();
+        ChildProfileStore cs = ChildProfileStore.getInstance(appContext);
+        assertTrue(cs.hasProfile());
+        assertEquals("МАРІЧКА", cs.getProfile().name);
+        assertEquals(ChildProfileStore.SPEECH_MODE_SYLLABLES, cs.getSpeechMode());
+        assertEquals(View.VISIBLE, btnRemove.getVisibility());
+        assertTrue(tvStatus.getText().toString().contains("Раунду 5"));
+
+        // Зміна режиму на авто після збереження
+        btnModeAuto.performClick();
+        assertEquals(ChildProfileStore.SPEECH_MODE_AUTO, cs.getSpeechMode());
+
+        // Видалення профілю
+        btnRemove.performClick();
+        long deadline = System.currentTimeMillis() + 2000L;
+        while (cs.hasProfile() && System.currentTimeMillis() < deadline) {
+            try { Thread.sleep(15L); } catch (InterruptedException ignored) { break; }
+            mainLooper.idle();
+        }
+        mainLooper.idle();
+        assertFalse(cs.hasProfile());
+        assertEquals("", etName.getText().toString());
+        assertEquals(View.GONE, btnRemove.getVisibility());
     }
 
     private ParentDashboardActivity launchActivity() {

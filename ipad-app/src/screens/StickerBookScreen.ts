@@ -5,6 +5,7 @@
  * - Усі 60 слів з 5 раундів Букваря з інтерактивним озвучуванням і мікро-анімацією при дотику
  */
 
+import { ChildProfileStore } from '../data/ChildProfileStore';
 import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository, WordTask } from '../data/LevelRepository';
 import { JuicySpring } from '../engine/JuicySpring';
@@ -34,8 +35,9 @@ export class StickerBookScreen implements AppScreen {
     root.style.background = 'linear-gradient(180deg, #F5F3FF 0%, #EDE9FE 48%, #FEF3C7 100%)';
     this.rootEl = root;
 
-    const allWords: WordTask[] = LevelRepository.getAllWordTasks();
-    const unlockedCount = this.ctx.progressManager.getUnlockedWordsCount();
+    const childStore = ChildProfileStore.getInstance();
+    const allWords: WordTask[] = childStore.getEffectiveAllWordTasks();
+    const unlockedCount = childStore.countUnlockedInTasks(allWords, (w) => this.ctx.progressManager.isWordUnlocked(w));
 
     const hud = document.createElement('header');
     hud.className = 'top-hud';
@@ -112,12 +114,16 @@ export class StickerBookScreen implements AppScreen {
     if (!this.filterBarEl) return;
     this.filterBarEl.innerHTML = '';
 
+    const childStore = ChildProfileStore.getInstance();
+    const allTasks = childStore.getEffectiveAllWordTasks();
+    const allUnlocked = childStore.countUnlockedInTasks(allTasks, (w) => this.ctx.progressManager.isWordUnlocked(w));
     const tabs = [
-      { id: 'all', label: `🌟 Усі (${this.ctx.progressManager.getUnlockedWordsCount()}/${LevelRepository.getAllWordTasks().length})`, completed: false },
+      { id: 'all', label: `🌟 Усі (${allUnlocked}/${allTasks.length})`, completed: false },
       ...LevelRepository.getThemes().map((t) => {
-        const total = LevelRepository.getWordsForTheme(t.id).length;
-        const done = this.ctx.progressManager.getUnlockedWordsCountForTheme(t.id);
-        const completed = this.ctx.progressManager.isThemeCompleted(t.id);
+        const themeTasks = childStore.getEffectiveWordsForTheme(t.id);
+        const total = themeTasks.length;
+        const done = childStore.countUnlockedInTasks(themeTasks, (w) => this.ctx.progressManager.isWordUnlocked(w));
+        const completed = total > 0 && done === total;
         return {
           id: t.id,
           label: `${completed ? '🏆 ' : ''}${t.icon} ${t.title} (${done}/${total})`,
@@ -173,7 +179,8 @@ export class StickerBookScreen implements AppScreen {
     this.clearAllCardTimers();
     this.gridEl.innerHTML = '';
 
-    const filteredWords = LevelRepository.getWordsForTheme(this.activeThemeId);
+    const childStore = ChildProfileStore.getInstance();
+    const filteredWords = childStore.getEffectiveWordsForTheme(this.activeThemeId);
     for (const item of filteredWords) {
       const unlocked = this.ctx.progressManager.isWordUnlocked(item.targetWord);
       const card = document.createElement('button');
@@ -198,7 +205,7 @@ export class StickerBookScreen implements AppScreen {
         card.style.boxShadow = '0 5px 0 rgba(100, 116, 139, 0.14)';
       }
 
-      const resolvedImg = FamilyPhotoStore.getInstance().resolveImageSrc(item.imageSvg);
+      const resolvedImg = childStore.resolveImageSrc(item.imageSvg);
       const customCls = FamilyPhotoStore.isCustomPhotoUrl(resolvedImg) ? ' family-photo-round' : '';
       card.innerHTML = `
         <div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:${unlocked ? '#B45309' : '#94A3B8'};">
@@ -216,7 +223,11 @@ export class StickerBookScreen implements AppScreen {
       card.addEventListener('click', () => {
         const imgEl = card.querySelector('.sticker-img') as HTMLElement | null;
         if (unlocked) {
-          this.ctx.soundManager.playVoice(item.wordAudioId);
+          if (ChildProfileStore.isCustomChildTask(item)) {
+            this.ctx.soundManager.speakCustomWord(item.targetWord, childStore.getSpeechMode());
+          } else {
+            this.ctx.soundManager.playVoice(item.wordAudioId);
+          }
           JuicySpring.bounceJoyfully(card);
           this.mascot?.celebrate(1800);
           GameSessionRules.playElementRevival(imgEl, item.revivalAnim);

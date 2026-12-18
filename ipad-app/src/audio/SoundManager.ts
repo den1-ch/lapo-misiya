@@ -5,6 +5,7 @@
  * • Єдиний голосовий потік (AudioSequencer), безшовний playLoop та Safari playback session.
  */
 
+import { ChildSpeechMode } from '../data/ChildProfileStore';
 import {
   attachAudioLifecycleListeners,
   AudioPreloadQueue,
@@ -14,6 +15,7 @@ import {
   safeDisconnectAudioNode,
   saveMutedPreference,
 } from './AudioPreloadQueue';
+import { CustomWordSpeechEngine } from './CustomWordSpeechEngine';
 
 export interface AudioManifestEntry {
   file: string;
@@ -54,9 +56,14 @@ export class SoundManager {
   private listenersInstalled: boolean = false;
   private pendingUnlockAction: (() => void) | null = null;
   private readonly preloadQueue: AudioPreloadQueue;
+  private readonly customSpeech: CustomWordSpeechEngine;
 
   constructor() {
     this.preloadQueue = new AudioPreloadQueue((id) => this.loadClipBuffer(id), DEFAULT_PRELOAD_CONCURRENCY);
+    this.customSpeech = new CustomWordSpeechEngine({
+      isMuted: () => this.muted,
+      playSyllableSteps: (steps, onComplete, onCancel) => this.playSequence(steps, onComplete, onCancel),
+    });
   }
 
   static getInstance(): SoundManager {
@@ -78,18 +85,8 @@ export class SoundManager {
 
   isMuted(): boolean { return this.muted; }
   isAudioBlocked(): boolean { return !this.muted && isAudioContextResumable(this.audioCtx); }
-
-  setMuted(muted: boolean): void {
-    const next = Boolean(muted);
-    this.muted = next;
-    saveMutedPreference(next);
-    if (next) this.stopAll();
-  }
-
-  toggleMuted(): boolean {
-    this.setMuted(!this.muted);
-    return this.muted;
-  }
+  setMuted(muted: boolean): void { const next = Boolean(muted); this.muted = next; saveMutedPreference(next); if (next) this.stopAll(); }
+  toggleMuted(): boolean { this.setMuted(!this.muted); return this.muted; }
 
   async init(): Promise<void> {
     this.configureSafariPlaybackSession();
@@ -186,20 +183,14 @@ export class SoundManager {
 
   preload(clipIds: string[], highPriority: boolean = false): void {
     const missing = clipIds.filter((id) => Boolean(id) && !this.buffers.has(id));
-    if (missing.length > 0) {
-      this.preloadQueue.enqueue(missing, highPriority);
-    }
+    if (missing.length > 0) this.preloadQueue.enqueue(missing, highPriority);
   }
 
   private loadClipBuffer(clipId: string): Promise<AudioBuffer | null> {
     const existing = this.buffers.get(clipId);
-    if (existing) {
-      return Promise.resolve(existing);
-    }
+    if (existing) return Promise.resolve(existing);
     const inflight = this.loadingPromises.get(clipId);
-    if (inflight) {
-      return inflight;
-    }
+    if (inflight) return inflight;
 
     const ctx = this.ensureContext();
     if (!ctx) return Promise.resolve(null);
@@ -237,17 +228,9 @@ export class SoundManager {
     return 600;
   }
 
-  private isTactileClickEffect(clipId: string): boolean {
-    return clipId === 'snd_pop' || clipId === 'snd_snap';
-  }
-
-  playEffect(clipId: string): void {
-    this.playEffectPitched(clipId, 1.0, 0.85);
-  }
-
-  playPop(): void {
-    this.playEffectPitched('snd_pop', 1.15, 0.9);
-  }
+  private isTactileClickEffect(clipId: string): boolean { return clipId === 'snd_pop' || clipId === 'snd_snap'; }
+  playEffect(clipId: string): void { this.playEffectPitched(clipId, 1.0, 0.85); }
+  playPop(): void { this.playEffectPitched('snd_pop', 1.15, 0.9); }
 
   playEffectPitched(clipId: string, rate: number = 1.0, volume: number = 0.85): void {
     if (!clipId || this.muted) return;
@@ -333,15 +316,11 @@ export class SoundManager {
 
   private stopActiveVoice(): void {
     this.voicePlayToken += 1;
+    this.customSpeech.stop();
     if (this.activeVoiceSource) {
       const prev = this.activeVoiceSource;
       this.activeVoiceSource = null;
-      try {
-        prev.onended = null;
-        prev.stop();
-      } catch {
-        // Вже зупинено
-      }
+      try { prev.onended = null; prev.stop(); } catch { /* Вже зупинено */ }
       safeDisconnectAudioNode(prev);
     }
   }
@@ -513,6 +492,13 @@ export class SoundManager {
     this.activeLoopGain = null;
   }
 
+  isLocalUkrainianTtsAvailable(): boolean { return this.customSpeech.isLocalUkrainianTtsAvailable(); }
+  willUseLocalTtsForCustomWord(mode: ChildSpeechMode): boolean { return this.customSpeech.willUseLocalTts(mode); }
+  onTtsAvailabilityChanged(listener: () => void): () => void { return this.customSpeech.onAvailabilityChanged(listener); }
+  speakCustomWord(word: string, speechMode: ChildSpeechMode, onComplete?: (() => void) | null, onCancel?: (() => void) | null): void {
+    this.cancelSequence();
+    this.customSpeech.speak(word, speechMode, onComplete, onCancel);
+  }
   stopLoop(): void { this.activeLoopClipId = null; this.stopLoopSourceOnly(); }
   stopAll(): void { this.cancelSequence(); this.stopLoop(); }
 }

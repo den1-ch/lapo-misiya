@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadMutedPreference, SOUND_MUTE_STORAGE_KEY } from '../../src/audio/AudioPreloadQueue';
+import { CHILD_PROFILE_STORAGE_KEY, ChildProfileStore } from '../../src/data/ChildProfileStore';
 import { FAMILY_PORTRAIT_SLOTS, FamilyPhotoStore } from '../../src/data/FamilyPhotoStore';
 import { LevelRepository } from '../../src/data/LevelRepository';
 import { ProgressManager } from '../../src/data/ProgressManager';
@@ -139,5 +140,27 @@ describe('Golden-Snapshot контракт зворотної сумісност
     for (const word of GOLDEN_V5_12_PROGRESS.unlockedWords) {
       expect(knownWords.has(word)).toBe(true);
     }
+  });
+
+  it('збереження й видалення профілю дитини (paw_reading_child_profile_v1) не зачіпає існуючі ключі v5.12', () => {
+    seedV512ProductionLocalStorage('1');
+
+    const childStore = new ChildProfileStore();
+    expect(childStore.hasProfile()).toBe(false);
+    expect(childStore.saveProfile('МАРІЧКА', 'auto', 'data:image/webp;base64,CHILD_DATA').ok).toBe(true);
+    expect(localStorage.getItem(CHILD_PROFILE_STORAGE_KEY)).not.toBeNull();
+
+    // Всі попередні ключі v5.12 залишаються недоторканими
+    const pm = new ProgressManager();
+    expect(pm.getStars()).toBe(23);
+    expect(pm.isWordUnlocked('МАМА')).toBe(true);
+    expect(new FamilyPhotoStore().getPhoto('img_dad')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_dad);
+    expect(loadMutedPreference()).toBe(true);
+
+    childStore.clearProfile();
+    expect(localStorage.getItem(CHILD_PROFILE_STORAGE_KEY)).toBeNull();
+    expect(new ProgressManager().getStars()).toBe(23);
+    expect(new FamilyPhotoStore().getPhoto('img_mom')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_mom);
+    expect(loadMutedPreference()).toBe(true);
   });
 });

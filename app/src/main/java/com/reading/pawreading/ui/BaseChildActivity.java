@@ -26,6 +26,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.data.FamilyPhotoStore;
 import com.reading.pawreading.ports.FeedbackPorts;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
@@ -156,6 +157,33 @@ public abstract class BaseChildActivity extends AppCompatActivity {
      * стандартну ілюстрацію та асинхронно декодує фото з диска з перевіркою токена прив'язки View.
      */
     protected void bindCharacterImage(@NonNull ImageView target, @DrawableRes int defaultDrawableRes) {
+        if (defaultDrawableRes == R.drawable.img_child) {
+            ChildProfileStore childStore = ChildProfileStore.getInstance(this);
+            Bitmap cachedChild = childStore.getCachedBitmap();
+            if (cachedChild != null) {
+                target.setTag(R.id.tag_character_photo_bind, null);
+                target.setImageBitmap(cachedChild);
+                return;
+            }
+            target.setImageResource(R.drawable.img_child);
+            if (!childStore.hasCustomPhoto()) {
+                target.setTag(R.id.tag_character_photo_bind, null);
+                return;
+            }
+            final Object childBindToken = new Object();
+            target.setTag(R.id.tag_character_photo_bind, childBindToken);
+            childStore.loadBitmapAsync(decoded -> {
+                if (decoded == null || decoded.isRecycled()) return;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (childBindToken != target.getTag(R.id.tag_character_photo_bind)) return;
+                    if (!decoded.isRecycled()) {
+                        target.setImageBitmap(decoded);
+                    }
+                });
+            });
+            return;
+        }
         String slotKey = FamilyPhotoStore.keyForDrawableRes(defaultDrawableRes);
         if (slotKey == null) {
             target.setTag(R.id.tag_character_photo_bind, null);

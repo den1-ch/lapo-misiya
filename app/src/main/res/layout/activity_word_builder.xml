@@ -203,7 +203,8 @@
             <!-- Нижня панель із літерами або кнопкою «Далі!» -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/word_pool_height"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/word_pool_height"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_showcase_card"
                 android:clipChildren="false"
@@ -215,7 +216,8 @@
                 <LinearLayout
                     android:id="@+id/lettersPoolContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
                     android:clipChildren="false"
                     android:clipToPadding="false"
                     android:gravity="center"

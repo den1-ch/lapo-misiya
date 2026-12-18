@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+  <!-- Warm golden cameo medallion with soft sky interior (gender-neutral child avatar) -->
+  <path d="M5.50,50.00 A44.50,44.50 0 1,0 94.50,50.00 A44.50,44.50 0 1,0 5.50,50.00 Z" fill="#FEF3C7" stroke="#F59E0B" stroke-width="3.2" />
+  <path d="M10.50,50.00 A39.50,39.50 0 1,0 89.50,50.00 A39.50,39.50 0 1,0 10.50,50.00 Z" fill="#E0F2FE" stroke="#FFFFFF" stroke-width="2" />
+  <!-- Bright sky-teal hoodie / T-shirt shoulders -->
+  <path d="M21,82 C24,69 35,65 50,65 C65,65 76,69 79,82 A39.5,39.5 0 0,1 21,82 Z" fill="#0EA5E9" stroke="#0369A1" stroke-width="2" />
+  <!-- White crew collar -->
+  <path d="M40,66 C45,73 55,73 60,66 C56,75 44,75 40,66 Z" fill="#FFFFFF" />
+  <!-- Golden star emblem on chest -->
+  <path d="M50,74.5 L51.7,78.0 L55.6,78.5 L52.7,81.1 L53.4,85.0 L50,83.1 L46.6,85.0 L47.3,81.1 L44.4,78.5 L48.3,78.0 Z" fill="#FACC15" stroke="#D97706" stroke-width="1" stroke-linejoin="round" />
+  <!-- Neck -->
+  <path d="M44.5,60 H55.5 V69 C52.5,71 47.5,71 44.5,69 Z" fill="#FDBA74" />
+  <!-- Cute rounded ears -->
+  <path d="M27.00,48.50 A4.20,5.40 0 1,0 35.40,48.50 A4.20,5.40 0 1,0 27.00,48.50 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.5" />
+  <path d="M64.60,48.50 A4.20,5.40 0 1,0 73.00,48.50 A4.20,5.40 0 1,0 64.60,48.50 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.5" />
+  <!-- Warm friendly child face -->
+  <path d="M30.50,47.50 A19.50,19.50 0 1,0 69.50,47.50 A19.50,19.50 0 1,0 30.50,47.50 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.6" />
+  <!-- Soft unisex wavy chestnut hair -->
+  <path d="M29.5,45 C28,31 35,21 50,21 C65,21 72,31 70.5,45 C68.5,37 64,33 58,33 C54,33 52,30 49,28 C46,32 41,34 36,34 C33,35 31,39 29.5,45 Z" fill="#92400E" stroke="#78350F" stroke-width="1.6" stroke-linejoin="round" />
+  <path d="M38,26 C44,23 53,23 61,26" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Cheerful eyes with white sparkles -->
+  <path d="M38.20,46.80 A3.30,3.30 0 1,0 44.80,46.80 A3.30,3.30 0 1,0 38.20,46.80 Z" fill="#1E293B" />
+  <path d="M55.20,46.80 A3.30,3.30 0 1,0 61.80,46.80 A3.30,3.30 0 1,0 55.20,46.80 Z" fill="#1E293B" />
+  <path d="M39.30,45.50 A1.15,1.15 0 1,0 41.60,45.50 A1.15,1.15 0 1,0 39.30,45.50 Z" fill="#FFFFFF" />
+  <path d="M56.30,45.50 A1.15,1.15 0 1,0 58.60,45.50 A1.15,1.15 0 1,0 56.30,45.50 Z" fill="#FFFFFF" />
+  <!-- Gentle eyebrows -->
+  <path d="M36.5,40.8 C39,39.2 42.8,39.2 45.2,40.8" fill="none" stroke="#78350F" stroke-width="2" stroke-linecap="round" />
+  <path d="M54.8,40.8 C57.2,39.2 61,39.2 63.5,40.8" fill="none" stroke="#78350F" stroke-width="2" stroke-linecap="round" />
+  <!-- Soft rosy cheeks -->
+  <path d="M33.20,52.80 A3.10,1.90 0 1,0 39.40,52.80 A3.10,1.90 0 1,0 33.20,52.80 Z" fill="#FB7185" fill-opacity="0.45" />
+  <path d="M60.60,52.80 A3.10,1.90 0 1,0 66.80,52.80 A3.10,1.90 0 1,0 60.60,52.80 Z" fill="#FB7185" fill-opacity="0.45" />
+  <!-- Little nose and happy smile -->
+  <path d="M48.8,51.2 C49.6,52.7 50.4,52.7 51.2,51.2" fill="none" stroke="#EA580C" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M42.2,56.2 C45.4,61.6 54.6,61.6 57.8,56.2" fill="none" stroke="#78350F" stroke-width="2.2" stroke-linecap="round" />
+  <!-- Prominent golden hero star medallion badge at top-right -->
+  <path d="M81.5,11.0 L84.2,16.8 L90.6,17.5 L85.8,21.8 L87.1,28.0 L81.5,24.8 L75.9,28.0 L77.2,21.8 L72.4,17.5 L78.8,16.8 Z" fill="#FACC15" stroke="#D97706" stroke-width="1.5" stroke-linejoin="round" />
+  <!-- Little star sparkle accent on top-left -->
+  <path d="M18.5,21.0 L19.8,24.0 L22.8,25.3 L19.8,26.6 L18.5,29.6 L17.2,26.6 L14.2,25.3 L17.2,24.0 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="0.9" stroke-linejoin="round" />
+</svg>

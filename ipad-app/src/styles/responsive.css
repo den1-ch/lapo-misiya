@@ -224,6 +224,59 @@
   flex-wrap: wrap;
 }
 
+/* ==================== Профіль дитини в Батьківському куточку ==================== */
+.child-profile-section {
+  background: linear-gradient(180deg, #F0F9FF 0%, #FFFBEB 100%);
+  border: 2px solid #7DD3FC;
+  border-radius: 22px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.child-profile-title { font-size: 19px; color: #0C4A6E; margin-bottom: 4px; }
+.child-profile-desc { font-size: 14px; color: #334155; font-weight: 700; line-height: 1.4; margin-bottom: 12px; }
+.child-profile-body { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.child-profile-avatar-col { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 112px; }
+.child-profile-avatar-img { width: 82px; height: 82px; object-fit: contain; display: block; }
+.child-profile-form-col { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; }
+.child-profile-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 2px solid #7DD3FC;
+  background: #FFFFFF;
+  color: #0C4A6E;
+  font-size: 18px;
+  font-weight: 800;
+  font-family: inherit;
+  text-transform: uppercase;
+  outline: none;
+}
+.child-profile-input:focus { border-color: #0284C7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16); }
+.child-speech-modes { display: flex; gap: 8px; flex-wrap: wrap; }
+.child-speech-pill {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 800;
+}
+.child-speech-pill.active { background: #0284C7; border-color: #0284C7; color: #FFFFFF; }
+.child-tts-status { font-size: 13px; font-weight: 700; color: #0369A1; line-height: 1.35; }
+.child-profile-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.child-btn-preview { height: 40px; padding: 0 14px; border-radius: 14px; background: #FEF3C7; border: 2px solid #F59E0B; color: #92400E; font-size: 14px; font-weight: 800; }
+.child-btn-save { height: 40px; padding: 0 16px; border-radius: 14px; background: #10B981; border: 2px solid #059669; color: #FFFFFF; font-size: 14px; font-weight: 800; }
+.child-btn-remove { height: 40px; padding: 0 14px; border-radius: 14px; background: #FEE2E2; border: 2px solid #FCA5A5; color: #B91C1C; font-size: 14px; font-weight: 800; }
+.child-btn-photo { height: 34px; padding: 0 10px; border-radius: 12px; background: #0284C7; color: #FFFFFF; font-size: 13px; font-weight: 800; }
+.child-btn-photo-reset { height: 34px; padding: 0 10px; border-radius: 12px; background: #FEE2E2; border: 1px solid #FCA5A5; color: #B91C1C; font-size: 12px; font-weight: 800; }
+.child-profile-status { font-size: 14px; font-weight: 700; margin-top: 10px; display: none; }
+.child-profile-status.visible { display: block; }
+.child-profile-status.error { color: #B91C1C; }
+.child-profile-status.ok { color: #15803D; }
+
 /* ==================== 1-tap Вітальний екран (Safari WebAudio Unlock) ==================== */
 .welcome-splash-backdrop {
   position: fixed;

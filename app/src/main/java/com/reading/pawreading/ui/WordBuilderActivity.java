@@ -24,6 +24,8 @@ import androidx.core.content.ContextCompat;
 
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.audio.WordTaskAudioDirector;
+import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.WordTask;
@@ -73,6 +75,7 @@ public class WordBuilderActivity extends BaseChildActivity {
 
     private SoundManager soundManager;
     private ProgressManager progressManager;
+    private ChildProfileStore childProfileStore;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private int currentRound = 1;
@@ -106,6 +109,7 @@ public class WordBuilderActivity extends BaseChildActivity {
 
         soundManager = SoundManager.getInstance(this);
         progressManager = new ProgressManager(this);
+        childProfileStore = ChildProfileStore.getInstance(this);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
         soundManager.preload(R.raw.prompt_word, R.raw.prompt_hint, R.raw.snd_success);
@@ -222,23 +226,17 @@ public class WordBuilderActivity extends BaseChildActivity {
         if (roundWords.isEmpty()) return;
         mascotListen(1500L);
         WordTask task = roundWords.get(currentWordIndex);
-        if (isPromptPlaying) {
-            replacingPrompt = true;
-            soundManager.playSequence(
-                    Arrays.asList(SoundManager.step(task.getWordAudioResId(), 150L)),
-                    this::unlockAfterPrompt,
-                    this::unlockAfterPrompt
-            );
-            replacingPrompt = false;
-        } else {
-            soundManager.playSound(task.getWordAudioResId());
-        }
+        replacingPrompt = isPromptPlaying;
+        WordTaskAudioDirector.playRepeatWord(
+                soundManager, task, childProfileStore.getSpeechMode(), isPromptPlaying, this::unlockAfterPrompt
+        );
+        replacingPrompt = false;
     }
 
     private void selectRound(int round, int initialWordIndex) {
         handler.removeCallbacksAndMessages(null);
         currentRound = round;
-        roundWords = LevelRepository.getWordsForRound(round);
+        roundWords = childProfileStore.getEffectiveWordsForRound(round);
         currentWordIndex = clampIndex(initialWordIndex, roundWords.size());
 
         for (int i = 0; i < roundPills.length; i++) {
@@ -327,12 +325,13 @@ public class WordBuilderActivity extends BaseChildActivity {
         // Пояснення завдання: блокуємо випадковий спам кнопок, поки Тося говорить!
         isPromptPlaying = true;
         setTilesInteractive(false);
-        List<SoundManager.AudioStep> intro = isFirstWordLoad
-                ? Arrays.asList(SoundManager.pauseStep(280L, null), SoundManager.step(R.raw.prompt_word, 420L), SoundManager.step(task.getWordAudioResId(), 150L))
-                : Arrays.asList(SoundManager.pauseStep(240L, null), SoundManager.step(task.getWordAudioResId(), 150L));
-        mascotListen(isFirstWordLoad ? 5200L : 1600L);
+        boolean first = isFirstWordLoad;
+        mascotListen(first ? 5200L : 1600L);
         isFirstWordLoad = false;
-        soundManager.playSequence(intro, this::unlockAfterPrompt, this::unlockAfterPrompt);
+        WordTaskAudioDirector.playPrompt(
+                soundManager, task, childProfileStore.getSpeechMode(), first,
+                this::unlockAfterPrompt, this::unlockAfterPrompt, () -> isFinishing() || isDestroyed() || isWordCompleted
+        );
     }
 
     private void setTilesInteractive(boolean enabled) {
@@ -404,10 +403,12 @@ public class WordBuilderActivity extends BaseChildActivity {
         slotViews.clear();
         slotFilled = new boolean[wordLength];
 
+        int maxSlotRowWidthDp = Math.min(getResources().getConfiguration().screenWidthDp, 860) - 56;
         AdaptiveLayoutHelper.TileSpec spec = AdaptiveLayoutHelper.computeWordSlotSpec(
                 wordLength,
                 getResources().getInteger(R.integer.word_tile_scale_percent),
-                getResources().getBoolean(R.bool.word_compact_height)
+                getResources().getBoolean(R.bool.word_compact_height),
+                maxSlotRowWidthDp
         );
 
         for (int i = 0; i < wordLength; i++) {
@@ -449,22 +450,37 @@ public class WordBuilderActivity extends BaseChildActivity {
         int count = letters.size();
 
         int maxRowWidthDp = Math.min(getResources().getConfiguration().screenWidthDp, 860) - 48;
+        int rowCount = AdaptiveLayoutHelper.computeWordTileRowCount(count, maxRowWidthDp);
+        int perRowCount = rowCount == 2 ? (count + 1) / 2 : count;
         AdaptiveLayoutHelper.TileSpec spec = AdaptiveLayoutHelper.computeWordTileSpec(
-                count,
+                perRowCount,
                 getResources().getInteger(R.integer.word_tile_scale_percent),
                 getResources().getBoolean(R.bool.word_compact_height),
                 maxRowWidthDp
         );
 
+        lettersPoolContainer.setOrientation(rowCount == 2 ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        LinearLayout activeRow = lettersPoolContainer;
         for (int i = 0; i < count; i++) {
+            int colIdx = rowCount == 2 ? (i < perRowCount ? i : i - perRowCount) : i;
+            if (rowCount == 2 && (i == 0 || i == perRowCount)) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER);
+                row.setClipChildren(false);
+                row.setClipToPadding(false);
+                row.setMotionEventSplittingEnabled(false);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                if (i == perRowCount) rlp.topMargin = dpToPx(8);
+                row.setLayoutParams(rlp);
+                lettersPoolContainer.addView(row);
+                activeRow = row;
+            }
             String letter = letters.get(i);
             TextView tile = new TextView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    dpToPx(spec.widthDp), dpToPx(spec.heightDp)
-            );
-            if (i > 0) {
-                lp.setMarginStart(dpToPx(spec.gapDp));
-            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(spec.widthDp), dpToPx(spec.heightDp));
+            if (colIdx > 0) lp.setMarginStart(dpToPx(spec.gapDp));
             tile.setLayoutParams(lp);
             tile.setBackgroundResource(getBukvarTileDrawable(letter));
             tile.setPadding(0, 0, 0, dpToPx(4));
@@ -480,7 +496,7 @@ public class WordBuilderActivity extends BaseChildActivity {
             tile.setOnClickListener(v -> handleTileClick((TextView) v, letter));
 
             attachTileTouchListener(tile, letter);
-            lettersPoolContainer.addView(tile);
+            activeRow.addView(tile);
             tileViews.add(tile);
         }
     }
@@ -800,17 +816,11 @@ public class WordBuilderActivity extends BaseChildActivity {
             ));
         }
 
-        seq.add(SoundManager.stepWithAction(task.getWordAudioResId(), 380L, () -> revealCompletedWord(task)));
-        seq.add(SoundManager.step(R.raw.snd_success, 350L));
-        seq.add(SoundManager.step(soundManager.pickRandomPraiseResId(), 600L));
-
-        soundManager.playSequence(
-                seq,
+        WordTaskAudioDirector.playRevivalSequence(
+                soundManager, task, childProfileStore.getSpeechMode(), seq,
+                () -> revealCompletedWord(task),
                 this::triggerPendingBubblePartyIfReady,
-                () -> {
-                    revealCompletedWord(task);
-                    triggerPendingBubblePartyIfReady();
-                }
+                () -> isFinishing() || isDestroyed()
         );
     }
 

@@ -7,9 +7,16 @@
  */
 
 import { SoundManager, VoiceSequenceStep } from '../audio/SoundManager';
+import { ChildProfileStore } from '../data/ChildProfileStore';
 import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository, shuffleArray, WordTask } from '../data/LevelRepository';
 import { JuicySpring, proMotionLoop } from '../engine/JuicySpring';
+import { computeWordBoardLayout } from '../engine/WordBoardLayout';
+import {
+  playWordBuilderPrompt,
+  playWordBuilderSynthesis,
+  playWordBuilderWrongHint,
+} from '../engine/WordTaskAudioDirector';
 import { GameSessionRules } from '../ports/FeedbackPorts';
 import { ParticleTheme } from '../views/ConfettiOverlay';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
@@ -84,7 +91,7 @@ export class WordBuilderScreen implements AppScreen {
 
   private loadRoundPool(roundNum: number): void {
     this.activeRound = roundNum;
-    this.roundTasks = shuffleArray(LevelRepository.getWordsForRound(roundNum));
+    this.roundTasks = shuffleArray(ChildProfileStore.getInstance().getEffectiveWordsForRound(roundNum));
     this.taskIndex = 0;
   }
 
@@ -136,10 +143,7 @@ export class WordBuilderScreen implements AppScreen {
     wordBoard.className = 'word-board-card';
 
     const slotsRow = document.createElement('div');
-    slotsRow.style.display = 'flex';
-    slotsRow.style.alignItems = 'center';
-    slotsRow.style.justifyContent = 'center';
-    slotsRow.style.gap = '14px';
+    Object.assign(slotsRow.style, { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px' });
     wordBoard.appendChild(slotsRow);
     this.slotsRowEl = slotsRow;
 
@@ -152,11 +156,7 @@ export class WordBuilderScreen implements AppScreen {
     bottomArea.className = 'word-bottom-area';
 
     const trayRow = document.createElement('div');
-    trayRow.style.display = 'flex';
-    trayRow.style.alignItems = 'center';
-    trayRow.style.justifyContent = 'center';
-    trayRow.style.flexWrap = 'wrap';
-    trayRow.style.gap = '18px';
+    Object.assign(trayRow.style, { display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '18px' });
     bottomArea.appendChild(trayRow);
     this.trayRowEl = trayRow;
 
@@ -207,7 +207,7 @@ export class WordBuilderScreen implements AppScreen {
       if (this.isPromptPlaying) {
         this.playWordPrompt();
       } else {
-        this.ctx.soundManager.playVoice(this.currentTask().wordAudioId);
+        this.speakTaskWordOnce(this.currentTask());
       }
     });
     replayBtn.addEventListener('click', () => {
@@ -277,7 +277,7 @@ export class WordBuilderScreen implements AppScreen {
       imgEl.classList.add('silhouette-mystery');
       imgEl.style.transform = 'none';
       // Очищаємо попередню картинку перед зміною src, щоб силует попереднього слова (напр. КОЗА перед ТАТО) ніколи не лишався на екрані (bug-20261124-183629)
-      const resolvedImg = FamilyPhotoStore.getInstance().resolveImageSrc(task.imageSvg);
+      const resolvedImg = ChildProfileStore.getInstance().resolveImageSrc(task.imageSvg);
       imgEl.classList.toggle('family-photo-round', FamilyPhotoStore.isCustomPhotoUrl(resolvedImg));
       const prevSrc = imgEl.dataset ? imgEl.dataset.loadedSrc : '';
       if (prevSrc !== resolvedImg) {
@@ -375,37 +375,30 @@ export class WordBuilderScreen implements AppScreen {
   }
 
   private applyResponsiveBoardSizing(rerenderArcs: boolean = true): void {
-    const vw = window.innerWidth || 1112;
-    const nSlots = Math.max(1, this.slotEls.length);
-    const nTiles = Math.max(1, this.tiles.length);
-    const slotGap = vw < 520 ? 6 : nSlots >= 6 ? 10 : 14;
-    const baseSlot = nSlots >= 6 ? 80 : nSlots === 5 ? 90 : 98;
-    const maxFitSlot = Math.floor((vw - 56 - slotGap * (nSlots - 1)) / nSlots);
-    const slotSize = Math.max(44, Math.min(baseSlot, maxFitSlot));
-    const slotFont = Math.round(slotSize * 0.46);
-
-    if (this.slotsRowEl) this.slotsRowEl.style.gap = `${slotGap}px`;
+    const m = computeWordBoardLayout(window.innerWidth || 1112, this.slotEls.length, this.tiles.length);
+    if (this.slotsRowEl) this.slotsRowEl.style.gap = `${m.slotGap}px`;
     for (const s of this.slotEls) {
-      s.style.width = `${slotSize}px`;
-      s.style.height = `${slotSize + 4}px`;
-      s.style.fontSize = `${slotFont}px`;
+      s.style.width = `${m.slotSize}px`;
+      s.style.height = `${m.slotHeight}px`;
+      s.style.fontSize = `${m.slotFont}px`;
     }
-
-    const tileGap = vw < 520 ? 8 : nTiles >= 7 ? 10 : 14;
-    const baseTileW = nTiles >= 7 ? 84 : nTiles === 6 ? 94 : 102;
-    const colsPerRow = vw < 520 ? Math.min(nTiles, 4) : nTiles;
-    const maxFitTile = Math.floor((vw - 44 - tileGap * (colsPerRow - 1)) / colsPerRow);
-    const tileW = Math.max(54, Math.min(baseTileW, maxFitTile));
-    const tileH = Math.round(tileW * 1.07);
-    const tileFont = Math.round(tileW * 0.46);
-
-    if (this.trayRowEl) this.trayRowEl.style.gap = `${tileGap}px`;
+    if (this.trayRowEl) this.trayRowEl.style.gap = `${m.tileGap}px`;
     for (const t of this.tiles) {
-      t.el.style.width = `${tileW}px`;
-      t.el.style.height = `${tileH}px`;
-      t.el.style.fontSize = `${tileFont}px`;
+      t.el.style.width = `${m.tileWidth}px`;
+      t.el.style.height = `${m.tileHeight}px`;
+      t.el.style.fontSize = `${m.tileFont}px`;
     }
     if (rerenderArcs) this.arcsCanvas?.render();
+  }
+
+  private speakTaskWordOnce(task: WordTask, onComplete?: () => void, onCancel?: () => void): void {
+    if (ChildProfileStore.isCustomChildTask(task)) {
+      const mode = ChildProfileStore.getInstance().getSpeechMode();
+      this.ctx.soundManager.speakCustomWord(task.targetWord, mode, onComplete, onCancel);
+    } else {
+      this.ctx.soundManager.playVoice(task.wordAudioId);
+      if (onComplete) onComplete();
+    }
   }
 
   private unlockPromptTiles(): void {
@@ -418,19 +411,24 @@ export class WordBuilderScreen implements AppScreen {
     const task = this.currentTask();
     if (this.roundCompleted) {
       this.mascot?.listen(1600);
-      this.ctx.soundManager.playVoice(task.wordAudioId);
+      this.speakTaskWordOnce(task);
       return;
     }
     if (this.dragState) { this.springTileBack(this.dragState.tile); this.dragState = null; }
-    const steps = this.isFirstWordLoad
-      ? [SoundManager.pauseStep(250), SoundManager.step('prompt_word', 360), SoundManager.step(task.wordAudioId, 150)]
-      : [SoundManager.pauseStep(220), SoundManager.step(task.wordAudioId, 150)];
-    this.mascot?.listen(this.isFirstWordLoad ? 5200 : 1600);
+    const first = this.isFirstWordLoad;
+    this.mascot?.listen(first ? 5200 : 1600);
     this.isFirstWordLoad = false;
     this.replacingPrompt = true;
     this.isPromptPlaying = true;
     this.setTilesInteractive(false);
-    this.ctx.soundManager.playSequence(steps, () => this.unlockPromptTiles(), () => this.unlockPromptTiles());
+    playWordBuilderPrompt(
+      this.ctx.soundManager,
+      task,
+      ChildProfileStore.getInstance().getSpeechMode(),
+      first,
+      () => this.unlockPromptTiles(),
+      () => this.isDestroyed || this.roundCompleted
+    );
     this.replacingPrompt = false;
   }
 
@@ -581,12 +579,12 @@ export class WordBuilderScreen implements AppScreen {
     if (GameSessionRules.shouldActivateSmartHint(this.wrongTries, this.hintShown)) {
       this.activateSmartHint();
     } else {
-      const task = this.currentTask();
-      this.ctx.soundManager.playSequence([
-        SoundManager.pauseStep(220),
-        SoundManager.step('prompt_hint', 120),
-        SoundManager.step(task.wordAudioId, 0),
-      ]);
+      playWordBuilderWrongHint(
+        this.ctx.soundManager,
+        this.currentTask(),
+        ChildProfileStore.getInstance().getSpeechMode(),
+        () => this.isDestroyed || this.roundCompleted
+      );
     }
   }
 
@@ -706,15 +704,14 @@ export class WordBuilderScreen implements AppScreen {
       );
     });
 
-    // Фінальне злиття в ціле живе слово + оживлення ілюстрації персонажа!
-    steps.push(SoundManager.stepWithAction(task.wordAudioId, 200, () => this.finalizeWordReveal(task.targetWord)));
-    steps.push(SoundManager.step('snd_success', 120));
-    steps.push(SoundManager.step(this.ctx.soundManager.pickRandomPraiseId(), 0));
-
-    this.ctx.soundManager.playSequence(
+    playWordBuilderSynthesis(
+      this.ctx.soundManager,
+      task,
+      ChildProfileStore.getInstance().getSpeechMode(),
       steps,
+      () => this.finalizeWordReveal(task.targetWord),
       () => { if (!this.isDestroyed && launchBubblePartyAfter) this.ctx.bubbleParty.startParty(); },
-      () => this.finalizeWordReveal(task.targetWord)
+      () => this.isDestroyed
     );
   }
 
@@ -755,22 +752,10 @@ export class WordBuilderScreen implements AppScreen {
     this.isDestroyed = true;
     this.clearPendingTimers();
     GameSessionRules.cancelElementRevival(this.charImgEl);
-    if (this.initRafId !== null) {
-      cancelAnimationFrame(this.initRafId);
-      this.initRafId = null;
-    }
-    if (this.arcsRafId !== null) {
-      cancelAnimationFrame(this.arcsRafId);
-      this.arcsRafId = null;
-    }
-    if (this.unsubscribeLoop) {
-      this.unsubscribeLoop();
-      this.unsubscribeLoop = null;
-    }
-    if (this.resizeHandler) {
-      window.removeEventListener('resize', this.resizeHandler);
-      this.resizeHandler = null;
-    }
+    if (this.initRafId !== null) { cancelAnimationFrame(this.initRafId); this.initRafId = null; }
+    if (this.arcsRafId !== null) { cancelAnimationFrame(this.arcsRafId); this.arcsRafId = null; }
+    if (this.unsubscribeLoop) { this.unsubscribeLoop(); this.unsubscribeLoop = null; }
+    if (this.resizeHandler) { window.removeEventListener('resize', this.resizeHandler); this.resizeHandler = null; }
     this.mascot?.destroy();
     this.mascot = null;
     this.rootEl?.remove();

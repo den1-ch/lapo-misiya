@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat;
 
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
 import com.reading.pawreading.data.model.WordTask;
@@ -42,6 +43,7 @@ public class StickerBookActivity extends BaseChildActivity {
 
     private SoundManager soundManager;
     private ProgressManager progressManager;
+    private ChildProfileStore childProfileStore;
     private LinearLayout rowsContainer;
     private TextView tvStickerCount;
     private ConfettiView confettiView;
@@ -58,6 +60,7 @@ public class StickerBookActivity extends BaseChildActivity {
 
         soundManager = SoundManager.getInstance(this);
         progressManager = new ProgressManager(this);
+        childProfileStore = ChildProfileStore.getInstance(this);
 
         rowsContainer = findViewById(R.id.stickersRowsContainer);
         tvStickerCount = findViewById(R.id.tvStickerCount);
@@ -144,8 +147,8 @@ public class StickerBookActivity extends BaseChildActivity {
     private void populateStickersGrid() {
         cancelStickerAnimations();
         rowsContainer.removeAllViews();
-        List<WordTask> totalList = LevelRepository.getAllWordTasks();
-        int totalUnlocked = progressManager.getUnlockedWordsCount();
+        List<WordTask> totalList = childProfileStore.getEffectiveAllWordTasks();
+        int totalUnlocked = ChildProfileStore.countUnlockedInTasks(totalList, progressManager);
         tvStickerCount.setText(getString(R.string.sticker_progress_fmt, totalUnlocked, totalList.size()));
 
         // Верхня стрічка тематичних вкладок колекцій на всю ширину без вертикального обрізання правого чипа
@@ -170,9 +173,10 @@ public class StickerBookActivity extends BaseChildActivity {
         tabsRow.addView(createThemeTabChip("all", "🌟 Усі (" + totalUnlocked + "/" + totalList.size() + ")", themes.isEmpty()));
         for (int tiIdx = 0; tiIdx < themes.size(); tiIdx++) {
             LevelRepository.ThemeInfo ti = themes.get(tiIdx);
-            int themeTotal = LevelRepository.getWordsForTheme(ti.id).size();
-            int themeDone = progressManager.getUnlockedWordsCountForTheme(ti.id);
-            String prefix = progressManager.isThemeCompleted(ti.id) ? "🏆 " : "";
+            List<WordTask> themeWords = childProfileStore.getEffectiveWordsForTheme(ti.id);
+            int themeTotal = themeWords.size();
+            int themeDone = ChildProfileStore.countUnlockedInTasks(themeWords, progressManager);
+            String prefix = (themeTotal > 0 && themeDone == themeTotal) ? "🏆 " : "";
             tabsRow.addView(createThemeTabChip(
                     ti.id,
                     prefix + ti.icon + " " + ti.title + " (" + themeDone + "/" + themeTotal + ")",
@@ -182,7 +186,7 @@ public class StickerBookActivity extends BaseChildActivity {
         tabsScroll.addView(tabsRow);
         rowsContainer.addView(tabsScroll);
 
-        List<WordTask> allWords = LevelRepository.getWordsForTheme(activeThemeId);
+        List<WordTask> allWords = childProfileStore.getEffectiveWordsForTheme(activeThemeId);
         for (WordTask t : allWords) {
             soundManager.preload(t.getWordAudioResId());
         }
@@ -279,7 +283,11 @@ public class StickerBookActivity extends BaseChildActivity {
 
         card.setOnClickListener(v -> {
             if (unlocked) {
-                soundManager.playSound(task.getWordAudioResId());
+                if (ChildProfileStore.isCustomChildTask(task)) {
+                    soundManager.speakCustomWord(task.getTargetWord(), childProfileStore.getSpeechMode(), null);
+                } else {
+                    soundManager.playSound(task.getWordAudioResId());
+                }
                 JuicyTouchHelper.bounceJoyfully(v);
                 JuicyTouchHelper.playWordRevivalAnimation(icon, task.getRevivalAnim());
                 int[] loc = new int[2];

@@ -69,6 +69,7 @@ public class SoundManager {
     private final SoundPool soundPool;
     private final Handler sequenceHandler = new Handler(Looper.getMainLooper());
     private final WavDurationCache wavDurationCache;
+    private final CustomWordTtsSpeaker customWordSpeaker;
 
     private final Map<Integer, Integer> resToSoundId = new HashMap<>();
     private final Map<Integer, Integer> soundIdToRes = new HashMap<>();
@@ -98,6 +99,12 @@ public class SoundManager {
         this.audioPrefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         this.muted = audioPrefs.getBoolean(KEY_MUTED, false);
         this.wavDurationCache = new WavDurationCache(appContext);
+        this.customWordSpeaker = new CustomWordTtsSpeaker(appContext, sequenceHandler, new CustomWordTtsSpeaker.SpeechHost() {
+            @Override public boolean isMuted() { return muted; }
+            @Override public void playSyllableSteps(List<AudioStep> steps, Runnable onComplete, Runnable onCancel) {
+                playSequence(steps, onComplete, onCancel);
+            }
+        });
 
         AudioAttributes attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
@@ -137,59 +144,23 @@ public class SoundManager {
     public static synchronized void resetInstanceForTesting() {
         if (instance != null) {
             instance.stopAll();
+            instance.customWordSpeaker.shutdown();
             instance.wavDurationCache.shutdown();
             instance.soundPool.release();
             instance = null;
         }
     }
 
-    @VisibleForTesting
-    SoundPool getSoundPoolForTesting() {
-        return soundPool;
-    }
-
-    @VisibleForTesting
-    WavDurationCache getWavDurationCacheForTesting() {
-        return wavDurationCache;
-    }
-
-    public boolean isMuted() {
-        return muted;
-    }
-
-    public boolean isTransientAudioFocusLost() {
-        return focusController.isTransientFocusLoss();
-    }
-
-    public void clearTransientAudioFocusLoss() {
-        focusController.clearTransientFocusLoss();
-    }
-
-    public void setOnAudioFocusGainListener(Runnable listener) {
-        this.onAudioFocusGainListener = listener;
-    }
-
-    private void handleAudioFocusRegained() {
-        if (onAudioFocusGainListener != null) {
-            onAudioFocusGainListener.run();
-        }
-    }
-
-    public void setMuted(boolean muted) {
-        this.muted = muted;
-        audioPrefs.edit().putBoolean(KEY_MUTED, muted).apply();
-        if (muted) {
-            stopAll();
-        }
-    }
-
-    private void ensureAudioFocus() {
-        focusController.requestIfNeeded(muted);
-    }
-
-    private void abandonAudioFocus() {
-        focusController.abandonIfHeld();
-    }
+    @VisibleForTesting SoundPool getSoundPoolForTesting() { return soundPool; }
+    @VisibleForTesting WavDurationCache getWavDurationCacheForTesting() { return wavDurationCache; }
+    public boolean isMuted() { return muted; }
+    public boolean isTransientAudioFocusLost() { return focusController.isTransientFocusLoss(); }
+    public void clearTransientAudioFocusLoss() { focusController.clearTransientFocusLoss(); }
+    public void setOnAudioFocusGainListener(Runnable listener) { this.onAudioFocusGainListener = listener; }
+    private void handleAudioFocusRegained() { if (onAudioFocusGainListener != null) onAudioFocusGainListener.run(); }
+    public void setMuted(boolean muted) { this.muted = muted; audioPrefs.edit().putBoolean(KEY_MUTED, muted).apply(); if (muted) stopAll(); }
+    private void ensureAudioFocus() { focusController.requestIfNeeded(muted); }
+    private void abandonAudioFocus() { focusController.abandonIfHeld(); }
 
     private void releaseAudioFocusIfIdle() {
         if (!sequenceActive
@@ -372,6 +343,7 @@ public class SoundManager {
         clearPendingSeqWait();
         sequenceHandler.removeCallbacksAndMessages(null);
         stopActiveVoice();
+        customWordSpeaker.stop();
         sequenceCancelTracker.cancelAndNotify();
     }
 
@@ -475,6 +447,17 @@ public class SoundManager {
             activeLoopStreamId = 0;
         }
     }
+
+    public boolean isLocalUkrainianTtsAvailable() { return customWordSpeaker.isLocalUkrainianTtsAvailable(); }
+    public boolean willUseLocalTtsForCustomWord(String speechMode) { return customWordSpeaker.willUseLocalTts(speechMode); }
+    public void addTtsAvailabilityListener(Runnable listener) { customWordSpeaker.addAvailabilityListener(listener); }
+    public void removeTtsAvailabilityListener(Runnable listener) { customWordSpeaker.removeAvailabilityListener(listener); }
+    public void speakCustomWord(String word, String speechMode, Runnable onComplete) { speakCustomWord(word, speechMode, onComplete, null); }
+    public void speakCustomWord(String word, String speechMode, Runnable onComplete, Runnable onCancel) {
+        cancelSequence();
+        customWordSpeaker.speak(word, speechMode, onComplete, onCancel);
+    }
+    public void shutdownTts() { customWordSpeaker.shutdown(); }
 
     public void stopLoop() {
         stopLoopInternal();

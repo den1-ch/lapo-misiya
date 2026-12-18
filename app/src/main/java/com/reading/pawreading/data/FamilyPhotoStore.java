@@ -248,15 +248,13 @@ public final class FamilyPhotoStore {
         if (context == null || sourceUri == null || !isValidKey(key)) {
             return false;
         }
-        Bitmap source = null;
         Bitmap medallion = null;
         boolean committed = false;
         try {
-            source = decodeScaledSource(context.getContentResolver(), sourceUri);
-            if (source == null || source.getWidth() <= 0 || source.getHeight() <= 0) {
+            medallion = decodeAndCropPortrait(context.getContentResolver(), sourceUri);
+            if (medallion == null) {
                 return false;
             }
-            medallion = renderCircularMedallion(source);
             synchronized (fileLock) {
                 if (!writePngAtomically(key, medallion)) {
                     return false;
@@ -270,11 +268,27 @@ public final class FamilyPhotoStore {
         } catch (Throwable ignored) {
             return false;
         } finally {
-            if (source != null && !source.isRecycled()) {
-                source.recycle();
-            }
             if (!committed && medallion != null && !medallion.isRecycled()) {
                 medallion.recycle();
+            }
+        }
+    }
+
+    /**
+     * Спільний конвеєр декодування + центр-кропу 256×256 із золотою рамкою (використовується також у ChildProfileStore).
+     */
+    static Bitmap decodeAndCropPortrait(ContentResolver resolver, Uri sourceUri) throws IOException {
+        if (resolver == null || sourceUri == null) return null;
+        Bitmap source = null;
+        try {
+            source = decodeScaledSource(resolver, sourceUri);
+            if (source == null || source.getWidth() <= 0 || source.getHeight() <= 0) {
+                return null;
+            }
+            return renderCircularMedallion(source);
+        } finally {
+            if (source != null && !source.isRecycled()) {
+                source.recycle();
             }
         }
     }
@@ -303,10 +317,16 @@ public final class FamilyPhotoStore {
     }
 
     private boolean writePngAtomically(String key, Bitmap bitmap) {
-        if (!photosDir.exists() && !photosDir.mkdirs()) return false;
         File target = getPhotoFile(key);
         if (target == null) return false;
-        File temp = new File(photosDir, key + ".png.tmp");
+        return writePngAtomicallyToFile(photosDir, target.getName(), bitmap);
+    }
+
+    static boolean writePngAtomicallyToFile(File dir, String fileName, Bitmap bitmap) {
+        if (dir == null || fileName == null || bitmap == null) return false;
+        if (!dir.exists() && !dir.mkdirs()) return false;
+        File target = new File(dir, fileName);
+        File temp = new File(dir, fileName + ".tmp");
         boolean moved = false;
         try {
             try (FileOutputStream fos = new FileOutputStream(temp)) {

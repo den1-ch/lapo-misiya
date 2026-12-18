@@ -8,11 +8,13 @@
  */
 
 import { SoundManager } from '../audio/SoundManager';
+import { ChildProfileStore } from '../data/ChildProfileStore';
 import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository } from '../data/LevelRepository';
 import { ProgressManager } from '../data/ProgressManager';
 import { JuicySpring } from '../engine/JuicySpring';
 import { DEV_QA, DevQaHooks } from '../ports/buildFlags';
+import { ChildProfileSection } from '../views/ChildProfileSection';
 import { FamilyPhotosSection } from '../views/FamilyPhotosSection';
 
 interface AdultMathChallenge {
@@ -20,7 +22,7 @@ interface AdultMathChallenge {
   answer: number;
 }
 
-const PARENT_DASHBOARD_VERSION = 'v6.1';
+const PARENT_DASHBOARD_VERSION = 'v6.2';
 
 export class ParentDashboardModal {
   private readonly soundManager: SoundManager;
@@ -30,6 +32,7 @@ export class ParentDashboardModal {
   private resetConfirmArmed: boolean = false;
   private gateKeyHandler: ((e: KeyboardEvent) => void) | null = null;
   private qaHooks: DevQaHooks | null = null;
+  private childProfileSection: ChildProfileSection | null = null;
 
   constructor(
     soundManager: SoundManager,
@@ -175,25 +178,14 @@ export class ParentDashboardModal {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('data-key', item.key);
-      btn.style.height = '58px';
-      btn.style.borderRadius = '18px';
-      btn.style.fontSize = '26px';
-      btn.style.display = 'inline-flex';
-      btn.style.alignItems = 'center';
-      btn.style.justifyContent = 'center';
+      Object.assign(btn.style, { height: '58px', borderRadius: '18px', fontSize: '26px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' });
       if (item.kind === 'ok') {
-        btn.style.background = 'linear-gradient(180deg, #4ADE80 0%, #10B981 100%)';
-        btn.style.color = '#FFFFFF';
-        btn.style.boxShadow = '0 5px 0 #047857';
+        Object.assign(btn.style, { background: 'linear-gradient(180deg, #4ADE80 0%, #10B981 100%)', color: '#FFFFFF', boxShadow: '0 5px 0 #047857' });
       } else if (item.kind === 'back') {
-        btn.style.background = '#FEE2E2';
-        btn.style.color = '#B91C1C';
-        btn.style.border = '2px solid #FCA5A5';
-        btn.style.boxShadow = '0 4px 0 rgba(185, 28, 28, 0.22)';
+        Object.assign(btn.style, { background: '#FEE2E2', color: '#B91C1C', border: '2px solid #FCA5A5', boxShadow: '0 4px 0 rgba(185, 28, 28, 0.22)' });
       } else {
         btn.className = 'bukvar-tile consonant';
-        btn.style.paddingBottom = '2px';
-        btn.style.boxShadow = '0 5px 0 #1E3A8A';
+        Object.assign(btn.style, { paddingBottom: '2px', boxShadow: '0 5px 0 #1E3A8A' });
       }
       btn.textContent = item.label;
       JuicySpring.attach(btn, false);
@@ -231,8 +223,10 @@ export class ParentDashboardModal {
 
     const totalStars = this.progressManager.getStars();
     const bestStreak = this.progressManager.getBestStreak();
-    const unlockedWords = this.progressManager.getUnlockedWordsCount();
-    const totalWords = LevelRepository.getAllWordTasks().length;
+    const childStore = ChildProfileStore.getInstance();
+    const effectiveWords = childStore.getEffectiveAllWordTasks();
+    const unlockedWords = childStore.countUnlockedInTasks(effectiveWords, (w) => this.progressManager.isWordUnlocked(w));
+    const totalWords = effectiveWords.length;
     const mastered = this.progressManager.getMasteredItems();
     const practice = this.progressManager.getPracticeItems();
     const cap =
@@ -292,7 +286,7 @@ export class ParentDashboardModal {
         </div>
         <div style="background:#F5F3FF;border:3px solid #DDD6FE;border-radius:22px;padding:14px 18px;">
           <div style="font-size:15px;color:#5B21B6;font-weight:700;">Відкрито друзів у Альбомі</div>
-          <div style="font-size:32px;color:#6D28D9;">🐾 ${unlockedWords} з ${totalWords}</div>
+          <div id="dash-album-stat" style="font-size:32px;color:#6D28D9;">🐾 ${unlockedWords} з ${totalWords}</div>
         </div>
       </div>
 
@@ -314,6 +308,7 @@ export class ParentDashboardModal {
         <button id="btn-toggle-sound-mute" type="button" style="height:44px;padding:0 18px;border-radius:22px;font-size:16px;"></button>
       </div>
 
+      <div id="child-profile-mount"></div>
       <div id="family-photos-mount"></div>
 
       <div style="background:#F8FAFC;border:2px solid #E2E8F0;border-radius:22px;padding:16px 18px;margin-bottom:16px;">
@@ -354,7 +349,24 @@ export class ParentDashboardModal {
 
     backdrop.appendChild(card);
 
-    // Секція «📸 Сімейні фото» (виключно за Батьківським шлюзом)
+    // Секція «⭐ Ім’я дитини в іграх» + «📸 Сімейні фото» (виключно за Батьківським шлюзом)
+    const albumStatEl = card.querySelector('#dash-album-stat') as HTMLDivElement | null;
+    const refreshAlbumStat = (): void => {
+      if (!albumStatEl) return;
+      const eff = childStore.getEffectiveAllWordTasks();
+      const unl = childStore.countUnlockedInTasks(eff, (w) => this.progressManager.isWordUnlocked(w));
+      albumStatEl.textContent = `🐾 ${unl} з ${eff.length}`;
+    };
+    this.childProfileSection?.destroy();
+    const sm = this.soundManager;
+    this.childProfileSection = new ChildProfileSection(childStore, {
+      onChanged: () => { refreshAlbumStat(); this.onProgressChanged(); },
+      onPlayEffect: (soundId: string) => sm.playEffect(soundId),
+      onSpeakPreview: (word, mode, done) => sm.speakCustomWord ? sm.speakCustomWord(word, mode, done, done) : done(),
+      isTtsAvailable: () => (typeof sm.isLocalUkrainianTtsAvailable === 'function' ? sm.isLocalUkrainianTtsAvailable() : false),
+      onTtsAvailabilityChanged: (cb) => (typeof sm.onTtsAvailabilityChanged === 'function' ? sm.onTtsAvailabilityChanged(cb) : () => {}),
+    });
+    (card.querySelector('#child-profile-mount') as HTMLDivElement).appendChild(this.childProfileSection.createElement());
     const familyMount = card.querySelector('#family-photos-mount') as HTMLDivElement;
     const familySection = new FamilyPhotosSection(FamilyPhotoStore.getInstance(), {
       onChanged: () => this.onProgressChanged(),
@@ -470,6 +482,8 @@ export class ParentDashboardModal {
 
   close(): void {
     this.detachGateKeyListener();
+    this.childProfileSection?.destroy();
+    this.childProfileSection = null;
     this.backdropEl?.remove();
     this.backdropEl = null;
   }

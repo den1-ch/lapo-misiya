@@ -29,9 +29,11 @@ import androidx.core.content.ContextCompat;
 import com.reading.pawreading.BuildConfig;
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.data.FamilyPhotoStore;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
+import com.reading.pawreading.data.model.WordTask;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
 
 import java.util.Collections;
@@ -59,6 +61,8 @@ public class ParentDashboardActivity extends BaseChildActivity {
     private ProgressManager progressManager;
     private SoundManager soundManager;
     private FamilyPhotoStore familyPhotoStore;
+    private ChildProfileStore childProfileStore;
+    private ChildProfileSectionHelper childProfileHelper;
     private final ExecutorService photoExecutor = Executors.newSingleThreadExecutor();
 
     private TextView tvSummaryStats;
@@ -88,6 +92,7 @@ public class ParentDashboardActivity extends BaseChildActivity {
         progressManager = new ProgressManager(this);
         soundManager = SoundManager.getInstance(this);
         familyPhotoStore = FamilyPhotoStore.getInstance(this);
+        childProfileStore = ChildProfileStore.getInstance(this);
 
         tvSummaryStats = findViewById(R.id.tvSummaryStats);
         tvMasteredList = findViewById(R.id.tvMasteredList);
@@ -146,6 +151,11 @@ public class ParentDashboardActivity extends BaseChildActivity {
             resetConfirmDialog.show();
         });
 
+        childProfileHelper = new ChildProfileSectionHelper(this, childProfileStore, soundManager, new ChildProfileSectionHelper.HostCallbacks() {
+            @Override public void onRequestChildPhotoPick() { launchPhotoPicker(ChildProfileStore.KEY_CHILD); }
+            @Override public void onProfileChanged() { refreshStatsUI(); }
+            @Override public void submitBackgroundTask(Runnable task) { submitPhotoTask(task); }
+        });
         renderFamilyPhotosGrid();
         refreshStatsUI();
     }
@@ -160,10 +170,9 @@ public class ParentDashboardActivity extends BaseChildActivity {
 
     @Override
     protected void onDestroy() {
+        if (childProfileHelper != null) childProfileHelper.destroy();
         if (resetConfirmDialog != null) {
-            if (resetConfirmDialog.isShowing()) {
-                resetConfirmDialog.dismiss();
-            }
+            if (resetConfirmDialog.isShowing()) resetConfirmDialog.dismiss();
             resetConfirmDialog = null;
         }
         photoExecutor.shutdownNow();
@@ -398,10 +407,12 @@ public class ParentDashboardActivity extends BaseChildActivity {
     private void onPhotoPicked(Uri uri) {
         final String slotKey = pendingPhotoSlotKey;
         pendingPhotoSlotKey = null;
-        if (uri == null || !FamilyPhotoStore.isValidKey(slotKey)
-                || isFinishing() || isDestroyed() || photoExecutor.isShutdown()) {
+        if (uri == null || isFinishing() || isDestroyed() || photoExecutor.isShutdown()) return;
+        if (ChildProfileStore.KEY_CHILD.equals(slotKey)) {
+            if (childProfileHelper != null) childProfileHelper.handlePhotoPicked(uri);
             return;
         }
+        if (!FamilyPhotoStore.isValidKey(slotKey)) return;
         final String word = findWordForSlot(slotKey);
         setFamilyStatus("Обробка портрета «" + word + "»…", false);
         submitPhotoTask(() -> {
@@ -447,8 +458,9 @@ public class ParentDashboardActivity extends BaseChildActivity {
     private void refreshStatsUI() {
         int stars = progressManager.getStars();
         int bestStreak = progressManager.getBestStreak();
-        int unlocked = progressManager.getUnlockedWordsCount();
-        int totalWords = LevelRepository.getAllWordTasks().size();
+        List<WordTask> effectiveWords = childProfileStore.getEffectiveAllWordTasks();
+        int unlocked = ChildProfileStore.countUnlockedInTasks(effectiveWords, progressManager);
+        int totalWords = effectiveWords.size();
 
         tvSummaryStats.setText(String.format(Locale.forLanguageTag("uk-UA"),
                 "⭐ Зірочок: %d   |   🔥 Рекорд серії: %d   |   🐾 Друзів: %d з %d",
