@@ -5,7 +5,7 @@
 - **Privacy Policy:** `https://read.orbitatomlab.com/privacy`
 - **Support Page:** `https://read.orbitatomlab.com/support`
 - **Contact Email:** `apps@orbitatomlab.com`
-- **Current Build:** `v6.1` (`versionCode 53`)
+- **Current Build:** `v6.2` (`versionCode 54`)
 
 ---
 
@@ -28,7 +28,7 @@ Ukrainian Bukvar for ages 3–6: 71 words, syllables, 100% offline & ad-free.
 ---
 
 ## Full Description
-<!-- Google Play limit: ≤ 4,000 characters | Actual: 2,683 characters -->
+<!-- Google Play limit: ≤ 4,000 characters | Actual: 2,781 characters -->
 
 ```text
 Lapo-Misiya™ («Лапо-Місія») is a warm, interactive Ukrainian reading primer (Bukvar) for children ages 3–6, crafted by OrbitAtomLab. Alongside Tosia the Puppy in the Fairy-Tale Adventure Valley, young learners explore letter-to-syllable blending at their own pace and build confidence reading their first 71 Ukrainian words.
@@ -42,11 +42,11 @@ FOUR MINI-GAMES & THE FRIENDS ALBUM
 • Word Builder — 71 Ukrainian words across 5 progressive rounds, rewarded with original vector illustrations and playful word animations.
 • Friends Album — a personal sticker collection of all 71 unlocked words where children can tap any card anytime to replay its pronunciation and animation.
 
-LOCAL FAMILY PHOTOS FOR WARM MOTIVATION
-Inside the Parent Corner, grown-ups can optionally add personal portraits for the words ТАТО (Dad), МАМА (Mom), БАБА (Grandma), ДІДО (Grandpa), and БРАТИК (Brother). Photos are automatically cropped into golden circular frames, stripped of EXIF/GPS metadata, and stored strictly on your device — never uploaded anywhere.
+CHILD NAME & LOCAL FAMILY PHOTOS FOR WARM MOTIVATION
+Inside the Parent Corner, grown-ups can add their child's own Ukrainian name (2–9 letters) with offline pronunciation and an optional portrait, plus personal portraits for ТАТО (Dad), МАМА (Mom), БАБА (Grandma), ДІДО (Grandpa), and БРАТИК (Brother). Photos are cropped into golden circular frames, stripped of EXIF/GPS metadata, and stored strictly on your device — never uploaded anywhere.
 
 DESIGNED FOR PARENTS' PEACE OF MIND
-• Reinforced Parental Gate — settings, family photos, and external links are protected by a grown-up arithmetic challenge with numeric keypad entry.
+• Reinforced Parental Gate — settings, child profile, family photos, and external links are protected by a grown-up arithmetic challenge with numeric keypad entry.
 • Progress & Custom Rounds — see which words your child reads on the first try and which need extra practice, toggle individual rounds, mute/unmute audio, and follow built-in Android App Pinning tips.
 • Zero Ads, Zero Trackers, Zero Subscriptions — no ad networks, no third-party analytics, no accounts, no in-app purchases, and zero external links on child screens.
 • 100% Offline — every sound clip and illustration is bundled right inside the app, ready for home, car rides, flights, or anywhere without Wi-Fi.
@@ -61,12 +61,13 @@ Contact: apps@orbitatomlab.com
 
 ---
 
-## Release Notes (v6.1)
-<!-- Google Play limit: ≤ 500 characters | Actual: 441 characters -->
+## Release Notes (v6.2)
+<!-- Google Play limit: ≤ 500 characters | Actual: 490 characters -->
 
 ```text
-Lapo-Misiya™ v6.1 brings more words and a new family portrait slot!
-• 5th Family Photos slot: grown-ups can now add on-device portraits for ТАТО, МАМА, БАБА, ДІДО, and БРАТИК behind the Parental Gate (stored locally, never uploaded).
-• +11 new Ukrainian words (now 71 words total): СОМ, ПОНІ, ЛАМА, ПУМА, ВОВК, БИЧОК, КАЧКА, ГУСКА, БІЛКА, ЗЕБРА, and БРАТИК — plus 7 new syllables, vector art, and studio voiceovers.
+Lapo-Misiya™ v6.2 introduces your child's own name & photo in games!
+• Behind the Parental Gate, add a child's Ukrainian name (2–9 letters) and optional portrait — it appears in Word Builder and the Friends Album (Family & Home).
+• 100% offline pronunciation: uses on-device Ukrainian voice (uk-UA) when available or automatic studio syllable reading by Tosia (no microphone, no internet).
+• Refined layout for longer names (up to 9 letters) on phones and tablets.
 • 100% offline & ad-free.
 ```
