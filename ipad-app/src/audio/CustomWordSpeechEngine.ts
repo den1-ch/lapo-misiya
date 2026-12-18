@@ -7,6 +7,7 @@
  * 3. Повністю поважає глобальний `mute` та гарантовано викликає `onComplete` за будь-яких умов.
  */
 
+import { findStudioChildNameAudioId } from '../data/ChildNameAudioCatalog';
 import { ChildSpeechMode } from '../data/ChildProfileStore';
 import { LevelRepository } from '../data/LevelRepository';
 
@@ -209,6 +210,18 @@ export class CustomWordSpeechEngine {
     if (!normalized || this.host.isMuted()) {
       if (onComplete) onComplete();
       return;
+    }
+
+    if (speechMode === 'auto') {
+      const studioClipId = findStudioChildNameAudioId(normalized);
+      if (studioClipId) {
+        this.host.playSyllableSteps(
+          [{ clipId: studioClipId, pauseAfterMs: 120, onStepStart: null }],
+          onComplete || null,
+          onCancel || null
+        );
+        return;
+      }
     }
 
     const synth = this.getSpeechSynth();

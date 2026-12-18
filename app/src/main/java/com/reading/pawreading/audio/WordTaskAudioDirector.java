@@ -1,6 +1,7 @@
 package com.reading.pawreading.audio;
 
 import com.reading.pawreading.R;
+import com.reading.pawreading.data.ChildNameAudioCatalog;
 import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.data.model.WordTask;
 
@@ -101,7 +102,11 @@ public final class WordTaskAudioDirector {
                 if (onReveal != null) onReveal.run();
                 if (onComplete != null) onComplete.run();
             };
-            if (soundManager.willUseLocalTtsForCustomWord(speechMode)) {
+            boolean hasWholeWordAudio =
+                    (ChildProfileStore.SPEECH_MODE_AUTO.equals(ChildProfileStore.normalizeSpeechMode(speechMode))
+                            && ChildNameAudioCatalog.hasStudioAudio(task.getTargetWord()))
+                            || soundManager.willUseLocalTtsForCustomWord(speechMode);
+            if (hasWholeWordAudio) {
                 soundManager.playSequence(
                         syllableSteps,
                         () -> {

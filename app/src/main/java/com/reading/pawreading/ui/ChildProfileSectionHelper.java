@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat;
 
 import com.reading.pawreading.R;
 import com.reading.pawreading.audio.SoundManager;
+import com.reading.pawreading.data.ChildNameAudioCatalog;
 import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.ui.util.JuicyTouchHelper;
 
@@ -242,8 +243,12 @@ public final class ChildProfileSectionHelper {
     public void refreshTtsStatus() {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         boolean ukAvailable = soundManager.isLocalUkrainianTtsAvailable();
+        String currentName = etChildName.getText() != null ? etChildName.getText().toString() : "";
+        boolean hasStudio = ChildNameAudioCatalog.hasStudioAudio(currentName);
         if (ChildProfileStore.SPEECH_MODE_SYLLABLES.equals(selectedMode)) {
             tvChildTtsStatus.setText("🐾 Обрано складове озвучення голосом Цуценяти Тосі (100% офлайн).");
+        } else if (hasStudio) {
+            tvChildTtsStatus.setText("✨ Доступна студійна озвучка голосом Цуценяти Тосі (100% офлайн)!");
         } else if (ukAvailable) {
             tvChildTtsStatus.setText("✅ Локальний український голос (uk-UA) доступний на цьому пристрої.");
         } else {

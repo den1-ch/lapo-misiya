@@ -1,4 +1,184 @@
 {
+  "name_alisa": {
+    "file": "assets/audio/name_alisa.m4a?v=10488",
+    "durationMs": 615,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_andrii": {
+    "file": "assets/audio/name_andrii.m4a?v=10722",
+    "durationMs": 645,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_anna": {
+    "file": "assets/audio/name_anna.m4a?v=12282",
+    "durationMs": 805,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_artem": {
+    "file": "assets/audio/name_artem.m4a?v=13271",
+    "durationMs": 905,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_bohdan": {
+    "file": "assets/audio/name_bohdan.m4a?v=13460",
+    "durationMs": 935,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_danylo": {
+    "file": "assets/audio/name_danylo.m4a?v=13807",
+    "durationMs": 965,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_daryna": {
+    "file": "assets/audio/name_daryna.m4a?v=14378",
+    "durationMs": 995,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_dmytro": {
+    "file": "assets/audio/name_dmytro.m4a?v=14207",
+    "durationMs": 995,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_ivan": {
+    "file": "assets/audio/name_ivan.m4a?v=12457",
+    "durationMs": 825,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_katia": {
+    "file": "assets/audio/name_katia.m4a?v=11377",
+    "durationMs": 715,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_luka": {
+    "file": "assets/audio/name_luka.m4a?v=12085",
+    "durationMs": 815,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_maksym": {
+    "file": "assets/audio/name_maksym.m4a?v=13669",
+    "durationMs": 905,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_marichka": {
+    "file": "assets/audio/name_marichka.m4a?v=13790",
+    "durationMs": 925,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_mariia": {
+    "file": "assets/audio/name_mariia.m4a?v=13998",
+    "durationMs": 995,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_mark": {
+    "file": "assets/audio/name_mark.m4a?v=9793",
+    "durationMs": 545,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_matvii": {
+    "file": "assets/audio/name_matvii.m4a?v=13237",
+    "durationMs": 895,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_milana": {
+    "file": "assets/audio/name_milana.m4a?v=15028",
+    "durationMs": 1015,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_nastia": {
+    "file": "assets/audio/name_nastia.m4a?v=11406",
+    "durationMs": 695,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_nazar": {
+    "file": "assets/audio/name_nazar.m4a?v=12589",
+    "durationMs": 825,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_oleksandr": {
+    "file": "assets/audio/name_oleksandr.m4a?v=15391",
+    "durationMs": 1085,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_olena": {
+    "file": "assets/audio/name_olena.m4a?v=12918",
+    "durationMs": 875,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_polina": {
+    "file": "assets/audio/name_polina.m4a?v=13065",
+    "durationMs": 895,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_roman": {
+    "file": "assets/audio/name_roman.m4a?v=12554",
+    "durationMs": 845,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_solomiia": {
+    "file": "assets/audio/name_solomiia.m4a?v=15415",
+    "durationMs": 1095,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_sonia": {
+    "file": "assets/audio/name_sonia.m4a?v=12816",
+    "durationMs": 845,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_taras": {
+    "file": "assets/audio/name_taras.m4a?v=12135",
+    "durationMs": 805,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_tymur": {
+    "file": "assets/audio/name_tymur.m4a?v=12110",
+    "durationMs": 785,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_veronika": {
+    "file": "assets/audio/name_veronika.m4a?v=16735",
+    "durationMs": 1215,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_viktoriia": {
+    "file": "assets/audio/name_viktoriia.m4a?v=15925",
+    "durationMs": 1085,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
+  "name_zlata": {
+    "file": "assets/audio/name_zlata.m4a?v=13728",
+    "durationMs": 895,
+    "isLoop": false,
+    "category": "phoneme_or_syllable"
+  },
   "prompt_balloon": {
     "file": "assets/audio/prompt_balloon.m4a?v=47389",
     "durationMs": 3745,

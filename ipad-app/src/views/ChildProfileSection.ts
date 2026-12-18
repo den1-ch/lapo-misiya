@@ -3,6 +3,7 @@
  * Доступна виключно за Батьківським шлюзом. Уся обробка й зберігання — 100% офлайн на пристрої.
  */
 
+import { hasStudioChildNameAudio } from '../data/ChildNameAudioCatalog';
 import {
   CHILD_DEFAULT_SVG,
   CHILD_NAME_MAX_LENGTH,
@@ -263,8 +264,11 @@ export class ChildProfileSection {
   private refreshTtsStatus(): void {
     if (!this.ttsStatusEl) return;
     const hasUkTts = this.callbacks.isTtsAvailable();
+    const hasStudio = hasStudioChildNameAudio(this.nameInputEl?.value || '');
     if (this.selectedMode === 'syllables') {
       this.ttsStatusEl.textContent = '🐾 Обрано складове озвучення голосом Цуценяти Тосі (100% офлайн).';
+    } else if (hasStudio) {
+      this.ttsStatusEl.textContent = '✨ Доступна студійна озвучка голосом Цуценяти Тосі (100% офлайн)!';
     } else if (hasUkTts) {
       this.ttsStatusEl.textContent = '✅ Локальний український голос (uk-UA) доступний на цьому пристрої.';
     } else {

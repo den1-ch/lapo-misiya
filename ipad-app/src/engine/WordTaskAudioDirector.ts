@@ -5,6 +5,7 @@
  */
 
 import { AudioStep, SoundManager } from '../audio/SoundManager';
+import { hasStudioChildNameAudio } from '../data/ChildNameAudioCatalog';
 import { ChildProfileStore, ChildSpeechMode } from '../data/ChildProfileStore';
 import { WordTask } from '../data/LevelRepository';
 
@@ -79,7 +80,10 @@ export function playWordBuilderSynthesis(
       SoundManager.step('snd_success', 120),
       SoundManager.step(praiseId, 0),
     ];
-    if (soundManager.willUseLocalTtsForCustomWord(speechMode)) {
+    const hasWholeWordAudio =
+      (speechMode === 'auto' && hasStudioChildNameAudio(task.targetWord)) ||
+      soundManager.willUseLocalTtsForCustomWord(speechMode);
+    if (hasWholeWordAudio) {
       soundManager.playSequence(
         syllableSteps,
         () => {

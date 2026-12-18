@@ -8,10 +8,12 @@ import android.speech.tts.Voice;
 
 import androidx.annotation.VisibleForTesting;
 
+import com.reading.pawreading.data.ChildNameAudioCatalog;
 import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.data.LevelRepository;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -189,8 +191,20 @@ public class CustomWordTtsSpeaker {
             return;
         }
 
-        ensureEngineInitialized();
         String mode = ChildProfileStore.normalizeSpeechMode(speechMode);
+        if (ChildProfileStore.SPEECH_MODE_AUTO.equals(mode)) {
+            int studioResId = ChildNameAudioCatalog.findStudioAudioResId(normalized);
+            if (studioResId != 0) {
+                host.playSyllableSteps(
+                        Collections.singletonList(SoundManager.step(studioResId, 120L)),
+                        onComplete,
+                        onCancel
+                );
+                return;
+            }
+        }
+
+        ensureEngineInitialized();
         if (!ChildProfileStore.SPEECH_MODE_AUTO.equals(mode) || !ukrainianAvailable || ttsEngine == null) {
             speakViaSyllables(normalized, onComplete, onCancel);
             return;

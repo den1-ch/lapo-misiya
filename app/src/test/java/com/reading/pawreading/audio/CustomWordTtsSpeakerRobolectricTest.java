@@ -7,6 +7,8 @@ import android.speech.tts.TextToSpeech;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.reading.pawreading.R;
+import com.reading.pawreading.data.ChildNameAudioCatalog;
 import com.reading.pawreading.data.ChildProfileStore;
 import com.reading.pawreading.data.model.WordTask;
 
@@ -132,9 +134,9 @@ public class CustomWordTtsSpeakerRobolectricTest {
         assertEquals(1, listenerHits.get());
 
         AtomicInteger done = new AtomicInteger();
-        speaker.speak("МАРІЧКА", ChildProfileStore.SPEECH_MODE_AUTO, done::incrementAndGet, null);
+        speaker.speak("ОЛЕСЯ", ChildProfileStore.SPEECH_MODE_AUTO, done::incrementAndGet, null);
         assertEquals(1, fake.spokenTexts.size());
-        assertEquals("Марічка", fake.spokenTexts.get(0));
+        assertEquals("Олеся", fake.spokenTexts.get(0));
         assertTrue(syllableCalls.isEmpty());
 
         String uttId = fake.spokenIds.get(0);
@@ -142,6 +144,19 @@ public class CustomWordTtsSpeakerRobolectricTest {
         fake.callback.onDone(uttId);
         mainLooper.idle();
         assertEquals(1, done.get());
+
+        // Пріоритет 0: для 30 імен каталогу (включно з МАРІЧКА) одразу грається студійний Achird-кліп без TTS
+        AtomicInteger doneStudio = new AtomicInteger();
+        speaker.speak("МАРІЧКА", ChildProfileStore.SPEECH_MODE_AUTO, doneStudio::incrementAndGet, null);
+        assertEquals(1, fake.spokenTexts.size()); // TTS не викликався
+        assertEquals(1, syllableCalls.size());
+        assertEquals(1, syllableCalls.get(0).size());
+        assertEquals(R.raw.name_marichka, syllableCalls.get(0).get(0).rawResId);
+        assertEquals(1, doneStudio.get());
+        assertEquals(30, ChildNameAudioCatalog.getAllEntries().size());
+        for (String catalogName : ChildNameAudioCatalog.getAllEntries().keySet()) {
+            assertTrue("Ім'я " + catalogName + " має бути валідним", ChildProfileStore.validateName(catalogName).valid);
+        }
 
         speaker.shutdown();
         assertEquals(1, fake.shutdownCount);
@@ -169,10 +184,10 @@ public class CustomWordTtsSpeakerRobolectricTest {
         assertFalse(speakerNoUk.isLocalUkrainianTtsAvailable());
 
         AtomicInteger done1 = new AtomicInteger();
-        speakerNoUk.speak("СОНЯ", ChildProfileStore.SPEECH_MODE_AUTO, done1::incrementAndGet, null);
+        speakerNoUk.speak("КІРА", ChildProfileStore.SPEECH_MODE_AUTO, done1::incrementAndGet, null);
         assertEquals(0, unavailable.spokenTexts.size());
         assertEquals(1, syllableCalls.size());
-        assertEquals(2, syllableCalls.get(0).size()); // СО + НЯ
+        assertEquals(2, syllableCalls.get(0).size()); // КІ + РА
         assertEquals(1, done1.get());
 
         // 2. Start-watchdog (~450ms) коли TTS не стартував -> фолбек на склади
@@ -195,29 +210,30 @@ public class CustomWordTtsSpeakerRobolectricTest {
         mainLooper.idle();
 
         AtomicInteger doneWatchdog = new AtomicInteger();
-        speakerHang.speak("МАРІЧКА", ChildProfileStore.SPEECH_MODE_AUTO, doneWatchdog::incrementAndGet, null);
+        speakerHang.speak("ДАРИНКА", ChildProfileStore.SPEECH_MODE_AUTO, doneWatchdog::incrementAndGet, null);
         assertEquals(1, hanging.spokenTexts.size());
         assertTrue(fallbackCalls.isEmpty());
 
         mainLooper.idleFor(Duration.ofMillis(500));
         assertEquals(1, fallbackCalls.size());
-        assertEquals(4, fallbackCalls.get(0).size()); // МА + РІ + Ч + КА
+        assertEquals(4, fallbackCalls.get(0).size()); // ДА + РИ + Н + КА
         assertEquals(1, doneWatchdog.get());
 
         // 3. End-watchdog коли onStart відбувся, але onDone завис
         AtomicInteger doneEnd = new AtomicInteger();
-        speakerHang.speak("СОНЯ", ChildProfileStore.SPEECH_MODE_AUTO, doneEnd::incrementAndGet, null);
+        speakerHang.speak("КІРА", ChildProfileStore.SPEECH_MODE_AUTO, doneEnd::incrementAndGet, null);
         hanging.callback.onStart(hanging.spokenIds.get(1));
         mainLooper.idle();
         assertEquals(0, doneEnd.get());
         mainLooper.idleFor(Duration.ofMillis(2600));
         assertEquals(1, doneEnd.get());
 
-        // 4. Режим 'syllables' пропускає TTS
+        // 4. Режим 'syllables' пропускає і студійний кліп, і TTS
         AtomicInteger doneSyl = new AtomicInteger();
-        speakerHang.speak("СОНЯ", ChildProfileStore.SPEECH_MODE_SYLLABLES, doneSyl::incrementAndGet, null);
+        speakerHang.speak("МАРІЧКА", ChildProfileStore.SPEECH_MODE_SYLLABLES, doneSyl::incrementAndGet, null);
         assertEquals(2, hanging.spokenTexts.size());
         assertEquals(2, fallbackCalls.size());
+        assertEquals(4, fallbackCalls.get(1).size()); // МА + РІ + Ч + КА
         assertEquals(1, doneSyl.get());
 
         // 5. Глобальний mute не грає нічого, але гарантовано викликає onComplete

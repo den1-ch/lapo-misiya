@@ -8,6 +8,11 @@ import {
   SpeechSynthLike,
 } from '../../src/audio/CustomWordSpeechEngine';
 import { SoundManager } from '../../src/audio/SoundManager';
+import {
+  CHILD_NAME_STUDIO_AUDIO,
+  findStudioChildNameAudioId,
+  hasStudioChildNameAudio,
+} from '../../src/data/ChildNameAudioCatalog';
 import { ChildProfileStore } from '../../src/data/ChildProfileStore';
 import { LevelRepository } from '../../src/data/LevelRepository';
 import { computeWordBoardLayout } from '../../src/engine/WordBoardLayout';
@@ -127,16 +132,31 @@ describe('CustomWordSpeechEngine (TTS-каскад, watchdog-фолбек, ре�
     expect(engine.willUseLocalTts('syllables')).toBe(false);
 
     const onComplete = vi.fn();
-    engine.speak('МАРІЧКА', 'auto', onComplete);
+    engine.speak('ОЛЕСЯ', 'auto', onComplete);
 
     expect(fake.spoken.length).toBe(1);
-    expect(fake.spoken[0].text).toBe('Марічка');
+    expect(fake.spoken[0].text).toBe('Олеся');
     expect(fake.spoken[0].voice?.name).toBe('Lesya');
     expect(playedSyllables.length).toBe(0);
 
     fake.spoken[0].onstart?.();
     fake.spoken[0].onend?.();
     expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // Пріоритет 0: для імен каталогу (МАРІЧКА тощо) одразу грається студійний кліп Achird
+    const onStudio = vi.fn();
+    engine.speak('МАРІЧКА', 'auto', onStudio);
+    expect(fake.spoken.length).toBe(1);
+    expect(playedSyllables.length).toBe(1);
+    expect(playedSyllables[0].map((s) => s.clipId)).toEqual(['name_marichka']);
+    expect(onStudio).toHaveBeenCalledTimes(1);
+    expect(Object.keys(CHILD_NAME_STUDIO_AUDIO).length).toBe(30);
+    expect(findStudioChildNameAudioId('марічка')).toBe('name_marichka');
+    expect(hasStudioChildNameAudio('МАКСИМ')).toBe(true);
+    expect(hasStudioChildNameAudio('ОЛЕСЯ')).toBe(false);
+    for (const catalogName of Object.keys(CHILD_NAME_STUDIO_AUDIO)) {
+      expect(ChildProfileStore.validateName(catalogName).valid).toBe(true);
+    }
   });
 
   it('переходить на склади Achird при відсутності uk-UA голосу (без англійського акценту)', () => {
@@ -157,10 +177,10 @@ describe('CustomWordSpeechEngine (TTS-каскад, watchdog-фолбек, ре�
     expect(engine.willUseLocalTts('auto')).toBe(false);
 
     const onComplete = vi.fn();
-    engine.speak('СОНЯ', 'auto', onComplete);
+    engine.speak('КІРА', 'auto', onComplete);
     expect(fake.spoken.length).toBe(0);
     expect(playedSyllables.length).toBe(1);
-    expect(playedSyllables[0].map((s) => s.clipId)).toEqual(['snd_so', 'snd_nia']);
+    expect(playedSyllables[0].map((s) => s.clipId)).toEqual(['snd_ki', 'snd_ra']);
     expect(onComplete).toHaveBeenCalledTimes(1);
 
     // Коли з'являється uk-UA голос на voiceschanged — статус оновлюється
@@ -187,13 +207,13 @@ describe('CustomWordSpeechEngine (TTS-каскад, watchdog-фолбек, ре�
     );
 
     const onComplete = vi.fn();
-    engine.speak('МАРІЧКА', 'auto', onComplete);
+    engine.speak('ДАРИНКА', 'auto', onComplete);
     expect(fake.spoken.length).toBe(1);
     expect(playedSyllables.length).toBe(0);
 
     vi.advanceTimersByTime(460);
     expect(playedSyllables.length).toBe(1);
-    expect(playedSyllables[0].map((s) => s.clipId)).toEqual(['snd_ma', 'snd_ri', 'snd_ch', 'snd_ka']);
+    expect(playedSyllables[0].map((s) => s.clipId)).toEqual(['snd_da', 'snd_ry', 'snd_n', 'snd_ka']);
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
@@ -208,7 +228,7 @@ describe('CustomWordSpeechEngine (TTS-каскад, watchdog-фолбек, ре�
     );
 
     const onComplete = vi.fn();
-    engine.speak('СОНЯ', 'auto', onComplete);
+    engine.speak('КІРА', 'auto', onComplete);
     fake.spoken[0].onstart?.();
     expect(onComplete).not.toHaveBeenCalled();
 
@@ -234,23 +254,24 @@ describe('CustomWordSpeechEngine (TTS-каскад, watchdog-фолбек, ре�
       { getSpeechSynth: () => fake.synth, createUtterance: createMockUtterance, startWatchdogMs: 450 }
     );
 
-    // Режим syllables ігнорує TTS навіть коли uk-UA доступний
+    // Режим syllables ігнорує і студійний кліп, і TTS навіть коли uk-UA доступний
     const doneSyl = vi.fn();
-    engine.speak('СОНЯ', 'syllables', doneSyl);
+    engine.speak('МАРІЧКА', 'syllables', doneSyl);
     expect(fake.spoken.length).toBe(0);
     expect(playedSyllables.length).toBe(1);
+    expect(playedSyllables[0].map((s) => s.clipId)).toEqual(['snd_ma', 'snd_ri', 'snd_ch', 'snd_ka']);
     expect(doneSyl).toHaveBeenCalledTimes(1);
 
     // onerror до старту -> фолбек на склади
     const doneErr = vi.fn();
-    engine.speak('СОНЯ', 'auto', doneErr);
+    engine.speak('КІРА', 'auto', doneErr);
     fake.spoken[0].onerror?.();
     expect(playedSyllables.length).toBe(2);
     expect(doneErr).toHaveBeenCalledTimes(1);
 
     // stop() під час активного TTS викликає onCancel і зупиняє synth
     const onCancel = vi.fn();
-    engine.speak('МАРІЧКА', 'auto', vi.fn(), onCancel);
+    engine.speak('ОЛЕСЯ', 'auto', vi.fn(), onCancel);
     engine.stop();
     expect(onCancel).toHaveBeenCalledTimes(1);
 
