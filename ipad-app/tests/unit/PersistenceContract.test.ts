@@ -3,6 +3,7 @@ import { loadMutedPreference, SOUND_MUTE_STORAGE_KEY } from '../../src/audio/Aud
 import { CHILD_PROFILE_STORAGE_KEY, ChildProfileStore } from '../../src/data/ChildProfileStore';
 import { FAMILY_PORTRAIT_SLOTS, FamilyPhotoStore } from '../../src/data/FamilyPhotoStore';
 import { LevelRepository } from '../../src/data/LevelRepository';
+import { MEMORY_AUTO_SPEAK_STORAGE_KEY, MemoryPreferences } from '../../src/data/MemoryPreferences';
 import { ProgressManager } from '../../src/data/ProgressManager';
 
 const PROGRESS_KEY = 'paw_reading_progress_v3';
@@ -161,6 +162,23 @@ describe('Golden-Snapshot контракт зворотної сумісност
     expect(localStorage.getItem(CHILD_PROFILE_STORAGE_KEY)).toBeNull();
     expect(new ProgressManager().getStars()).toBe(23);
     expect(new FamilyPhotoStore().getPhoto('img_mom')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_mom);
+    expect(loadMutedPreference()).toBe(true);
+  });
+
+  it('налаштування «Пам’ять» (paw_reading_memory_auto_speak_v1) ізольоване й не зачіпає ключі v5.12', () => {
+    seedV512ProductionLocalStorage('1');
+
+    const memPrefs = new MemoryPreferences();
+    expect(memPrefs.isAutoSpeakOnReveal()).toBe(false);
+    memPrefs.setAutoSpeakOnReveal(true);
+    expect(localStorage.getItem(MEMORY_AUTO_SPEAK_STORAGE_KEY)).toBe('1');
+
+    // Жоден із продакшн-ключів v5.12 не змінився
+    const pm = new ProgressManager();
+    expect(pm.getStars()).toBe(23);
+    expect(pm.isWordUnlocked('ТАТО')).toBe(true);
+    expect(pm.isRoundEnabled(3)).toBe(false);
+    expect(new FamilyPhotoStore().getPhoto('img_dad')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_dad);
     expect(loadMutedPreference()).toBe(true);
   });
 });

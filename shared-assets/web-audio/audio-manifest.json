@@ -197,6 +197,12 @@
     "isLoop": false,
     "category": "voice_prompt"
   },
+  "prompt_memory": {
+    "file": "assets/audio/prompt_memory.m4a?v=16778",
+    "durationMs": 1205,
+    "isLoop": false,
+    "category": "voice_prompt"
+  },
   "prompt_stickers": {
     "file": "assets/audio/prompt_stickers.m4a?v=56722",
     "durationMs": 4525,
@@ -322,6 +328,12 @@
     "durationMs": 1335,
     "isLoop": false,
     "category": "phoneme_or_syllable"
+  },
+  "snd_flip": {
+    "file": "assets/audio/snd_flip.wav?v=5564",
+    "durationMs": 160,
+    "isLoop": false,
+    "category": "sfx"
   },
   "snd_g_hard": {
     "file": "assets/audio/snd_g_hard.m4a?v=9870",

@@ -101,8 +101,8 @@ export class SoundManager {
 
     // Спочатку пріоритетно завантажуємо критичні UI-ефекти та похвалу, решту — батчами по 6 файлів у фоні
     const priorityIds = [
-      'snd_pop', 'snd_snap', 'snd_wrong', 'snd_success', 'prompt_bridge', 'prompt_balloon',
-      'prompt_train', 'prompt_word', 'prompt_stickers', 'prompt_hint', ...PRAISE_IDS,
+      'snd_pop', 'snd_snap', 'snd_flip', 'snd_wrong', 'snd_success', 'prompt_bridge', 'prompt_balloon',
+      'prompt_train', 'prompt_word', 'prompt_memory', 'prompt_stickers', 'prompt_hint', ...PRAISE_IDS,
     ];
     this.preload(priorityIds, true);
     setTimeout(() => this.preload(Object.keys(this.manifest), false), 180);
@@ -228,7 +228,7 @@ export class SoundManager {
     return 600;
   }
 
-  private isTactileClickEffect(clipId: string): boolean { return clipId === 'snd_pop' || clipId === 'snd_snap'; }
+  private isTactileClickEffect(clipId: string): boolean { return clipId === 'snd_pop' || clipId === 'snd_snap' || clipId === 'snd_flip'; }
   playEffect(clipId: string): void { this.playEffectPitched(clipId, 1.0, 0.85); }
   playPop(): void { this.playEffectPitched('snd_pop', 1.15, 0.9); }
 

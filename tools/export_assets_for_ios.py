@@ -556,7 +556,7 @@ def read_wav_duration_ms(wav_path: Path) -> int:
 def classify_audio_clip(stem: str) -> str:
     if stem.endswith("_loop"):
         return "loop"
-    if stem in ("snd_pop", "snd_snap", "snd_wrong", "snd_success"):
+    if stem in ("snd_pop", "snd_snap", "snd_wrong", "snd_success", "snd_flip"):
         return "sfx"
     if stem.startswith("prompt_") or stem.startswith("snd_praise"):
         return "voice_prompt"
