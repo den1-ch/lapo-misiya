@@ -5,7 +5,7 @@
 - **Privacy Policy:** `https://read.orbitatomlab.com/privacy`
 - **Support Page:** `https://read.orbitatomlab.com/support`
 - **Contact Email:** `apps@orbitatomlab.com`
-- **Current Build:** `v6.2` (`versionCode 54`)
+- **Current Build:** `v6.6` (`versionCode 58`)
 
 ---
 
@@ -28,18 +28,19 @@ Ukrainian Bukvar for ages 3–6: 71 words, syllables, 100% offline & ad-free.
 ---
 
 ## Full Description
-<!-- Google Play limit: ≤ 4,000 characters | Actual: 2,781 characters -->
+<!-- Google Play limit: ≤ 4,000 characters | Actual: 2,984 characters -->
 
 ```text
 Lapo-Misiya™ («Лапо-Місія») is a warm, interactive Ukrainian reading primer (Bukvar) for children ages 3–6, crafted by OrbitAtomLab. Alongside Tosia the Puppy in the Fairy-Tale Adventure Valley, young learners explore letter-to-syllable blending at their own pace and build confidence reading their first 71 Ukrainian words.
 
 Rooted in classic Ukrainian syllable-based reading instruction, the app pairs clear studio-quality Ukrainian voiceovers with tactile animations and a calm, distraction-free experience.
 
-FOUR MINI-GAMES & THE FRIENDS ALBUM
+FIVE MINI-GAMES & THE FRIENDS ALBUM
 • Syllable Bridge — 16 guided blending exercises (М + А = МА) across two modes: Bridge and Islands. Children steer Tosia's car across the bridge while hearing smooth, natural consonant-vowel blending.
 • Balloon Pop — 26 lively rounds that build visual and auditory recognition by finding and popping the matching Ukrainian syllable balloon.
 • Syllable Train — 25 two-syllable words (such as РИ + БА, МА + МА, ЛІ + ТО). Kids couple train cars together to hear and read complete words.
 • Word Builder — 71 Ukrainian words across 5 progressive rounds, rewarded with original vector illustrations and playful word animations.
+• Memory: Word ↔ Picture (Memory Meadow) — a calm 6- or 8-card matching game with zero timers or pressure: kids read color-coded Ukrainian words with syllable arcs and match them to their illustrations.
 • Friends Album — a personal sticker collection of all 71 unlocked words where children can tap any card anytime to replay its pronunciation and animation.
 
 CHILD NAME & LOCAL FAMILY PHOTOS FOR WARM MOTIVATION
@@ -61,13 +62,13 @@ Contact: apps@orbitatomlab.com
 
 ---
 
-## Release Notes (v6.2)
-<!-- Google Play limit: ≤ 500 characters | Actual: 490 characters -->
+## Release Notes (v6.6)
+<!-- Google Play limit: ≤ 500 characters | Actual: 445 characters -->
 
 ```text
-Lapo-Misiya™ v6.2 introduces your child's own name & photo in games!
-• Behind the Parental Gate, add a child's Ukrainian name (2–9 letters) and optional portrait — it appears in Word Builder and the Friends Album (Family & Home).
-• 100% offline pronunciation: uses on-device Ukrainian voice (uk-UA) when available or automatic studio syllable reading by Tosia (no microphone, no internet).
-• Refined layout for longer names (up to 9 letters) on phones and tablets.
-• 100% offline & ad-free.
+New mini-game in Lapo-Misiya™ v6.6 — Memory: Word ↔ Picture (Memory Meadow)!
+• Calm 6- or 8-card matching with zero timers or pressure: read Bukvar-colored words with syllable arcs and find the matching illustration.
+• Anti-confusion word pairing plus full support for active rounds, local family photos, and your child's name.
+• Optional "Speak on reveal" toggle in the Parent Corner for 3-year-olds.
+• +1 star per pair, 100% offline & ad-free.
 ```
