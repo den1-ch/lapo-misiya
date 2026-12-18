@@ -46,3 +46,70 @@
 2. **Чисті дитячі екрани:** нуль зовнішніх посилань, нуль реклами, нуль трекерів, нуль dev-бейджів.
 3. **Локальність даних (COPPA / GDPR-K):** прогрес та опційні «Сімейні фото» (обрізані до `256×256` із очищенням EXIF/GPS) зберігаються виключно локально на пристрої і ніколи не передаються на сервери.
 4. **Самохостинг ресурсів:** нуль сторонніх CDN чи зовнішніх шрифтів — усе працює на 100% офлайн.
+
+---
+
+## 5. Анонімний 1st-party лічильник відкриттів Web / PWA (`ACTIVITY_AE`)
+
+Лічильник працює **виключно на продакшн-домені `https://read.orbitatomlab.com`** через Cloudflare Pages Function `functions/api/ping.ts` (Android та Capacitor iOS залишаються на 100% офлайн без мережевих запитів).
+
+### Підключення binding у Cloudflare Pages Dashboard
+
+1. Відкрийте **Cloudflare Dashboard → Workers & Pages → `lapo-misiya` → Settings → Functions / Bindings**.
+2. Натисніть **Add binding → Analytics Engine Dataset**.
+3. Задайте:
+   - **Variable name:** `ACTIVITY_AE`
+   - **Dataset name:** `lapo_misiya_activity`
+4. Збережіть налаштування і виконайте повторний деплой (Redeploy) останньої продакшн-збірки, щоб binding активувався.
+   *(Поки binding не налаштовано, `POST /api/ping` усе одно стабільно повертає `204 No Content` без помилок `500`.)*
+
+### Схема точок (`writeDataPoint`)
+
+| Поле Analytics Engine | Значення | Призначення |
+|---|---|---|
+| `index1` | `'open'` | Семплування / індекс події |
+| `blob1` | `'open'` | Тип події |
+| `blob2` | `'pwa'` \| `'web'` | Режим запуску (встановлена PWA чи вкладка браузера) |
+| `blob3` | `version` (напр. `v6.5`) | Санітизована версія застосунку (`^[A-Za-z0-9._-]{1,16}$`) |
+| `blob4` | `country` (напр. `UA`, `XX`) | 2-літерний код країни з `request.cf.country` |
+| `double1` | `count` (`1..100`) | Кількість відкриттів (включно з офлайн-буфером `paw_reading_pending_opens_v1`) |
+
+### Готові SQL-запити для Cloudflare Workers Analytics Engine
+
+1. **Відкриття по днях (останні 30 днів):**
+   ```sql
+   SELECT
+     toDate(timestamp) AS day,
+     SUM(_sample_interval * double1) AS opens
+   FROM lapo_misiya_activity
+   WHERE blob1 = 'open'
+     AND timestamp >= NOW() - INTERVAL '30' DAY
+   GROUP BY day
+   ORDER BY day DESC
+   ```
+
+2. **Розподіл `pwa` vs `web` (останні 30 днів):**
+   ```sql
+   SELECT
+     blob2 AS mode,
+     SUM(_sample_interval * double1) AS opens
+   FROM lapo_misiya_activity
+   WHERE blob1 = 'open'
+     AND timestamp >= NOW() - INTERVAL '30' DAY
+   GROUP BY mode
+   ORDER BY opens DESC
+   ```
+
+3. **Розподіл за версіями та країнами (останні 30 днів):**
+   ```sql
+   SELECT
+     blob3 AS version,
+     blob4 AS country,
+     SUM(_sample_interval * double1) AS opens
+   FROM lapo_misiya_activity
+   WHERE blob1 = 'open'
+     AND timestamp >= NOW() - INTERVAL '30' DAY
+   GROUP BY version, country
+   ORDER BY opens DESC
+   LIMIT 50
+   ```

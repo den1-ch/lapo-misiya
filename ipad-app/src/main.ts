@@ -6,6 +6,7 @@
 
 import { SoundManager } from './audio/SoundManager';
 import { ProgressManager } from './data/ProgressManager';
+import { startActivityPing } from './engine/ActivityPing';
 import { enforceAllowedOrigin } from './engine/DomainGuard';
 import { registerTactileMicroClick } from './engine/JuicySpring';
 import { DEV_QA } from './ports/buildFlags';
@@ -182,15 +183,17 @@ function bootstrapApp(): void {
   installChildProofSafariGuards();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v6.4';
+  win.__APP_VERSION__ = 'v6.5';
   console.log(
-    '%c🐾 Лапо-Місія v6.4 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v6.5 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 
   const root = document.getElementById('ipad-stage');
   if (!root) return;
   if (!enforceAllowedOrigin(root)) return;
+
+  startActivityPing('v6.5');
 
   const soundManager = SoundManager.getInstance();
   soundManager.init();

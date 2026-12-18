@@ -161,8 +161,10 @@
       </div>
 
       <div class="badge-box">
-        ✅ Коротко: «Лапо-Місія» — це безпечний дитячий освітній застосунок (вік 3–6 років) із <strong>нульовим збором даних</strong>.
-        Ми не збираємо, не зберігаємо на серверах і не передаємо третім сторонам жодних персональних даних дітей чи батьків.
+        ✅ Коротко: «Лапо-Місія» — це безпечний дитячий освітній застосунок (вік 3–6 років).
+        <strong>Мобільні застосунки (Android та iOS) працюють на 100% офлайн із нульовою передачею даних.</strong>
+        Веб-версія / PWA (<code>read.orbitatomlab.com</code>) веде лише повністю анонімний 1st-party підрахунок відкриттів —
+        без cookies, без збереження IP-адрес, без ідентифікаторів пристрою чи користувача, без третіх сторін і без передачі прогресу.
       </div>
 
       <h2>1. Відповідність COPPA, GDPR-K та правилам дитячих категорій</h2>
@@ -172,12 +174,29 @@
         а також політикам <strong>Apple App Store Kids Category</strong> та <strong>Google Play Families Policy</strong>.
       </p>
 
-      <h2>2. Які дані ми НЕ збираємо</h2>
+      <h2>2. Які дані ми НЕ збираємо та анонімний підрахунок відкриттів Web / PWA</h2>
       <ul>
         <li>Жодних облікових записів, реєстрацій, імен, електронних адрес чи номерів телефонів.</li>
         <li>Жодної сторонньої реклами, рекламних ідентифікаторів (IDFA / Advertising ID) чи поведінкового таргетингу.</li>
-        <li>Жодної вебаналітики, сторонніх трекерів, cookies для стеження або сторонніх SDK для збору телеметрії.</li>
+        <li>Жодних сторонніх аналітичних SDK, трекерів, cookies для стеження чи передачі даних третім сторонам.</li>
         <li>Жодного доступу до геолокації, контактів, мікрофона чи камери без прямої дії батьків.</li>
+      </ul>
+      <p>
+        <strong>Різниця між платформами:</strong>
+      </p>
+      <ul>
+        <li>
+          <strong>Android та iOS застосунки:</strong> працюють на <strong>100% офлайн</strong> із нульовою передачею даних
+          (жодних мережевих запитів, навіть анонімного лічильника).
+        </li>
+        <li>
+          <strong>Веб-версія / PWA (<code>read.orbitatomlab.com</code>):</strong> під час відкриття або повернення до вкладки
+          (не частіше ніж раз на 30 хвилин, лише онлайн) надсилає один анонімний 1st-party сигнал на власний ендпоїнт
+          <code>POST /api/ping</code>. Передаються лише: режим запуску (<code>pwa</code> або <code>web</code>), версія застосунку
+          та лічильник відкриттів (<code>1..100</code>); на боці Cloudflare додатково може агрегуватися лише 2-літерний код країни.
+          <strong>Жодних cookies, збережених IP-адрес, User-Agent, <code>deviceId</code>, даних про прогрес дитини чи «Сімейні фото».</strong>
+          В офлайні у <code>localStorage</code> зберігається лише одне ціле число (<code>paw_reading_pending_opens_v1</code>) без жодних міток часу.
+        </li>
       </ul>
 
       <h2>3. Локальне зберігання прогресу та «Сімейних фото»</h2>
@@ -231,8 +250,10 @@
       </div>
 
       <div class="badge-box">
-        ✅ Summary: Lapo-Misiya (PawReading) is a child-safe early reading app (ages 3–6) with <strong>zero data collection</strong>.
-        We do not collect, transmit, sell, or share any personal information from children or parents.
+        ✅ Summary: Lapo-Misiya (PawReading) is a child-safe early reading app (ages 3–6).
+        <strong>Native Android and iOS apps operate 100% offline with zero data transmission.</strong>
+        The web/PWA version (<code>read.orbitatomlab.com</code>) performs only a fully anonymous 1st-party open count —
+        with no cookies, no IP storage, no device or user identifiers, no third parties, and no learning-progress data.
       </div>
 
       <h2>1. COPPA, GDPR-K &amp; Kids Store Compliance</h2>
@@ -242,12 +263,29 @@
         the <strong>Apple App Store Kids Category Guidelines</strong>, and the <strong>Google Play Families Policy</strong>.
       </p>
 
-      <h2>2. Zero Data Collection</h2>
+      <h2>2. What We Do NOT Collect &amp; Anonymous Web / PWA Open Counter</h2>
       <ul>
         <li>No user accounts, sign-ins, names, email addresses, or phone numbers are collected.</li>
         <li>No third-party advertisements, ad networks, or advertising identifiers (IDFA / AAID).</li>
-        <li>No analytics SDKs, behavioral tracking, third-party cookies, or telemetry endpoints.</li>
+        <li>No third-party analytics SDKs, behavioral tracking, tracking cookies, or third-party data sharing.</li>
         <li>No background access to location, contacts, microphone, or camera.</li>
+      </ul>
+      <p>
+        <strong>Platform breakdown:</strong>
+      </p>
+      <ul>
+        <li>
+          <strong>Android &amp; iOS apps:</strong> operate <strong>100% offline</strong> with zero network transmission
+          (no open counter or telemetry endpoints at all).
+        </li>
+        <li>
+          <strong>Web App / PWA (<code>read.orbitatomlab.com</code>):</strong> on app open or returning to the visible tab
+          (throttled to once every 30 minutes, only when online), sends a single anonymous 1st-party request to
+          <code>POST /api/ping</code> on our own domain. The payload contains only: launch mode (<code>pwa</code> or <code>web</code>),
+          app version, and open count (<code>1..100</code>); Cloudflare may also aggregate only the 2-letter country code.
+          <strong>No cookies, no stored IP addresses, no User-Agent, no <code>deviceId</code>, no child learning progress, and no Family Photos.</strong>
+          While offline, only a single integer (<code>paw_reading_pending_opens_v1</code>) is buffered locally with no timestamps or identifiers.
+        </li>
       </ul>
 
       <h2>3. Local-Only Storage of Progress &amp; Optional “Family Photos”</h2>
