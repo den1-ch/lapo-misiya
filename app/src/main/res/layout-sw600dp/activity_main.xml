@@ -451,74 +451,148 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Ряд 3: Станція 5 центрована по ширині -->
+                    <!-- Ряд 3: Станція 5 (Пам’ять) + Станція 6 (Будиночок Друзів) -->
                     <LinearLayout
-                        android:id="@+id/cardStickerBook"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/main_card_height"
-                        android:layout_marginStart="96dp"
-                        android:layout_marginEnd="96dp"
-                        android:background="@drawable/bg_card_purple"
-                        android:clickable="true"
-                        android:elevation="9dp"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
+                        android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:paddingStart="20dp"
-                        android:paddingTop="12dp"
-                        android:paddingEnd="16dp"
-                        android:paddingBottom="12dp">
+                        android:splitMotionEvents="false">
 
                         <LinearLayout
+                            android:id="@+id/cardMemory"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="@dimen/main_card_height"
+                            android:layout_marginEnd="16dp"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:background="@drawable/bg_card_teal"
+                            android:clickable="true"
+                            android:elevation="9dp"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="18dp"
+                            android:paddingTop="12dp"
+                            android:paddingEnd="14dp"
+                            android:paddingBottom="12dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="🏡 ⑤ Будиночок Друзів Тосі"
-                                android:textColor="#F3E8FF"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/sticker_book_title"
-                                android:textColor="@color/white"
-                                android:textSize="@dimen/main_card_title_size"
-                                android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="🃏 ⑤ Галявина пам’яті"
+                                    android:textColor="#CCFBF1"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
 
-                            <TextView
-                                android:id="@+id/tvMenuStickers"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="5dp"
-                                android:background="@drawable/bg_floating_pill"
-                                android:paddingStart="12dp"
-                                android:paddingTop="2dp"
-                                android:paddingEnd="12dp"
-                                android:paddingBottom="2dp"
-                                android:text="0 / 22"
-                                android:textColor="@color/paw_purple_dark"
-                                android:textSize="@dimen/main_card_badge_size"
-                                android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/game_memory_title"
+                                    android:textColor="@color/white"
+                                    android:textSize="@dimen/main_card_title_size"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="5dp"
+                                    android:background="@drawable/bg_floating_pill"
+                                    android:paddingStart="12dp"
+                                    android:paddingTop="2dp"
+                                    android:paddingEnd="12dp"
+                                    android:paddingBottom="2dp"
+                                    android:text="@string/game_memory_badge"
+                                    android:textColor="@color/paw_emerald_dark"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <FrameLayout
+                                android:layout_width="@dimen/main_card_icon_box"
+                                android:layout_height="@dimen/main_card_icon_box"
+                                android:background="@drawable/bg_card_icon_box">
+
+                                <ImageView
+                                    android:layout_width="@dimen/main_card_icon_size"
+                                    android:layout_height="@dimen/main_card_icon_size"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    app:srcCompat="@drawable/img_owl" />
+                            </FrameLayout>
                         </LinearLayout>
 
-                        <FrameLayout
-                            android:layout_width="@dimen/main_card_icon_box"
-                            android:layout_height="@dimen/main_card_icon_box"
-                            android:background="@drawable/bg_card_icon_box">
+                        <LinearLayout
+                            android:id="@+id/cardStickerBook"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/main_card_height"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_card_purple"
+                            android:clickable="true"
+                            android:elevation="9dp"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="18dp"
+                            android:paddingTop="12dp"
+                            android:paddingEnd="14dp"
+                            android:paddingBottom="12dp">
 
-                            <ImageView
-                                android:layout_width="@dimen/main_card_icon_size"
-                                android:layout_height="@dimen/main_card_icon_size"
-                                android:layout_gravity="center"
-                                android:importantForAccessibility="no"
-                                app:srcCompat="@drawable/ic_sticker_book" />
-                        </FrameLayout>
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="🏡 ⑥ Будиночок Друзів Тосі"
+                                    android:textColor="#F3E8FF"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/sticker_book_title"
+                                    android:textColor="@color/white"
+                                    android:textSize="@dimen/main_card_title_size"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvMenuStickers"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="5dp"
+                                    android:background="@drawable/bg_floating_pill"
+                                    android:paddingStart="12dp"
+                                    android:paddingTop="2dp"
+                                    android:paddingEnd="12dp"
+                                    android:paddingBottom="2dp"
+                                    android:text="0 / 22"
+                                    android:textColor="@color/paw_purple_dark"
+                                    android:textSize="@dimen/main_card_badge_size"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <FrameLayout
+                                android:layout_width="@dimen/main_card_icon_box"
+                                android:layout_height="@dimen/main_card_icon_box"
+                                android:background="@drawable/bg_card_icon_box">
+
+                                <ImageView
+                                    android:layout_width="@dimen/main_card_icon_size"
+                                    android:layout_height="@dimen/main_card_icon_size"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    app:srcCompat="@drawable/ic_sticker_book" />
+                            </FrameLayout>
+                        </LinearLayout>
                     </LinearLayout>
 
                 </LinearLayout>

@@ -429,7 +429,76 @@
                     </FrameLayout>
                 </LinearLayout>
 
-                <!-- Станція 5 (фініш у центрі долини): Будиночок Друзів -->
+                <!-- Станція 5 (сонячний столик ліворуч): Галявина пам’яті -->
+                <LinearLayout
+                    android:id="@+id/cardMemory"
+                    android:layout_width="match_parent"
+                    android:layout_height="110dp"
+                    android:layout_marginEnd="30dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_card_teal"
+                    android:clickable="true"
+                    android:elevation="9dp"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="10dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🃏 ⑤ Галявина пам’яті"
+                            android:textColor="#CCFBF1"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/game_memory_title"
+                            android:textColor="@color/white"
+                            android:textSize="21sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_floating_pill"
+                            android:paddingStart="11dp"
+                            android:paddingTop="2dp"
+                            android:paddingEnd="11dp"
+                            android:paddingBottom="2dp"
+                            android:text="@string/game_memory_badge"
+                            android:textColor="@color/paw_emerald_dark"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="84dp"
+                        android:layout_height="84dp"
+                        android:background="@drawable/bg_card_icon_box">
+
+                        <ImageView
+                            android:layout_width="68dp"
+                            android:layout_height="68dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            app:srcCompat="@drawable/img_owl" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- Станція 6 (фініш у центрі долини): Будиночок Друзів -->
                 <LinearLayout
                     android:id="@+id/cardStickerBook"
                     android:layout_width="match_parent"
@@ -456,7 +525,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🏡 ⑤ Будиночок Друзів Тосі"
+                            android:text="🏡 ⑥ Будиночок Друзів Тосі"
                             android:textColor="#F3E8FF"
                             android:textSize="12sp"
                             android:textStyle="bold" />

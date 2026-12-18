@@ -153,6 +153,13 @@ public class MainAndStickerBookRobolectricTest {
         assertNotNull(secondLaunch);
         assertEquals(WordBuilderActivity.class.getName(), secondLaunch.getComponent().getClassName());
 
+        mainController.pause().resume();
+        activity.findViewById(R.id.cardMemory).performClick();
+        mainLooper.idleFor(Duration.ofMillis(160L));
+        Intent memoryLaunch = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(memoryLaunch);
+        assertEquals(MemoryGameActivity.class.getName(), memoryLaunch.getComponent().getClassName());
+
         mainController.pause().stop().destroy();
     }
 
@@ -163,6 +170,7 @@ public class MainAndStickerBookRobolectricTest {
         mainLooper.idle();
         MainActivity main = mainController.get();
         assertNotNull(main.findViewById(R.id.cardSyllables));
+        assertNotNull(main.findViewById(R.id.cardMemory));
         assertNotNull(main.findViewById(R.id.cardWords));
         mainController.pause().stop().destroy();
 
@@ -371,13 +379,14 @@ public class MainAndStickerBookRobolectricTest {
         assertFalse(((ViewGroup) activity.findViewById(R.id.ivMascotBadge).getParent()).isMotionEventSplittingEnabled());
         assertFalse(((ViewGroup) activity.findViewById(R.id.cardSyllables).getParent()).isMotionEventSplittingEnabled());
 
-        // H4: усі 6 дочірніх Activity мають android:launchMode="singleTop"
+        // H4: усі 7 дочірніх Activity мають android:launchMode="singleTop"
         PackageManager pm = appContext.getPackageManager();
         Class<?>[] childActivities = {
                 SyllableBridgeActivity.class,
                 BalloonPopActivity.class,
                 SyllableTrainActivity.class,
                 WordBuilderActivity.class,
+                MemoryGameActivity.class,
                 StickerBookActivity.class,
                 ParentDashboardActivity.class
         };

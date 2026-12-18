@@ -673,6 +673,7 @@ def verify_svg_regressions() -> None:
         "BalloonPopActivity.java",
         "SyllableTrainActivity.java",
         "WordBuilderActivity.java",
+        "MemoryGameActivity.java",
         "StickerBookActivity.java",
     ):
         c_txt = (java_root / "ui" / child_act).read_text(encoding="utf-8")
@@ -683,6 +684,7 @@ def verify_svg_regressions() -> None:
         "SyllableBridgeActivity.java",
         "SyllableTrainActivity.java",
         "WordBuilderActivity.java",
+        "MemoryGameActivity.java",
         "StickerBookActivity.java",
     ):
         if "bindCharacterImage(" not in (java_root / "ui" / photo_act).read_text(encoding="utf-8"):

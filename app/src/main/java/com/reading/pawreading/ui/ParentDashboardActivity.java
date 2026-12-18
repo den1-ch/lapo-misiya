@@ -123,6 +123,7 @@ public class ParentDashboardActivity extends BaseChildActivity {
         );
 
         setupSoundMuteToggle();
+        MemorySettingsSectionHelper.bind(this, soundManager);
         setupRoundCheckBoxes();
         setupAboutAndExternalLinks(btnPrivacy, btnSupport, btnEmail, btnStudio);
 

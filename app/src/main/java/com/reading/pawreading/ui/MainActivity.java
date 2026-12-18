@@ -69,6 +69,7 @@ public class MainActivity extends BaseChildActivity {
         View cardBalloons = findViewById(R.id.cardBalloons);
         View cardTrain = findViewById(R.id.cardTrain);
         View cardWords = findViewById(R.id.cardWords);
+        View cardMemory = findViewById(R.id.cardMemory);
         View cardStickerBook = findViewById(R.id.cardStickerBook);
 
         JuicyTouchHelper.attachToAll(btnParentGate, starsPill, pillTimeOfDay);
@@ -76,6 +77,7 @@ public class MainActivity extends BaseChildActivity {
         JuicyTouchHelper.attachSubtle(cardBalloons);
         JuicyTouchHelper.attachSubtle(cardTrain);
         JuicyTouchHelper.attachSubtle(cardWords);
+        JuicyTouchHelper.attachSubtle(cardMemory);
         JuicyTouchHelper.attachSubtle(cardStickerBook);
 
         if (savedInstanceState != null && valleyMapView != null) {
@@ -121,6 +123,7 @@ public class MainActivity extends BaseChildActivity {
         cardBalloons.setOnClickListener(v -> animateCardLaunch(v, BalloonPopActivity.class));
         cardTrain.setOnClickListener(v -> animateCardLaunch(v, SyllableTrainActivity.class));
         cardWords.setOnClickListener(v -> animateCardLaunch(v, WordBuilderActivity.class));
+        cardMemory.setOnClickListener(v -> animateCardLaunch(v, MemoryGameActivity.class));
         cardStickerBook.setOnClickListener(v -> animateCardLaunch(v, StickerBookActivity.class));
     }
 

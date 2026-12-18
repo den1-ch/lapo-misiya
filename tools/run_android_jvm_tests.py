@@ -500,9 +500,10 @@ def main() -> int:
                 for p in sorted(pkg_dir.rglob("*.java")):
                     java_sources.append(str(p))
 
-        adaptive_helper = MAIN_JAVA / "com" / "reading" / "pawreading" / "ui" / "util" / "AdaptiveLayoutHelper.java"
-        if adaptive_helper.exists():
-            java_sources.append(str(adaptive_helper))
+        for util_name in ("AdaptiveLayoutHelper.java", "MemoryDeckBuilder.java"):
+            util_path = MAIN_JAVA / "com" / "reading" / "pawreading" / "ui" / "util" / util_name
+            if util_path.exists():
+                java_sources.append(str(util_path))
 
         assert TEST_JAVA.exists(), f"Відсутня папка тестів {TEST_JAVA}"
         ui_test_dir = TEST_JAVA / "com" / "reading" / "pawreading" / "ui"

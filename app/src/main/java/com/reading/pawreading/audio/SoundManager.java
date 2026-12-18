@@ -128,7 +128,8 @@ public class SoundManager {
         });
 
         preload(
-                R.raw.snd_pop, R.raw.snd_snap, R.raw.snd_wrong, R.raw.snd_success,
+                R.raw.snd_pop, R.raw.snd_snap, R.raw.snd_flip, R.raw.snd_wrong, R.raw.snd_success,
+                R.raw.prompt_memory,
                 R.raw.snd_praise, R.raw.snd_praise_2, R.raw.snd_praise_3, R.raw.snd_praise_4, R.raw.snd_praise_5
         );
     }
@@ -242,7 +243,7 @@ public class SoundManager {
     }
 
     private boolean isTactileClickEffect(int rawResId) {
-        return rawResId == R.raw.snd_pop || rawResId == R.raw.snd_snap;
+        return rawResId == R.raw.snd_pop || rawResId == R.raw.snd_snap || rawResId == R.raw.snd_flip;
     }
 
     public void playEffect(int rawResId) {
