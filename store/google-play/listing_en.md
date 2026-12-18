@@ -5,7 +5,7 @@
 - **Privacy Policy:** `https://read.orbitatomlab.com/privacy`
 - **Support Page:** `https://read.orbitatomlab.com/support`
 - **Contact Email:** `apps@orbitatomlab.com`
-- **Current Build:** `v6.0` (`versionCode 52`)
+- **Current Build:** `v6.1` (`versionCode 53`)
 
 ---
 
@@ -28,7 +28,7 @@ Ukrainian Bukvar for ages 3–6: 71 words, syllables, 100% offline & ad-free.
 ---
 
 ## Full Description
-<!-- Google Play limit: ≤ 4,000 characters | Actual: 2,665 characters -->
+<!-- Google Play limit: ≤ 4,000 characters | Actual: 2,683 characters -->
 
 ```text
 Lapo-Misiya™ («Лапо-Місія») is a warm, interactive Ukrainian reading primer (Bukvar) for children ages 3–6, crafted by OrbitAtomLab. Alongside Tosia the Puppy in the Fairy-Tale Adventure Valley, young learners explore letter-to-syllable blending at their own pace and build confidence reading their first 71 Ukrainian words.
@@ -43,7 +43,7 @@ FOUR MINI-GAMES & THE FRIENDS ALBUM
 • Friends Album — a personal sticker collection of all 71 unlocked words where children can tap any card anytime to replay its pronunciation and animation.
 
 LOCAL FAMILY PHOTOS FOR WARM MOTIVATION
-Inside the Parent Corner, grown-ups can optionally add personal portraits for the words ТАТО (Dad), МАМА (Mom), БАБА (Grandma), and ДІДО (Grandpa). Photos are automatically cropped into golden circular frames, stripped of EXIF/GPS metadata, and stored strictly on your device — never uploaded anywhere.
+Inside the Parent Corner, grown-ups can optionally add personal portraits for the words ТАТО (Dad), МАМА (Mom), БАБА (Grandma), ДІДО (Grandpa), and БРАТИК (Brother). Photos are automatically cropped into golden circular frames, stripped of EXIF/GPS metadata, and stored strictly on your device — never uploaded anywhere.
 
 DESIGNED FOR PARENTS' PEACE OF MIND
 • Reinforced Parental Gate — settings, family photos, and external links are protected by a grown-up arithmetic challenge with numeric keypad entry.
@@ -61,12 +61,12 @@ Contact: apps@orbitatomlab.com
 
 ---
 
-## Release Notes (v6.0)
-<!-- Google Play limit: ≤ 500 characters | Actual: 374 characters -->
+## Release Notes (v6.1)
+<!-- Google Play limit: ≤ 500 characters | Actual: 441 characters -->
 
 ```text
-Big vocabulary expansion in Lapo-Misiya™ (v6.0)!
-• Added 11 new Ukrainian words (now 71 words total across Word Builder & Friends Album): СОМ, ПОНІ, ЛАМА, ПУМА, ВОВК, БИЧОК, КАЧКА, ГУСКА, БІЛКА, ЗЕБРА, and БРАТИК!
-• Added 7 new syllables, original vector illustrations, and studio-quality Ukrainian voiceovers for every new word.
-• Still 100% offline, ad-free, and kid-safe.
+Lapo-Misiya™ v6.1 brings more words and a new family portrait slot!
+• 5th Family Photos slot: grown-ups can now add on-device portraits for ТАТО, МАМА, БАБА, ДІДО, and БРАТИК behind the Parental Gate (stored locally, never uploaded).
+• +11 new Ukrainian words (now 71 words total): СОМ, ПОНІ, ЛАМА, ПУМА, ВОВК, БИЧОК, КАЧКА, ГУСКА, БІЛКА, ЗЕБРА, and БРАТИК — plus 7 new syllables, vector art, and studio voiceovers.
+• 100% offline & ad-free.
 ```
