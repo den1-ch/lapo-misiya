@@ -380,6 +380,20 @@ def verify_audio_regressions() -> None:
         if abs(last_s - first_s) > 0.05:
             raise RuntimeError(f"❌ Регресія якості лупу: {loop_id}.wav має різкий стик на межі циклу (Δ={abs(last_s - first_s):.4f})!")
 
+    # Перевірка 3 адаптивних фонових треків Долини («Прогулянка Долиною», Варіант B)
+    web_audio_dir = REPO_ROOT / "shared-assets" / "web-audio"
+    web_manifest = json.loads((web_audio_dir / "audio-manifest.json").read_text(encoding="utf-8"))
+    for bgm_id in ("bgm_valley_morning", "bgm_valley_day", "bgm_valley_evening"):
+        raw_m4a = SHARED_RAW_DIR / f"{bgm_id}.m4a"
+        web_m4a = web_audio_dir / f"{bgm_id}.m4a"
+        if not raw_m4a.exists() or raw_m4a.stat().st_size < 100_000:
+            raise RuntimeError(f"❌ Відсутній або пошкоджений спільний трек музики Долини: {raw_m4a}")
+        if not web_m4a.exists() or web_m4a.stat().st_size != raw_m4a.stat().st_size:
+            raise RuntimeError(f"❌ Розсинхрон веб-аудіо треку {bgm_id}.m4a із shared-assets/res/raw/!")
+        entry = web_manifest.get(bgm_id)
+        if not entry or entry.get("category") != "bgm" or not entry.get("isLoop"):
+            raise RuntimeError(f"❌ У audio-manifest.json трек {bgm_id} має мати category='bgm' та isLoop=true!")
+
 
 def verify_svg_regressions() -> None:
     import xml.etree.ElementTree as ET
@@ -405,6 +419,8 @@ def verify_svg_regressions() -> None:
         "img_squirrel.svg",
         "img_zebra.svg",
         "img_brother.svg",
+        "ic_music_on.svg",
+        "ic_music_off.svg",
     ]
     for sname in critical_svgs:
         p = SHARED_SVG_DIR / sname
@@ -982,6 +998,7 @@ let mockAudioCtxInstance = null;
 class MockAudioContext {
   constructor() {
     this.state = "running";
+    this.currentTime = 0;
     this.destination = {};
     this._blockAutoResume = false;
     mockAudioCtxInstance = this;
@@ -1004,7 +1021,14 @@ class MockAudioContext {
     return { duration: len / (sr || 24000) };
   }
   createGain() {
-    return { gain: { value: 1 }, connect() {}, disconnect() {} };
+    const param = {
+      value: 1,
+      cancelScheduledValues() {},
+      setValueAtTime(v) { param.value = v; },
+      linearRampToValueAtTime(v) { param.value = v; },
+      exponentialRampToValueAtTime(v) { param.value = v; },
+    };
+    return { gain: param, connect() {}, disconnect() {} };
   }
   createBufferSource() {
     const src = {
@@ -1409,12 +1433,14 @@ pm.resetAllProgress();
 await flushFrames(4);
 
 const sm = SoundManager.getInstance();
+const homeMusic = HomeMusicController.getInstance(sm);
 const conf = new ConfettiOverlay(); conf.mount(document.body);
 const bp = new BubblePartyOverlay(conf); bp.mount(document.body);
 const router = new ScreenRouter(stage);
 const parentModal = new ParentDashboardModal(sm, pm, () => router.refreshCurrent());
 const appCtx = {
   soundManager: sm,
+  homeMusic,
   progressManager: pm,
   confetti: conf,
   bubbleParty: bp,
@@ -2048,6 +2074,18 @@ if (!dblPrevented) {
   const sbDoggy = stage.querySelector("#sb-valley-doggy");
   if (!sbDoggy) {
     throw new Error("Regression bug-20261218-200133: StorybookValleyScreen must render live doggy #sb-valley-doggy on the valley footpath!");
+  }
+  const sbMusicBtn = stage.querySelector("#btn-valley-music");
+  if (!sbMusicBtn) {
+    throw new Error("StorybookValleyScreen must render always-visible music toggle button #btn-valley-music!");
+  }
+  sbMusicBtn.click();
+  if (homeMusic.isEnabled() !== false || globalThis.localStorage.getItem("paw_reading_home_music_v1") !== "0") {
+    throw new Error("Clicking #btn-valley-music must disable home music and persist '0' to paw_reading_home_music_v1!");
+  }
+  sbMusicBtn.click();
+  if (homeMusic.isEnabled() !== true || globalThis.localStorage.getItem("paw_reading_home_music_v1") !== "1") {
+    throw new Error("Second click on #btn-valley-music must re-enable home music!");
   }
   if (stage.querySelector("#sb-doggy-bubble") !== null) {
     throw new Error("Regression bug-20261218-202012: StorybookValleyScreen must NOT render speech bubble #sb-doggy-bubble over doggy!");

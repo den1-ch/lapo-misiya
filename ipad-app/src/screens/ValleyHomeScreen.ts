@@ -7,9 +7,11 @@
  * - Спливаюча картка готовності до гри з кнопкою «▶ Грати!» та швидкий нижній перехід
  */
 
+import { HomeMusicTodKey } from '../audio/HomeMusicController';
 import { LevelRepository } from '../data/LevelRepository';
 import { JuicySpring } from '../engine/JuicySpring';
 import { ParticleTheme } from '../views/ConfettiOverlay';
+import { bindHomeMusicToggleButton, buildHomeMusicButtonHtml } from '../views/HomeMusicToggleButton';
 import { getMemoryStationSvgMarkup, MEMORY_STATION_COPY } from '../views/MemoryStationNode';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
 import { VALLEY_TOD_PRESETS, ValleyTodPreset } from '../views/ValleyTimePresets';
@@ -124,6 +126,7 @@ export class ValleyHomeScreen implements AppScreen {
   private readonly ctx: AppContext;
   private rootEl: HTMLDivElement | null = null;
   private mascot: PuppyMascotCanvas | null = null;
+  private unbindMusicBtn: (() => void) | null = null;
   private launchTimerId: number | null = null;
 
   private currentTodKey: string = 'day';
@@ -239,6 +242,7 @@ export class ValleyHomeScreen implements AppScreen {
         </div>
       </div>
       <div class="hud-group">
+        ${buildHomeMusicButtonHtml('classic')}
         <button id="btn-time-of-day" class="hud-pill">${TOD_PRESETS[this.currentTodKey].label}</button>
         <button id="btn-valley-stars" class="hud-pill stars-pill">⭐ <span id="valley-stars-val">${starsCount}</span></button>
       </div>
@@ -273,6 +277,7 @@ export class ValleyHomeScreen implements AppScreen {
 
     // Прив'язка подій HUD
     const parentBtn = hud.querySelector('#btn-parent-lock') as HTMLButtonElement;
+    const musicBtn = hud.querySelector('#btn-valley-music') as HTMLButtonElement | null;
     const timeBtn = hud.querySelector('#btn-time-of-day') as HTMLButtonElement;
     const starsBtn = hud.querySelector('#btn-valley-stars') as HTMLButtonElement;
 
@@ -280,6 +285,16 @@ export class ValleyHomeScreen implements AppScreen {
     JuicySpring.attach(tosiaBtn, true);
     JuicySpring.attach(timeBtn, true);
     JuicySpring.attach(starsBtn, true);
+
+    this.unbindMusicBtn = bindHomeMusicToggleButton(musicBtn, this.ctx.homeMusic, () => {
+      try {
+        if (typeof this.ctx.soundManager.playPop === 'function') this.ctx.soundManager.playPop();
+        else this.ctx.soundManager.playEffect('snd_pop');
+      } catch {
+        // Безпечне ігнорування
+      }
+    });
+    this.ctx.homeMusic?.enterValley(this.toHomeMusicTod(this.currentTodKey));
 
     parentBtn.addEventListener('click', () => {
       this.ctx.openParentGate();
@@ -493,6 +508,12 @@ export class ValleyHomeScreen implements AppScreen {
     const subEl = this.rootEl.querySelector('#valley-sub') as HTMLElement;
     if (titleEl) titleEl.classList.toggle('evening', isEvening);
     if (subEl) subEl.classList.toggle('evening', isEvening);
+    this.ctx.homeMusic?.setTimeOfDay(this.toHomeMusicTod(key));
+  }
+
+  private toHomeMusicTod(key: string): HomeMusicTodKey {
+    if (key === 'morning' || key === 'evening') return key;
+    return 'day';
   }
 
   private setTimAtPathT(t: number, hopHeight: number): void {
@@ -814,6 +835,8 @@ export class ValleyHomeScreen implements AppScreen {
       this.ambientAnimFrame = null;
     }
     window.removeEventListener('resize', this.onResize);
+    this.unbindMusicBtn?.();
+    this.unbindMusicBtn = null;
     this.mascot?.destroy();
     this.mascot = null;
     this.rootEl?.remove();

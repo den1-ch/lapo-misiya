@@ -4,6 +4,7 @@
  * - Активує 120Hz ProMotion пружини, Safari WebAudio сесію та 100% офлайн Service Worker
  */
 
+import { HomeMusicController } from './audio/HomeMusicController';
 import { SoundManager } from './audio/SoundManager';
 import { ProgressManager } from './data/ProgressManager';
 import { ValleyStylePreferences } from './data/ValleyStylePreferences';
@@ -200,6 +201,7 @@ function bootstrapApp(): void {
 
   const soundManager = SoundManager.getInstance();
   soundManager.init();
+  const homeMusic = HomeMusicController.getInstance(soundManager);
   registerTactileMicroClick(() => {
     soundManager.playEffectPitched('snd_pop', 1.32, 0.14);
   });
@@ -227,6 +229,7 @@ function bootstrapApp(): void {
 
   const appCtx: AppContext = {
     soundManager,
+    homeMusic,
     progressManager,
     confetti,
     bubbleParty,
@@ -251,12 +254,18 @@ function bootstrapApp(): void {
   router.register(ScreenId.MEMORY, (ctx) => new MemoryGameScreen(ctx));
   router.register(ScreenId.STICKERS, (ctx) => new StickerBookScreen(ctx));
 
+  const showWelcomeSplash = WelcomeSplashOverlay.shouldShow();
+  if (showWelcomeSplash) {
+    homeMusic.setDeferredUntilSplashClose(true);
+  }
+
   router.navigate(ScreenId.VALLEY);
 
-  if (WelcomeSplashOverlay.shouldShow()) {
+  if (showWelcomeSplash) {
     const splash = new WelcomeSplashOverlay(() => {
       soundManager.unlockFromUserGesture();
       soundManager.playPop();
+      homeMusic.releaseSplashDeferral();
     });
     splash.mount(document.body);
   }

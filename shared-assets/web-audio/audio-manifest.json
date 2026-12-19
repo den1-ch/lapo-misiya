@@ -1318,5 +1318,23 @@
     "durationMs": 985,
     "isLoop": false,
     "category": "word"
+  },
+  "bgm_valley_day": {
+    "file": "assets/audio/bgm_valley_day.m4a?v=486891",
+    "durationMs": 40054,
+    "isLoop": true,
+    "category": "bgm"
+  },
+  "bgm_valley_evening": {
+    "file": "assets/audio/bgm_valley_evening.m4a?v=663155",
+    "durationMs": 54915,
+    "isLoop": true,
+    "category": "bgm"
+  },
+  "bgm_valley_morning": {
+    "file": "assets/audio/bgm_valley_morning.m4a?v=548781",
+    "durationMs": 45766,
+    "isLoop": true,
+    "category": "bgm"
   }
 }

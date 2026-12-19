@@ -7,6 +7,7 @@
 
 import { JuicySpring } from '../engine/JuicySpring';
 import { ParticleTheme } from '../views/ConfettiOverlay';
+import { bindHomeMusicToggleButton, buildHomeMusicButtonHtml } from '../views/HomeMusicToggleButton';
 import { PuppyMascotCanvas } from '../views/PuppyMascotCanvas';
 import { StorybookAmbientCanvas } from '../views/StorybookAmbientCanvas';
 import {
@@ -42,6 +43,7 @@ export class StorybookValleyScreen implements AppScreen {
   private mascot: PuppyMascotCanvas | null = null;
   private valleyMascot: PuppyMascotCanvas | null = null;
   private ambient: StorybookAmbientCanvas | null = null;
+  private unbindMusicBtn: (() => void) | null = null;
   private currentTodKey: StorybookTodKey = 'day';
   private launchTimerId: number | null = null;
   private isLaunching: boolean = false;
@@ -130,6 +132,7 @@ export class StorybookValleyScreen implements AppScreen {
         </div>
       </div>
       <div class="hud-group sb-hud-right">
+        ${buildHomeMusicButtonHtml('storybook')}
         <button id="btn-time-of-day" type="button" class="hud-pill sb-tod-pill" aria-label="Змінити пору доби">
           <span id="sb-tod-icon" class="sb-pill-icon" aria-hidden="true">${initialTheme.iconSvg}</span>
           <span id="sb-tod-label">${initialTheme.label}</span>
@@ -156,6 +159,7 @@ export class StorybookValleyScreen implements AppScreen {
 
     // Прив’язка подій HUD і Тосі на стежці
     const parentBtn = hud.querySelector('#btn-parent-lock') as HTMLButtonElement;
+    const musicBtn = hud.querySelector('#btn-valley-music') as HTMLButtonElement | null;
     const timeBtn = hud.querySelector('#btn-time-of-day') as HTMLButtonElement;
     const starsBtn = hud.querySelector('#btn-valley-stars') as HTMLButtonElement;
 
@@ -163,6 +167,16 @@ export class StorybookValleyScreen implements AppScreen {
     JuicySpring.attach(tosiaBtn, true);
     JuicySpring.attach(timeBtn, true);
     JuicySpring.attach(starsBtn, true);
+
+    this.unbindMusicBtn = bindHomeMusicToggleButton(musicBtn, this.ctx.homeMusic, () => {
+      try {
+        if (typeof this.ctx.soundManager.playPop === 'function') this.ctx.soundManager.playPop();
+        else this.ctx.soundManager.playEffect('snd_pop');
+      } catch {
+        // Безпечне ігнорування помилок WebAudio
+      }
+    });
+    this.ctx.homeMusic?.enterValley(this.currentTodKey);
 
     parentBtn.addEventListener('click', () => {
       this.ctx.openParentGate();
@@ -291,6 +305,7 @@ export class StorybookValleyScreen implements AppScreen {
     if (labelEl) labelEl.textContent = theme.label;
 
     this.ambient?.setMode(key);
+    this.ctx.homeMusic?.setTimeOfDay(key);
   }
 
   private highlightStation(key: StorybookStationKey): void {
@@ -356,6 +371,8 @@ export class StorybookValleyScreen implements AppScreen {
       this.launchTimerId = null;
     }
     window.removeEventListener('resize', this.onResize);
+    this.unbindMusicBtn?.();
+    this.unbindMusicBtn = null;
     this.ambient?.destroy();
     this.ambient = null;
     this.valleyMascot?.destroy();

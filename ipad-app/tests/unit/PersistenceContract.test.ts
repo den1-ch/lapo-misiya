@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadMutedPreference, SOUND_MUTE_STORAGE_KEY } from '../../src/audio/AudioPreloadQueue';
+import { HOME_MUSIC_STORAGE_KEY, loadHomeMusicPreference, saveHomeMusicPreference } from '../../src/audio/HomeMusicController';
 import { CHILD_PROFILE_STORAGE_KEY, ChildProfileStore } from '../../src/data/ChildProfileStore';
 import { FAMILY_PORTRAIT_SLOTS, FamilyPhotoStore } from '../../src/data/FamilyPhotoStore';
 import { LevelRepository } from '../../src/data/LevelRepository';
@@ -179,6 +180,21 @@ describe('Golden-Snapshot контракт зворотної сумісност
     expect(pm.isWordUnlocked('ТАТО')).toBe(true);
     expect(pm.isRoundEnabled(3)).toBe(false);
     expect(new FamilyPhotoStore().getPhoto('img_dad')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_dad);
+    expect(loadMutedPreference()).toBe(true);
+  });
+
+  it('налаштування фонової музики Долини (paw_reading_home_music_v1) ізольоване й не зачіпає ключі v5.12', () => {
+    seedV512ProductionLocalStorage('1');
+
+    expect(loadHomeMusicPreference()).toBe(true);
+    saveHomeMusicPreference(false);
+    expect(localStorage.getItem(HOME_MUSIC_STORAGE_KEY)).toBe('0');
+    expect(loadHomeMusicPreference()).toBe(false);
+
+    const pm = new ProgressManager();
+    expect(pm.getStars()).toBe(23);
+    expect(pm.isWordUnlocked('МАМА')).toBe(true);
+    expect(new FamilyPhotoStore().getPhoto('img_mom')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_mom);
     expect(loadMutedPreference()).toBe(true);
   });
 });

@@ -8,6 +8,14 @@
 export const SOUND_MUTE_STORAGE_KEY = 'paw_reading_muted_v1';
 export const DEFAULT_PRELOAD_CONCURRENCY = 6;
 
+export interface SoundBgmHooks {
+  onUnlock?: () => void;
+  onMuteChanged?: (muted: boolean) => void;
+  onVoiceActiveChanged?: (active: boolean) => void;
+  onLifecycleHidden?: () => void;
+  onLifecycleVisible?: () => void;
+}
+
 export function loadMutedPreference(): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;

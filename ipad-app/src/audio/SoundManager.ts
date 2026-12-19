@@ -14,6 +14,7 @@ import {
   loadMutedPreference,
   safeDisconnectAudioNode,
   saveMutedPreference,
+  SoundBgmHooks,
 } from './AudioPreloadQueue';
 import { CustomWordSpeechEngine } from './CustomWordSpeechEngine';
 
@@ -55,6 +56,7 @@ export class SoundManager {
   private muted: boolean = loadMutedPreference();
   private listenersInstalled: boolean = false;
   private pendingUnlockAction: (() => void) | null = null;
+  private bgmHooks: SoundBgmHooks | null = null;
   private readonly preloadQueue: AudioPreloadQueue;
   private readonly customSpeech: CustomWordSpeechEngine;
 
@@ -85,8 +87,11 @@ export class SoundManager {
 
   isMuted(): boolean { return this.muted; }
   isAudioBlocked(): boolean { return !this.muted && isAudioContextResumable(this.audioCtx); }
-  setMuted(muted: boolean): void { const next = Boolean(muted); this.muted = next; saveMutedPreference(next); if (next) this.stopAll(); }
+  setMuted(muted: boolean): void { const next = Boolean(muted); this.muted = next; saveMutedPreference(next); if (next) this.stopAll(); this.bgmHooks?.onMuteChanged?.(next); }
   toggleMuted(): boolean { this.setMuted(!this.muted); return this.muted; }
+  registerBgmHooks(hooks: SoundBgmHooks | null): void { this.bgmHooks = hooks; }
+  getAudioContext(): AudioContext | null { return this.ensureContext(); }
+  getClipUrl(clipId: string): string { const e = this.manifest[clipId]; return e ? e.file : `assets/audio/${clipId}.m4a`; }
 
   async init(): Promise<void> {
     this.configureSafariPlaybackSession();
@@ -105,7 +110,7 @@ export class SoundManager {
       'prompt_train', 'prompt_word', 'prompt_memory', 'prompt_stickers', 'prompt_hint', ...PRAISE_IDS,
     ];
     this.preload(priorityIds, true);
-    setTimeout(() => this.preload(Object.keys(this.manifest), false), 180);
+    setTimeout(() => this.preload(Object.keys(this.manifest).filter((k) => this.manifest[k]?.category !== 'bgm'), false), 180);
   }
 
   private configureSafariPlaybackSession(): void {
@@ -133,10 +138,13 @@ export class SoundManager {
   }
 
   private flushPendingUnlock(): void {
-    if (this.pendingUnlockAction && this.audioCtx && this.audioCtx.state === 'running') {
-      const fn = this.pendingUnlockAction;
-      this.pendingUnlockAction = null;
-      fn();
+    if (this.audioCtx && this.audioCtx.state === 'running') {
+      if (this.pendingUnlockAction) {
+        const fn = this.pendingUnlockAction;
+        this.pendingUnlockAction = null;
+        fn();
+      }
+      this.bgmHooks?.onUnlock?.();
     }
   }
 
@@ -173,11 +181,15 @@ export class SoundManager {
       () => this.unlockFromUserGesture(),
       () => {
         this.stopAll();
+        this.bgmHooks?.onLifecycleHidden?.();
         if (this.audioCtx && this.audioCtx.state === 'running' && typeof this.audioCtx.suspend === 'function') {
           this.audioCtx.suspend().catch(() => {});
         }
       },
-      () => this.configureSafariPlaybackSession()
+      () => {
+        this.configureSafariPlaybackSession();
+        this.bgmHooks?.onLifecycleVisible?.();
+      }
     );
   }
 
@@ -300,9 +312,11 @@ export class SoundManager {
         safeDisconnectAudioNode(src);
         if (this.activeVoiceSource === src) {
           this.activeVoiceSource = null;
+          this.bgmHooks?.onVoiceActiveChanged?.(false);
         }
       };
       this.activeVoiceSource = src;
+      this.bgmHooks?.onVoiceActiveChanged?.(true);
       src.start(0);
     };
 
@@ -322,6 +336,7 @@ export class SoundManager {
       this.activeVoiceSource = null;
       try { prev.onended = null; prev.stop(); } catch { /* Вже зупинено */ }
       safeDisconnectAudioNode(prev);
+      this.bgmHooks?.onVoiceActiveChanged?.(false);
     }
   }
 
@@ -497,7 +512,8 @@ export class SoundManager {
   onTtsAvailabilityChanged(listener: () => void): () => void { return this.customSpeech.onAvailabilityChanged(listener); }
   speakCustomWord(word: string, speechMode: ChildSpeechMode, onComplete?: (() => void) | null, onCancel?: (() => void) | null): void {
     this.cancelSequence();
-    this.customSpeech.speak(word, speechMode, onComplete, onCancel);
+    this.bgmHooks?.onVoiceActiveChanged?.(true);
+    this.customSpeech.speak(word, speechMode, () => { this.bgmHooks?.onVoiceActiveChanged?.(false); onComplete?.(); }, () => { this.bgmHooks?.onVoiceActiveChanged?.(false); onCancel?.(); });
   }
   stopLoop(): void { this.activeLoopClipId = null; this.stopLoopSourceOnly(); }
   stopAll(): void { this.cancelSequence(); this.stopLoop(); }

@@ -621,4 +621,42 @@ describe('JuicySpring та FeedbackPorts (Рівень 2 — Engine & Ports)', (
     vi.runAllTimers();
     expect(shared.style.transform).toBe('detached');
   });
+
+  it('SoundManager не прелоадить category=bgm на старті та коректно прокидає BGM-хуки', async () => {
+    vi.useFakeTimers();
+    const detach = trackDomListeners();
+    try {
+      const env = installFakeAudioEnv('running');
+      const sm = new SoundManager();
+      const preloadSpy = vi.spyOn(sm, 'preload').mockImplementation(() => {});
+      const hooks = {
+        onUnlock: vi.fn(),
+        onMuteChanged: vi.fn(),
+        onVoiceActiveChanged: vi.fn(),
+        onLifecycleHidden: vi.fn(),
+        onLifecycleVisible: vi.fn(),
+      };
+      sm.registerBgmHooks(hooks);
+      await sm.init();
+      vi.advanceTimersByTime(250);
+
+      const allQueuedIds = preloadSpy.mock.calls.flatMap((c) => c[0]);
+      expect(allQueuedIds.length).toBeGreaterThan(20);
+      expect(allQueuedIds.some((id) => id.startsWith('bgm_'))).toBe(false);
+      expect(sm.getClipUrl('bgm_valley_day')).toContain('bgm_valley_day.m4a');
+      expect(sm.getClipUrl('unknown_bgm_clip')).toBe('assets/audio/unknown_bgm_clip.m4a');
+      expect(sm.getAudioContext()).toBe(env.ctx);
+
+      sm.unlockFromUserGesture();
+      expect(hooks.onUnlock).toHaveBeenCalled();
+      sm.setMuted(true);
+      expect(hooks.onMuteChanged).toHaveBeenCalledWith(true);
+      sm.setMuted(false);
+      expect(hooks.onMuteChanged).toHaveBeenCalledWith(false);
+      sm.registerBgmHooks(null);
+    } finally {
+      detach();
+      vi.useRealTimers();
+    }
+  });
 });

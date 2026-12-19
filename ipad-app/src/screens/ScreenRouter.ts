@@ -4,6 +4,7 @@
  * та автоматично очищає таймери й 120Hz підписки попереднього екрана.
  */
 
+import { HomeMusicController } from '../audio/HomeMusicController';
 import { SoundManager } from '../audio/SoundManager';
 import { ProgressManager } from '../data/ProgressManager';
 import { DEV_QA, DevQaHooks } from '../ports/buildFlags';
@@ -29,6 +30,7 @@ export interface AppScreen {
 
 export interface AppContext {
   readonly soundManager: SoundManager;
+  readonly homeMusic?: HomeMusicController;
   readonly progressManager: ProgressManager;
   readonly confetti: ConfettiOverlay;
   readonly bubbleParty: BubblePartyOverlay;
@@ -95,6 +97,9 @@ export class ScreenRouter {
 
     this.context.soundManager.cancelPendingSequences();
     this.context.soundManager.stopLoop();
+    if (id !== ScreenId.VALLEY) {
+      this.context.homeMusic?.leaveValley(320);
+    }
     this.context.bubbleParty.stopParty(false);
 
     this.root.innerHTML = '';

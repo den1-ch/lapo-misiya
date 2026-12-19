@@ -78,13 +78,13 @@ def verify() -> int:
                     except ET.ParseError as exc:
                         errors.append(f"INVALID XML [{f.relative_to(REPO_ROOT)}]: {exc}")
 
-    # 2. Guard specifically against .wav files placed in app/src/main/res/raw/
+    # 2. Guard specifically against audio files (.wav / .m4a) placed in app/src/main/res/raw/
     app_raw_dir = REPO_ROOT / "app" / "src" / "main" / "res" / "raw"
     if app_raw_dir.exists():
-        for wav_file in sorted(app_raw_dir.glob("*.wav")):
+        for audio_file in sorted(list(app_raw_dir.glob("*.wav")) + list(app_raw_dir.glob("*.m4a"))):
             errors.append(
-                f"FORBIDDEN WAV LOCATION: {wav_file.relative_to(REPO_ROOT)} — "
-                f"all .wav audio files must live ONLY in shared-assets/res/raw/"
+                f"FORBIDDEN AUDIO LOCATION: {audio_file.relative_to(REPO_ROOT)} — "
+                f"all audio files (.wav/.m4a) must live ONLY in shared-assets/res/raw/"
             )
 
     # 3. Check Java R.<type>.<name> references

@@ -555,7 +555,49 @@ def read_wav_duration_ms(wav_path: Path) -> int:
     return 600
 
 
+def read_m4a_duration_ms(m4a_path: Path) -> int:
+    """Читає точну тривалість AAC/M4A із MP4-атома `mvhd` (версії 0 і 1) чистим Python без зовнішніх утиліт."""
+    try:
+        data = m4a_path.read_bytes()
+    except OSError:
+        return 40000
+
+    def scan_boxes(start: int, end: int) -> Optional[int]:
+        pos = start
+        while pos + 8 <= end:
+            size, btype = struct.unpack_from(">I4s", data, pos)
+            header = 8
+            if size == 1 and pos + 16 <= end:
+                size = struct.unpack_from(">Q", data, pos + 8)[0]
+                header = 16
+            elif size == 0:
+                size = end - pos
+            if size < header or pos + size > end:
+                break
+            payload = pos + header
+            if btype == b"moov":
+                found = scan_boxes(payload, pos + size)
+                if found is not None:
+                    return found
+            elif btype == b"mvhd" and payload + 4 <= pos + size:
+                version = data[payload]
+                if version == 0 and payload + 20 <= pos + size:
+                    timescale, duration = struct.unpack_from(">II", data, payload + 12)
+                    if timescale > 0 and duration > 0:
+                        return max(1000, int((duration * 1000) // timescale))
+                elif version == 1 and payload + 32 <= pos + size:
+                    timescale, duration = struct.unpack_from(">IQ", data, payload + 20)
+                    if timescale > 0 and duration > 0:
+                        return max(1000, int((duration * 1000) // timescale))
+            pos += size
+        return None
+
+    return scan_boxes(0, len(data)) or 40000
+
+
 def classify_audio_clip(stem: str) -> str:
+    if stem.startswith("bgm_"):
+        return "bgm"
     if stem.endswith("_loop"):
         return "loop"
     if stem in ("snd_pop", "snd_snap", "snd_wrong", "snd_success", "snd_flip"):
@@ -609,7 +651,7 @@ def export_all_audio(
             )
         manifest: Dict[str, dict] = json.loads(manifest_path.read_text(encoding="utf-8"))
         if raw_dir.exists():
-            expected_stems = {p.stem for p in raw_dir.glob("*.wav")}
+            expected_stems = {p.stem for p in raw_dir.glob("*.wav")} | {p.stem for p in raw_dir.glob("*.m4a")}
             missing_in_manifest = sorted(expected_stems - set(manifest.keys()))
             if missing_in_manifest:
                 raise RuntimeError(
@@ -674,6 +716,32 @@ def export_all_audio(
             "file": f"assets/audio/{target_name}?v={target_path.stat().st_size}",
             "durationMs": duration_ms,
             "isLoop": is_loop,
+            "category": classify_audio_clip(stem),
+        }
+
+    # Готові пре-кодовані .m4a (зокрема фонова музика bgm_valley_*.m4a): пряме копіювання без afconvert
+    for m4a_path in sorted(raw_dir.glob("*.m4a")):
+        stem = m4a_path.stem
+        if stem in manifest:
+            raise RuntimeError(
+                f"❌ Дублікат аудіоресурсу у shared-assets/res/raw/: одночасно існують {stem}.wav та {stem}.m4a!"
+            )
+        target_name = m4a_path.name
+        target_path = web_audio_dir / target_name
+        stale_alt = web_audio_dir / f"{stem}.wav"
+        if stale_alt.exists():
+            stale_alt.unlink()
+        if (
+            not target_path.exists()
+            or target_path.stat().st_size != m4a_path.stat().st_size
+            or target_path.stat().st_mtime < m4a_path.stat().st_mtime
+        ):
+            shutil.copy2(m4a_path, target_path)
+        active_audio_names.add(target_name)
+        manifest[stem] = {
+            "file": f"assets/audio/{target_name}?v={target_path.stat().st_size}",
+            "durationMs": read_m4a_duration_ms(m4a_path),
+            "isLoop": stem.startswith("bgm_") or stem.endswith("_loop"),
             "category": classify_audio_clip(stem),
         }
 

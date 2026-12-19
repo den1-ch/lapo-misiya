@@ -10,7 +10,7 @@
 
 const CACHE_NAME = '__CACHE_VERSION__';
 const NETWORK_TIMEOUT_MS = 3500;
-const PRECACHE_TIMEOUT_MS = 6000;
+const PRECACHE_TIMEOUT_MS = 10000;
 const EXCLUDED_PRECACHE_FILES = new Set([
   '_headers',
   '_redirects',

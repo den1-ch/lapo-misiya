@@ -188,12 +188,29 @@
   box-shadow: 0 4px 14px rgba(59, 40, 24, 0.16); color: #362518;
   font-size: clamp(15px, 1.6vw, 20px); font-weight: 800; gap: 8px;
 }
+.sb-music-pill {
+  width: clamp(42px, 4.2vw, 52px); height: clamp(42px, 4.2vw, 52px); padding: 0;
+  border-radius: 50%; justify-content: center; flex-shrink: 0;
+  background: rgba(255, 254, 250, 0.96); border: 2.5px solid #FFFFFF;
+  box-shadow: 0 4px 14px rgba(59, 40, 24, 0.16);
+}
+.sb-music-pill.is-music-on {
+  background: linear-gradient(180deg, #FFFDF2 0%, #FEF3C7 100%);
+  border-color: #FCD34D;
+}
+.sb-music-pill.is-music-off {
+  background: rgba(241, 245, 249, 0.94);
+  border-color: rgba(203, 213, 225, 0.95);
+}
+.sb-music-pill .valley-music-icon { width: clamp(20px, 2vw, 25px); height: clamp(20px, 2vw, 25px); display: block; }
 .sb-top-hud.tod-evening .sb-hud-lock,
 .sb-top-hud.tod-evening .sb-title-pill,
+.sb-top-hud.tod-evening .sb-music-pill,
 .sb-top-hud.tod-evening .sb-tod-pill,
 .sb-top-hud.tod-evening .sb-stars-pill {
   background: rgba(255, 253, 246, 0.94); box-shadow: 0 5px 18px rgba(15, 23, 42, 0.36);
 }
+.sb-top-hud.tod-evening .sb-music-pill.is-music-off { background: rgba(226, 232, 240, 0.92); }
 .sb-pill-icon {
   display: inline-flex; align-items: center; justify-content: center;
   width: clamp(20px, 2vw, 26px); height: clamp(20px, 2vw, 26px); flex-shrink: 0;
@@ -277,18 +294,27 @@
   }
   .sb-quick-short { display: none; }
   .sb-quick-full { display: inline; }
-  .sb-top-hud { padding: calc(var(--safe-top) + 4px) 10px 4px; flex-wrap: nowrap; }
-  .sb-hud-lock { width: 40px; height: 40px; }
-  .sb-hero-tosia-btn { width: 48px; height: 48px; border-width: 2.5px; }
-  .sb-title-pill { height: 36px; margin-left: -14px; padding: 0 12px 0 18px; }
-  .sb-header-title { font-size: 15px; }
-  .sb-tod-pill, .sb-stars-pill { height: 36px; padding: 0 10px; font-size: 13.5px; gap: 5px; }
-  .sb-pill-icon { width: 18px; height: 18px; }
+  .sb-top-hud { padding: calc(var(--safe-top) + 4px) 8px 4px; gap: 4px; flex-wrap: nowrap; }
+  .sb-hud-left, .sb-hud-right { gap: 5px; }
+  .sb-hud-lock { width: 36px; height: 36px; }
+  .sb-hero-tosia-btn { width: 42px; height: 42px; border-width: 2.5px; }
+  .sb-title-pill { height: 34px; margin-left: -13px; padding: 0 10px 0 16px; }
+  .sb-header-title { font-size: 13.5px; }
+  .sb-music-pill { width: 34px; height: 34px; }
+  .sb-music-pill .valley-music-icon { width: 18px; height: 18px; }
+  .sb-tod-pill, .sb-stars-pill { height: 34px; padding: 0 9px; font-size: 13px; gap: 4px; }
+  .sb-pill-icon { width: 17px; height: 17px; }
+}
+
+@media (max-width: 440px) and (orientation: portrait) {
+  #sb-tod-label { display: none; }
+  .sb-tod-pill { width: 34px; padding: 0; justify-content: center; }
 }
 
 /* ==================== Невисокий горизонтальний телефон ==================== */
 @media (max-height: 500px) and (orientation: landscape) {
   .sb-hero-tosia-btn { width: 46px; height: 46px; }
+  .sb-music-pill { width: 36px; height: 36px; }
   .sb-title-pill, .sb-tod-pill, .sb-stars-pill { height: 36px; font-size: 14px; }
   .sb-valley-root .sb-quick-pill { height: 34px; font-size: 12px; }
   .sb-station-pill { font-size: 11px; padding: 3px 9px; }
