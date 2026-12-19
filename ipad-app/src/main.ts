@@ -186,9 +186,9 @@ function bootstrapApp(): void {
   installChildProofSafariGuards();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v6.8';
+  win.__APP_VERSION__ = 'v6.9';
   console.log(
-    '%c🐾 Лапо-Місія v6.8 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v6.9 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 
@@ -196,7 +196,7 @@ function bootstrapApp(): void {
   if (!root) return;
   if (!enforceAllowedOrigin(root)) return;
 
-  startActivityPing('v6.8');
+  startActivityPing('v6.9');
 
   const soundManager = SoundManager.getInstance();
   soundManager.init();

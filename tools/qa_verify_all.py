@@ -777,12 +777,12 @@ def verify_p0_lifecycle_regressions() -> None:
 
 
 def verify_storybook_assets() -> None:
-    """Перевіряє наявність і стелю ваги (<= 400 КБ) для 3 локальних WebP-ілюстрацій Казкової Долини."""
+    """Перевіряє 16:9 WebP-ілюстрації Казкової Долини (<= 400 КБ) та регресію bug-20261218-200115 (повний екран)."""
     sb_dir = REPO_ROOT / "shared-assets" / "storybook"
     required_webps = (
-        "valley_storybook_morning_v1.webp",
-        "valley_storybook_day_v1.webp",
-        "valley_storybook_evening_v1.webp",
+        "valley_storybook_morning_v2.webp",
+        "valley_storybook_day_v2.webp",
+        "valley_storybook_evening_v2.webp",
     )
     max_bytes = 400 * 1024
     for fname in required_webps:
@@ -794,7 +794,12 @@ def verify_storybook_assets() -> None:
             raise RuntimeError(
                 f"❌ Неприпустимий розмір {p.relative_to(REPO_ROOT)}: {sz} байт (очікується 4 КБ .. 400 КБ)!"
             )
-    print(f"   ✅ WebP-ілюстрації Казкової Долини ({len(required_webps)} файли, кожен ≤ 400 КБ) перевірено!")
+    sb_css = (SRC_DIR / "styles" / "storybook-valley.css").read_text(encoding="utf-8")
+    if "max(100vw, calc(100dvh * 16 / 9))" not in sb_css:
+        raise RuntimeError(
+            "❌ Регресія bug-20261218-200115: storybook-valley.css має використовувати повноекранний 16:9 cover!"
+        )
+    print(f"   ✅ 16:9 WebP-ілюстрації Казкової Долини ({len(required_webps)} файли, кожен ≤ 400 КБ) та повноекранний режим перевірено!")
 
 
 def verify_version_sync() -> None:
@@ -844,11 +849,11 @@ def gate_3_build_and_precache() -> None:
     assert (DIST_DIR / "robots.txt").exists(), "Відсутній ipad-app/dist/robots.txt!"
     assert not (DIST_DIR / "tosia-ipad-rootCA.cer").exists(), "Локальний tosia-ipad-rootCA.cer не повинен потрапляти в prod dist/!"
     assert not (DIST_DIR / "assets" / "svg" / "img_dad.png").exists(), "Застарілий особистий img_dad.png не повинен потрапляти в dist/!"
-    for sb_webp in ("valley_storybook_morning_v1.webp", "valley_storybook_day_v1.webp", "valley_storybook_evening_v1.webp"):
+    for sb_webp in ("valley_storybook_morning_v2.webp", "valley_storybook_day_v2.webp", "valley_storybook_evening_v2.webp"):
         assert (DIST_DIR / "assets" / "storybook" / sb_webp).exists(), f"Відсутній dist/assets/storybook/{sb_webp}!"
 
     precache = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for sb_webp in ("valley_storybook_morning_v1.webp", "valley_storybook_day_v1.webp", "valley_storybook_evening_v1.webp"):
+    for sb_webp in ("valley_storybook_morning_v2.webp", "valley_storybook_day_v2.webp", "valley_storybook_evening_v2.webp"):
         expected_u = f"./assets/storybook/{sb_webp}"
         if expected_u not in precache["urls"]:
             raise RuntimeError(f"❌ У precache-manifest.json відсутній WebP Казкової Долини: {expected_u}")
@@ -2036,6 +2041,12 @@ if (!dblPrevented) {
   if (stage.querySelector("#app-version-badge") !== null) {
     throw new Error("StorybookValleyScreen child HUD must NOT render #app-version-badge!");
   }
+  const sbDoggy = stage.querySelector("#sb-valley-doggy");
+  const sbBubble = stage.querySelector("#sb-doggy-bubble");
+  if (!sbDoggy || !sbBubble) {
+    throw new Error("Regression bug-20261218-200133: StorybookValleyScreen must render live doggy #sb-valley-doggy with #sb-doggy-bubble on the valley footpath!");
+  }
+  sbDoggy.click();
   stage.querySelector("#btn-time-of-day").click();
   await flushFrames(2);
   stage.querySelector("#sb-station-memory").click();

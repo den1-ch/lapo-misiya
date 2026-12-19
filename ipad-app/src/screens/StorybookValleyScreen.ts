@@ -1,8 +1,8 @@
 /**
  * Експериментальний головний екран «Казкова Долина Пригод» (storybook, Рівень 4 — screens/):
- * - 3 піксельно-узгоджені локальні WebP-ілюстрації (🌅 Ранок / ☀️ День / 🌙 Вечір) із плавним opacity-переходом
- * - 6 інтерактивних станцій поверх 4:3 панорами + нижня 6-кнопкова панель швидкого переходу (2×3 на телефонах)
- * - Жива IP-safe Тося у верхньому HUD, 120Hz метелики/пилок/світлячки та 1-tap захист від подвійного запуску
+ * - 3 піксельно-узгоджені широкоформатні 16:9 WebP-ілюстрації (🌅 Ранок / ☀️ День / 🌙 Вечір) на весь екран
+ * - Жива анімована Цуценя Тося (`#sb-valley-doggy`) на сонячній стежці в серці Долини з привітною бульбашкою
+ * - 6 інтерактивних станцій + нижня 6-кнопкова панель швидкого переходу (2×3 на телефонах) + 120Hz амбієнтний Canvas
  */
 
 import { JuicySpring } from '../engine/JuicySpring';
@@ -14,7 +14,10 @@ import {
   buildStorybookOverlaySvg,
   buildStorybookQuickbarHtml,
   STORYBOOK_BACKDROP_URLS,
+  STORYBOOK_DOGGY_CHEERS,
+  STORYBOOK_DOGGY_POS,
   STORYBOOK_STAR_ICON_SVG,
+  STORYBOOK_STATIONS,
   STORYBOOK_TOD_THEMES,
   StorybookStationKey,
   StorybookTodKey,
@@ -39,12 +42,15 @@ export class StorybookValleyScreen implements AppScreen {
   private readonly ctx: AppContext;
   private rootEl: HTMLDivElement | null = null;
   private mascot: PuppyMascotCanvas | null = null;
+  private valleyMascot: PuppyMascotCanvas | null = null;
+  private doggyBubbleEl: HTMLSpanElement | null = null;
   private ambient: StorybookAmbientCanvas | null = null;
   private currentTodKey: StorybookTodKey = 'day';
   private launchTimerId: number | null = null;
   private isLaunching: boolean = false;
   private isDestroyed: boolean = false;
   private lastTapMs: number = 0;
+  private doggyCheerIdx: number = 0;
 
   constructor(ctx: AppContext) {
     this.ctx = ctx;
@@ -82,11 +88,17 @@ export class StorybookValleyScreen implements AppScreen {
         <img id="sb-bg-evening" class="sb-backdrop-img${this.currentTodKey === 'evening' ? ' is-active' : ''}" src="${STORYBOOK_BACKDROP_URLS.evening}" loading="eager" decoding="async" draggable="false" alt="" aria-hidden="true" />
         ${buildStorybookOverlaySvg(initialTheme)}
         <div class="sb-hotspots-layer">${buildStorybookHotspotsHtml()}</div>
+        <button id="sb-valley-doggy" type="button" class="sb-valley-doggy" aria-label="Цуценя Тося на стежці" style="left:${STORYBOOK_DOGGY_POS.leftPct}%;top:${STORYBOOK_DOGGY_POS.topPct}%;">
+          <span id="sb-doggy-bubble" class="sb-doggy-bubble">${initialTheme.greeting}</span>
+          <span class="sb-doggy-body">
+            <span class="sb-doggy-shadow" aria-hidden="true"></span>
+            <span id="sb-doggy-canvas-host" class="sb-doggy-canvas-host"></span>
+          </span>
+        </button>
       </div>
     `;
     viewport.appendChild(stageWrap);
 
-    // Захист на випадок тимчасової відсутності WebP: ховаємо зламаний <img>, зберігаючи чистий градієнт
     stageWrap.querySelectorAll('.sb-backdrop-img').forEach((node) => {
       const img = node as HTMLImageElement;
       img.onerror = () => {
@@ -136,12 +148,19 @@ export class StorybookValleyScreen implements AppScreen {
     root.appendChild(hud);
     container.appendChild(root);
 
-    // Ініціалізація живої Тосі в HUD
+    // Ініціалізація живої Тосі у верхньому HUD та на сонячній стежці Долини
     const tosiaBtn = hud.querySelector('#btn-hero-tosia') as HTMLButtonElement;
     this.mascot = new PuppyMascotCanvas(74);
     this.mascot.mount(tosiaBtn);
 
-    // Прив’язка подій HUD
+    const doggyBtn = stageWrap.querySelector('#sb-valley-doggy') as HTMLButtonElement;
+    const doggyHost = stageWrap.querySelector('#sb-doggy-canvas-host') as HTMLSpanElement;
+    this.doggyBubbleEl = stageWrap.querySelector('#sb-doggy-bubble') as HTMLSpanElement;
+    this.valleyMascot = new PuppyMascotCanvas(90);
+    this.valleyMascot.mount(doggyHost);
+    JuicySpring.attachSubtle(doggyHost, true);
+
+    // Прив’язка подій HUD і Тосі на стежці
     const parentBtn = hud.querySelector('#btn-parent-lock') as HTMLButtonElement;
     const timeBtn = hud.querySelector('#btn-time-of-day') as HTMLButtonElement;
     const starsBtn = hud.querySelector('#btn-valley-stars') as HTMLButtonElement;
@@ -155,11 +174,22 @@ export class StorybookValleyScreen implements AppScreen {
       this.ctx.openParentGate();
     });
 
-    tosiaBtn.addEventListener('click', () => {
+    const celebrateTosia = (sourceEl: HTMLElement): void => {
       this.ctx.soundManager.playRandomPraise();
       this.mascot?.celebrate(2200);
-      JuicySpring.bounceJoyfully(tosiaBtn);
-      this.burstAroundElement(tosiaBtn, 32);
+      this.valleyMascot?.celebrate(2200);
+      JuicySpring.bounceJoyfully(sourceEl === doggyBtn ? doggyHost : tosiaBtn);
+      const cheer = STORYBOOK_DOGGY_CHEERS[this.doggyCheerIdx % STORYBOOK_DOGGY_CHEERS.length];
+      this.doggyCheerIdx += 1;
+      if (this.doggyBubbleEl) this.doggyBubbleEl.textContent = cheer;
+      this.burstAroundElement(sourceEl, 32);
+    };
+
+    tosiaBtn.addEventListener('click', () => celebrateTosia(tosiaBtn));
+    doggyBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      celebrateTosia(doggyBtn);
     });
 
     timeBtn.addEventListener('click', () => {
@@ -227,6 +257,7 @@ export class StorybookValleyScreen implements AppScreen {
       // Безпечне ігнорування помилок WebAudio
     }
     this.mascot?.celebrate(1300);
+    this.valleyMascot?.celebrate(1300);
     this.ambient?.spawnBurstAt();
   }
 
@@ -267,6 +298,7 @@ export class StorybookValleyScreen implements AppScreen {
     const labelEl = this.rootEl.querySelector('#sb-tod-label');
     if (iconEl) iconEl.innerHTML = theme.iconSvg;
     if (labelEl) labelEl.textContent = theme.label;
+    if (this.doggyBubbleEl) this.doggyBubbleEl.textContent = theme.greeting;
 
     this.ambient?.setMode(key);
   }
@@ -306,6 +338,11 @@ export class StorybookValleyScreen implements AppScreen {
     this.highlightStation(key);
     this.burstAroundElement(sourceEl, 26);
 
+    const stationMeta = STORYBOOK_STATIONS.find((s) => s.key === key);
+    if (stationMeta && this.doggyBubbleEl) {
+      this.doggyBubbleEl.textContent = stationMeta.speech;
+    }
+
     try {
       if (typeof this.ctx.soundManager.playPop === 'function') {
         this.ctx.soundManager.playPop();
@@ -316,6 +353,7 @@ export class StorybookValleyScreen implements AppScreen {
       // Ігноруємо помилку аудіо
     }
     this.mascot?.celebrate(1200);
+    this.valleyMascot?.celebrate(1200);
 
     this.launchTimerId = window.setTimeout(() => {
       this.launchTimerId = null;
@@ -335,6 +373,9 @@ export class StorybookValleyScreen implements AppScreen {
     window.removeEventListener('resize', this.onResize);
     this.ambient?.destroy();
     this.ambient = null;
+    this.valleyMascot?.destroy();
+    this.valleyMascot = null;
+    this.doggyBubbleEl = null;
     this.mascot?.destroy();
     this.mascot = null;
     this.rootEl?.remove();

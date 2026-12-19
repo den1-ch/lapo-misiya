@@ -1,6 +1,6 @@
 /**
  * Сцена «Казкової Долини Пригод» (Рівень 3 — views/):
- * - Координати 6 станцій у нормалізованих відсотках точно поверх 4:3 ілюстрацій (ранок/день/вечір)
+ * - Координати 6 станцій і живої Тосі в нормалізованих відсотках поверх 16:9 панорам (ранок/день/вечір)
  * - Легкий HTML5 inline SVG-оверлей живих акцентів (димок потяга й димаря, іскри «Пам’яті», хвильки річки, зорі/сяйво)
  * - Міні-іконки нижньої панелі швидкого переходу без зовнішніх URL чи XML-просторів імен (Kids Policy)
  * - Суворо без імпортів Рівня 4 (`ScreenRouter`) чи `ProgressManager`
@@ -15,6 +15,7 @@ export interface StorybookStationConfig {
   title: string;
   quickShort: string;
   quickFull: string;
+  speech: string;
   leftPct: number;
   topPct: number;
   widthPct: number;
@@ -26,6 +27,7 @@ export interface StorybookStationConfig {
 export interface StorybookTodTheme {
   key: StorybookTodKey;
   label: string;
+  greeting: string;
   iconSvg: string;
   backdropUrl: string;
   sunDisplay: 'inline' | 'none';
@@ -35,10 +37,21 @@ export interface StorybookTodTheme {
 }
 
 export const STORYBOOK_BACKDROP_URLS: Record<StorybookTodKey, string> = {
-  morning: 'assets/storybook/valley_storybook_morning_v1.webp',
-  day: 'assets/storybook/valley_storybook_day_v1.webp',
-  evening: 'assets/storybook/valley_storybook_evening_v1.webp',
+  morning: 'assets/storybook/valley_storybook_morning_v2.webp',
+  day: 'assets/storybook/valley_storybook_day_v2.webp',
+  evening: 'assets/storybook/valley_storybook_evening_v2.webp',
 };
+
+export const STORYBOOK_DOGGY_POS = {
+  leftPct: 39.8,
+  topPct: 52.0,
+} as const;
+
+export const STORYBOOK_DOGGY_CHEERS: ReadonlyArray<string> = [
+  'Гав! Обери пригоду! 🐾',
+  'Пограймо разом! ✨',
+  'Я поруч, друже! 💛',
+];
 
 const SB_ICON_SUN =
   '<svg class="sb-inline-svg" viewBox="0 0 24 24" aria-hidden="true">' +
@@ -72,6 +85,7 @@ export const STORYBOOK_TOD_THEMES: Record<StorybookTodKey, StorybookTodTheme> = 
   morning: {
     key: 'morning',
     label: 'Ранок',
+    greeting: 'Доброго ранку, друже! 🌅',
     iconSvg: SB_ICON_MORNING,
     backdropUrl: STORYBOOK_BACKDROP_URLS.morning,
     sunDisplay: 'inline',
@@ -82,6 +96,7 @@ export const STORYBOOK_TOD_THEMES: Record<StorybookTodKey, StorybookTodTheme> = 
   day: {
     key: 'day',
     label: 'День',
+    greeting: 'Куди вирушимо, друже?',
     iconSvg: SB_ICON_SUN,
     backdropUrl: STORYBOOK_BACKDROP_URLS.day,
     sunDisplay: 'none',
@@ -92,6 +107,7 @@ export const STORYBOOK_TOD_THEMES: Record<StorybookTodKey, StorybookTodTheme> = 
   evening: {
     key: 'evening',
     label: 'Вечір',
+    greeting: 'Затишного вечора! ✨',
     iconSvg: SB_ICON_EVENING,
     backdropUrl: STORYBOOK_BACKDROP_URLS.evening,
     sunDisplay: 'none',
@@ -153,9 +169,10 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Місток складів',
     quickShort: '1. Місток',
     quickFull: '1. Місток складів',
-    leftPct: 18.2,
-    topPct: 68.5,
-    widthPct: 24,
+    speech: 'Ура! Лагодимо місток!',
+    leftPct: 26.2,
+    topPct: 68.8,
+    widthPct: 18.5,
     heightPct: 24,
     iconSvg: SB_QUICK_ICONS.bridge,
   },
@@ -165,9 +182,10 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Повітряні кульки',
     quickShort: '2. Кульки',
     quickFull: '2. Повітряні кульки',
-    leftPct: 22.2,
+    speech: 'Ловімо кульки в небі!',
+    leftPct: 29.0,
     topPct: 34.5,
-    widthPct: 23,
+    widthPct: 17.5,
     heightPct: 32,
     iconSvg: SB_QUICK_ICONS.balloons,
   },
@@ -177,9 +195,10 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Складовий потяг',
     quickShort: '3. Потяг',
     quickFull: '3. Складовий потяг',
-    leftPct: 60.5,
-    topPct: 29.8,
-    widthPct: 25,
+    speech: 'Чух-чух! Потяг чекає!',
+    leftPct: 58.0,
+    topPct: 30.0,
+    widthPct: 19.0,
     heightPct: 26,
     iconSvg: SB_QUICK_ICONS.train,
   },
@@ -189,9 +208,10 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Склади слово',
     quickShort: '4. Слова',
     quickFull: '4. Склади слово',
-    leftPct: 81.5,
-    topPct: 44.5,
-    widthPct: 22,
+    speech: 'Складемо слово разом!',
+    leftPct: 74.0,
+    topPct: 44.8,
+    widthPct: 17.5,
     heightPct: 26,
     iconSvg: SB_QUICK_ICONS.words,
   },
@@ -201,9 +221,10 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Пам’ять',
     quickShort: '5. Пам’ять',
     quickFull: '5. Пам’ять',
+    speech: 'Шукаймо веселі пари!',
     leftPct: 50.0,
-    topPct: 72.0,
-    widthPct: 24,
+    topPct: 72.2,
+    widthPct: 18.5,
     heightPct: 28,
     isHero: true,
     iconSvg: SB_QUICK_ICONS.memory,
@@ -214,9 +235,10 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Альбом друзів',
     quickShort: '6. Альбом',
     quickFull: '6. Альбом друзів',
-    leftPct: 84.5,
-    topPct: 72.0,
-    widthPct: 23,
+    speech: 'Гляньмо наші наліпки!',
+    leftPct: 76.0,
+    topPct: 72.4,
+    widthPct: 18.0,
     heightPct: 27,
     iconSvg: SB_QUICK_ICONS.album,
   },
@@ -224,60 +246,60 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
 
 export function buildStorybookOverlaySvg(theme: StorybookTodTheme): string {
   return `
-    <svg id="sbSceneOverlaySvg" class="sb-overlay-svg" viewBox="0 0 1200 900" preserveAspectRatio="none" aria-hidden="true">
+    <svg id="sbSceneOverlaySvg" class="sb-overlay-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <radialGradient id="sbMorningGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.46" />
-          <stop offset="55%" stop-color="#FDBA74" stop-opacity="0.18" />
+          <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.44" />
+          <stop offset="55%" stop-color="#FDBA74" stop-opacity="0.16" />
           <stop offset="100%" stop-color="#FDBA74" stop-opacity="0" />
         </radialGradient>
         <radialGradient id="sbLampGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.72" />
-          <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.22" />
+          <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.68" />
+          <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.2" />
           <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
         </radialGradient>
       </defs>
 
       <g id="sbSunGroup" display="${theme.sunDisplay}">
-        <circle cx="556" cy="256" r="140" fill="url(#sbMorningGlow)" class="sb-pulse-soft" />
+        <circle cx="758" cy="252" r="145" fill="url(#sbMorningGlow)" class="sb-pulse-soft" />
       </g>
 
       <g id="sbMoonGroup" display="${theme.moonDisplay}">
-        <circle cx="935" cy="112" r="76" fill="url(#sbLampGlow)" opacity="0.38" />
+        <circle cx="1136" cy="126" r="78" fill="url(#sbLampGlow)" opacity="0.36" />
       </g>
 
       <g id="sbStarsGroup" opacity="${theme.starsOpacity}" class="sb-fade-layer">
-        <path class="sb-twinkle-a" d="M114 82 l3 7 l7 3 l-7 3 l-3 7 l-3-7 l-7-3 l7-3 z" fill="#FEF9C3" />
-        <path class="sb-twinkle-b" d="M254 58 l2.5 5.5 l5.5 2.5 l-5.5 2.5 l-2.5 5.5 l-2.5-5.5 l-5.5-2.5 l5.5-2.5 z" fill="#FDE68A" />
-        <path class="sb-twinkle-a" d="M456 64 l2.5 5.5 l5.5 2.5 l-5.5 2.5 l-2.5 5.5 l-2.5-5.5 l-5.5-2.5 l5.5-2.5 z" fill="#FEF9C3" />
-        <path class="sb-twinkle-b" d="M890 42 l3 6.5 l6.5 3 l-6.5 3 l-3 6.5 l-3-6.5 l-6.5-3 l6.5-3 z" fill="#FEF08A" />
-        <path class="sb-twinkle-a" d="M1092 50 l2.5 5.5 l5.5 2.5 l-5.5 2.5 l-2.5 5.5 l-2.5-5.5 l-5.5-2.5 l5.5-2.5 z" fill="#FEF9C3" />
+        <path class="sb-twinkle-a" d="M126 104 l3 7 l7 3 l-7 3 l-3 7 l-3-7 l-7-3 l7-3 z" fill="#FEF9C3" />
+        <path class="sb-twinkle-b" d="M408 82 l2.5 5.5 l5.5 2.5 l-5.5 2.5 l-2.5 5.5 l-2.5-5.5 l-5.5-2.5 l5.5-2.5 z" fill="#FDE68A" />
+        <path class="sb-twinkle-a" d="M680 68 l2.5 5.5 l5.5 2.5 l-5.5 2.5 l-2.5 5.5 l-2.5-5.5 l-5.5-2.5 l5.5-2.5 z" fill="#FEF9C3" />
+        <path class="sb-twinkle-b" d="M1270 112 l3 6.5 l6.5 3 l-6.5 3 l-3 6.5 l-3-6.5 l-6.5-3 l6.5-3 z" fill="#FEF08A" />
+        <path class="sb-twinkle-a" d="M1476 58 l3 6.5 l6.5 3 l-6.5 3 l-3 6.5 l-3-6.5 l-6.5-3 l6.5-3 z" fill="#FEF9C3" />
       </g>
 
       <g id="sbEveningGlowGroup" opacity="${theme.eveningGlowOpacity}" class="sb-fade-layer">
-        <circle cx="1028" cy="662" r="56" fill="url(#sbLampGlow)" class="sb-pulse-soft" />
-        <circle cx="114" cy="586" r="30" fill="url(#sbLampGlow)" class="sb-pulse-soft" />
-        <circle cx="348" cy="608" r="30" fill="url(#sbLampGlow)" class="sb-pulse-soft" />
-        <circle cx="998" cy="382" r="42" fill="url(#sbLampGlow)" class="sb-pulse-soft" />
+        <circle cx="1220" cy="662" r="56" fill="url(#sbLampGlow)" class="sb-pulse-soft" />
+        <circle cx="312" cy="585" r="28" fill="url(#sbLampGlow)" class="sb-pulse-soft" />
+        <circle cx="544" cy="612" r="28" fill="url(#sbLampGlow)" class="sb-pulse-soft" />
+        <circle cx="1192" cy="387" r="40" fill="url(#sbLampGlow)" class="sb-pulse-soft" />
       </g>
 
       <g class="sb-steam-group">
-        <circle class="sb-steam-1" cx="678" cy="212" r="10" fill="#FFFFFF" opacity="0.72" />
-        <circle class="sb-steam-2" cx="696" cy="196" r="13" fill="#FFFFFF" opacity="0.62" />
-        <circle class="sb-steam-3" cx="722" cy="184" r="9" fill="#FFFFFF" opacity="0.52" />
-        <circle class="sb-chimney-1" cx="1064" cy="542" r="8" fill="#FFFFFF" opacity="0.55" />
-        <circle class="sb-chimney-2" cx="1082" cy="524" r="11" fill="#FFFFFF" opacity="0.45" />
+        <circle class="sb-steam-1" cx="876" cy="204" r="10" fill="#FFFFFF" opacity="0.7" />
+        <circle class="sb-steam-2" cx="894" cy="188" r="13" fill="#FFFFFF" opacity="0.6" />
+        <circle class="sb-steam-3" cx="920" cy="176" r="9" fill="#FFFFFF" opacity="0.5" />
+        <circle class="sb-chimney-1" cx="1264" cy="534" r="8" fill="#FFFFFF" opacity="0.52" />
+        <circle class="sb-chimney-2" cx="1282" cy="516" r="11" fill="#FFFFFF" opacity="0.42" />
       </g>
 
       <g class="sb-river-shimmer-group">
-        <path class="sb-river-shimmer" d="M518 525 C445 552, 412 588, 360 618" fill="none" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round" opacity="0.34" />
-        <path class="sb-river-shimmer" d="M188 708 C154 756, 206 798, 286 854" fill="none" stroke="#E0F2FE" stroke-width="2.8" stroke-linecap="round" opacity="0.32" />
+        <path class="sb-river-shimmer" d="M708 525 C640 552, 608 588, 560 618" fill="none" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round" opacity="0.34" />
+        <path class="sb-river-shimmer" d="M388 712 C356 760, 404 804, 486 858" fill="none" stroke="#E0F2FE" stroke-width="2.8" stroke-linecap="round" opacity="0.32" />
       </g>
 
       <g class="sb-memory-sparkles">
-        <path class="sb-twinkle-a" d="M512 598 l3 7 l7 3 l-7 3 l-3 7 l-3-7 l-7-3 l7-3 z" fill="#FEF08A" />
-        <path class="sb-twinkle-b" d="M684 554 l3.5 8 l8 3.5 l-8 3.5 l-3.5 8 l-3.5-8 l-8-3.5 l8-3.5 z" fill="#FFFFFF" />
-        <path class="sb-twinkle-a" d="M604 522 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5-6 l-6-2.5 l6-2.5 z" fill="#FDE047" />
+        <path class="sb-twinkle-a" d="M712 598 l3 7 l7 3 l-7 3 l-3 7 l-3-7 l-7-3 l7-3 z" fill="#FEF08A" />
+        <path class="sb-twinkle-b" d="M884 554 l3.5 8 l8 3.5 l-8 3.5 l-3.5 8 l-3.5-8 l-8-3.5 l8-3.5 z" fill="#FFFFFF" />
+        <path class="sb-twinkle-a" d="M804 522 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5-6 l-6-2.5 l6-2.5 z" fill="#FDE047" />
       </g>
     </svg>`;
 }
