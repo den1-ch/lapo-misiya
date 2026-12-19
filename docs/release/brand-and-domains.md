@@ -153,7 +153,7 @@
 
 ### Дашборд Grafana (версіонований у Git)
 
-- Файл конфігурації (Grafana `13.4.0`, `dashboard.grafana.app/v2`, datasource `vertamedia-clickhouse-datasource`): **`docs/release/grafana-lapo-misiya-activity.json`**.
+- Файл конфігурації (Grafana `13.4.0`, `dashboard.grafana.app/v2`, datasource `vertamedia-clickhouse-datasource`, усі 10 панелей підключені до верхнього Time Picker через `toDateTime(${__from:date:seconds})` .. `toDateTime(${__to:date:seconds})`): **`docs/release/grafana-lapo-misiya-activity.json`**.
 - **Як оновити наявний дашборд у Grafana:**
   1. Відкрийте дашборд **«Лапо-Місія — Web / PWA Activity»** у Grafana.
   2. Натисніть **Edit → Settings (⚙️) → JSON Model**.

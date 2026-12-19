@@ -48,8 +48,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= NOW() - INTERVAL '30' DAY",
-                        "rawQuery": "SELECT SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= NOW() - INTERVAL '30' DAY"
+                        "query": "SELECT SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})",
+                        "rawQuery": "SELECT SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})"
                       },
                       "version": "v0"
                     },
@@ -64,7 +64,7 @@
           "description": "",
           "id": 1,
           "links": [],
-          "title": "Усього відкриттів (30 днів)",
+          "title": "Усього відкриттів",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",
@@ -133,8 +133,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT SUM(_sample_interval) AS new_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND timestamp >= NOW() - INTERVAL '30' DAY",
-                        "rawQuery": "SELECT SUM(_sample_interval) AS new_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND timestamp >= NOW() - INTERVAL '30' DAY"
+                        "query": "SELECT SUM(_sample_interval) AS new_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})",
+                        "rawQuery": "SELECT SUM(_sample_interval) AS new_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})"
                       },
                       "version": "v0"
                     },
@@ -149,7 +149,7 @@
           "description": "Перші запуски на пристрої (з версії v6.12)",
           "id": 5,
           "links": [],
-          "title": "Нові користувачі (30 днів)",
+          "title": "Нові користувачі",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",
@@ -218,8 +218,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT blob2 AS mode, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY mode\nORDER BY opens DESC",
-                        "rawQuery": "SELECT blob2 AS mode, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY mode\nORDER BY opens DESC"
+                        "query": "SELECT blob2 AS mode, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY mode\nORDER BY opens DESC",
+                        "rawQuery": "SELECT blob2 AS mode, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY mode\nORDER BY opens DESC"
                       },
                       "version": "v0"
                     },
@@ -234,7 +234,7 @@
           "description": "",
           "id": 2,
           "links": [],
-          "title": "Режим запуску: PWA vs Web (30 днів)",
+          "title": "Режим запуску: PWA vs Web",
           "vizConfig": {
             "group": "piechart",
             "kind": "VizConfig",
@@ -310,8 +310,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT blob5 AS visitor, SUM(if(blob5 = 'new', _sample_interval, _sample_interval * double1)) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY visitor\nORDER BY opens DESC",
-                        "rawQuery": "SELECT blob5 AS visitor, SUM(if(blob5 = 'new', _sample_interval, _sample_interval * double1)) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY visitor\nORDER BY opens DESC"
+                        "query": "SELECT blob5 AS visitor, SUM(if(blob5 = 'new', _sample_interval, _sample_interval * double1)) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY visitor\nORDER BY opens DESC",
+                        "rawQuery": "SELECT blob5 AS visitor, SUM(if(blob5 = 'new', _sample_interval, _sample_interval * double1)) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY visitor\nORDER BY opens DESC"
                       },
                       "version": "v0"
                     },
@@ -326,7 +326,7 @@
           "description": "Розподіл перших (new) та повторних (existing) відкриттів",
           "id": 6,
           "links": [],
-          "title": "Нові vs Повторні відкриття (30 днів)",
+          "title": "Нові vs Повторні відкриття",
           "vizConfig": {
             "group": "piechart",
             "kind": "VizConfig",
@@ -432,8 +432,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT blob6 AS source, SUM(_sample_interval) AS new_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND blob6 != ''\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY source\nORDER BY new_opens DESC",
-                        "rawQuery": "SELECT blob6 AS source, SUM(_sample_interval) AS new_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND blob6 != ''\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY source\nORDER BY new_opens DESC"
+                        "query": "SELECT blob6 AS source, SUM(_sample_interval) AS new_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND blob6 != ''\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY source\nORDER BY new_opens DESC",
+                        "rawQuery": "SELECT blob6 AS source, SUM(_sample_interval) AS new_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND blob6 != ''\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY source\nORDER BY new_opens DESC"
                       },
                       "version": "v0"
                     },
@@ -448,7 +448,7 @@
           "description": "Джерела перших відкриттів: facebook, youtube, other, direct",
           "id": 7,
           "links": [],
-          "title": "Джерела нових користувачів (30 днів)",
+          "title": "Джерела нових користувачів",
           "vizConfig": {
             "group": "piechart",
             "kind": "VizConfig",
@@ -584,8 +584,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT toDate(timestamp) AS day, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY day\nORDER BY day ASC",
-                        "rawQuery": "SELECT toDate(timestamp) AS day, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY day\nORDER BY day ASC"
+                        "query": "SELECT toDate(timestamp) AS day, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY day\nORDER BY day ASC",
+                        "rawQuery": "SELECT toDate(timestamp) AS day, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY day\nORDER BY day ASC"
                       },
                       "version": "v0"
                     },
@@ -600,7 +600,7 @@
           "description": "",
           "id": 3,
           "links": [],
-          "title": "Відкриття по днях (30 днів)",
+          "title": "Відкриття по днях",
           "vizConfig": {
             "group": "barchart",
             "kind": "VizConfig",
@@ -695,8 +695,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT toDate(timestamp) AS day,\n  SUM(if(blob5 = 'new', _sample_interval, 0)) AS new_opens,\n  SUM(if(blob5 = 'existing', _sample_interval * double1, 0)) AS existing_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY day\nORDER BY day ASC",
-                        "rawQuery": "SELECT toDate(timestamp) AS day,\n  SUM(if(blob5 = 'new', _sample_interval, 0)) AS new_opens,\n  SUM(if(blob5 = 'existing', _sample_interval * double1, 0)) AS existing_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY day\nORDER BY day ASC"
+                        "query": "SELECT toDate(timestamp) AS day,\n  SUM(if(blob5 = 'new', _sample_interval, 0)) AS new_opens,\n  SUM(if(blob5 = 'existing', _sample_interval * double1, 0)) AS existing_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY day\nORDER BY day ASC",
+                        "rawQuery": "SELECT toDate(timestamp) AS day,\n  SUM(if(blob5 = 'new', _sample_interval, 0)) AS new_opens,\n  SUM(if(blob5 = 'existing', _sample_interval * double1, 0)) AS existing_opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY day\nORDER BY day ASC"
                       },
                       "version": "v0"
                     },
@@ -711,7 +711,7 @@
           "description": "Щоденний розріз перших та повторних відкриттів (з v6.12)",
           "id": 8,
           "links": [],
-          "title": "Нові vs Повторні по днях (30 днів)",
+          "title": "Нові vs Повторні по днях",
           "vizConfig": {
             "group": "barchart",
             "kind": "VizConfig",
@@ -831,8 +831,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT toDate(timestamp) AS day,\n  SUM(if(blob6 = 'facebook', _sample_interval, 0)) AS facebook,\n  SUM(if(blob6 = 'youtube', _sample_interval, 0)) AS youtube,\n  SUM(if(blob6 = 'other', _sample_interval, 0)) AS other,\n  SUM(if(blob6 = 'direct', _sample_interval, 0)) AS direct\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY day\nORDER BY day ASC",
-                        "rawQuery": "SELECT toDate(timestamp) AS day,\n  SUM(if(blob6 = 'facebook', _sample_interval, 0)) AS facebook,\n  SUM(if(blob6 = 'youtube', _sample_interval, 0)) AS youtube,\n  SUM(if(blob6 = 'other', _sample_interval, 0)) AS other,\n  SUM(if(blob6 = 'direct', _sample_interval, 0)) AS direct\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY day\nORDER BY day ASC"
+                        "query": "SELECT toDate(timestamp) AS day,\n  SUM(if(blob6 = 'facebook', _sample_interval, 0)) AS facebook,\n  SUM(if(blob6 = 'youtube', _sample_interval, 0)) AS youtube,\n  SUM(if(blob6 = 'other', _sample_interval, 0)) AS other,\n  SUM(if(blob6 = 'direct', _sample_interval, 0)) AS direct\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY day\nORDER BY day ASC",
+                        "rawQuery": "SELECT toDate(timestamp) AS day,\n  SUM(if(blob6 = 'facebook', _sample_interval, 0)) AS facebook,\n  SUM(if(blob6 = 'youtube', _sample_interval, 0)) AS youtube,\n  SUM(if(blob6 = 'other', _sample_interval, 0)) AS other,\n  SUM(if(blob6 = 'direct', _sample_interval, 0)) AS direct\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 = 'new'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY day\nORDER BY day ASC"
                       },
                       "version": "v0"
                     },
@@ -847,7 +847,7 @@
           "description": "Нові користувачі по днях за джерелами (facebook, youtube, other, direct)",
           "id": 9,
           "links": [],
-          "title": "Джерела нових по днях (30 днів)",
+          "title": "Джерела нових по днях",
           "vizConfig": {
             "group": "barchart",
             "kind": "VizConfig",
@@ -989,8 +989,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT blob2 AS mode, blob5 AS visitor, blob6 AS source, SUM(_sample_interval) AS events, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY mode, visitor, source\nORDER BY opens DESC\nLIMIT 50",
-                        "rawQuery": "SELECT blob2 AS mode, blob5 AS visitor, blob6 AS source, SUM(_sample_interval) AS events, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY mode, visitor, source\nORDER BY opens DESC\nLIMIT 50"
+                        "query": "SELECT blob2 AS mode, blob5 AS visitor, blob6 AS source, SUM(_sample_interval) AS events, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY mode, visitor, source\nORDER BY opens DESC\nLIMIT 50",
+                        "rawQuery": "SELECT blob2 AS mode, blob5 AS visitor, blob6 AS source, SUM(_sample_interval) AS events, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND blob5 != ''\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY mode, visitor, source\nORDER BY opens DESC\nLIMIT 50"
                       },
                       "version": "v0"
                     },
@@ -1005,7 +1005,7 @@
           "description": "Детальний розріз за режимом, типом користувача та джерелом",
           "id": 10,
           "links": [],
-          "title": "Режим × Тип × Джерело (30 днів)",
+          "title": "Режим × Тип × Джерело",
           "vizConfig": {
             "group": "table",
             "kind": "VizConfig",
@@ -1091,8 +1091,8 @@
                       "kind": "DataQuery",
                       "spec": {
                         "format": "table",
-                        "query": "SELECT blob3 AS version, blob4 AS country, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY version, country\nORDER BY opens DESC\nLIMIT 50",
-                        "rawQuery": "SELECT blob3 AS version, blob4 AS country, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= NOW() - INTERVAL '30' DAY\nGROUP BY version, country\nORDER BY opens DESC\nLIMIT 50"
+                        "query": "SELECT blob3 AS version, blob4 AS country, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY version, country\nORDER BY opens DESC\nLIMIT 50",
+                        "rawQuery": "SELECT blob3 AS version, blob4 AS country, SUM(_sample_interval * double1) AS opens\nFROM lapo_misiya_activity\nWHERE blob1 = 'open'\n  AND timestamp >= toDateTime(${__from:date:seconds})\n  AND timestamp <= toDateTime(${__to:date:seconds})\nGROUP BY version, country\nORDER BY opens DESC\nLIMIT 50"
                       },
                       "version": "v0"
                     },
@@ -1107,7 +1107,7 @@
           "description": "",
           "id": 4,
           "links": [],
-          "title": "Версії та країни (30 днів)",
+          "title": "Версії та країни",
           "vizConfig": {
             "group": "table",
             "kind": "VizConfig",
