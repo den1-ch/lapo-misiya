@@ -15,7 +15,6 @@ export interface StorybookStationConfig {
   title: string;
   quickShort: string;
   quickFull: string;
-  speech: string;
   leftPct: number;
   topPct: number;
   widthPct: number;
@@ -27,7 +26,6 @@ export interface StorybookStationConfig {
 export interface StorybookTodTheme {
   key: StorybookTodKey;
   label: string;
-  greeting: string;
   iconSvg: string;
   backdropUrl: string;
   sunDisplay: 'inline' | 'none';
@@ -37,21 +35,16 @@ export interface StorybookTodTheme {
 }
 
 export const STORYBOOK_BACKDROP_URLS: Record<StorybookTodKey, string> = {
-  morning: 'assets/storybook/valley_storybook_morning_v2.webp',
-  day: 'assets/storybook/valley_storybook_day_v2.webp',
-  evening: 'assets/storybook/valley_storybook_evening_v2.webp',
+  morning: 'assets/storybook/valley_storybook_morning_v3.webp',
+  day: 'assets/storybook/valley_storybook_day_v3.webp',
+  evening: 'assets/storybook/valley_storybook_evening_v3.webp',
 };
 
+// Лапки Тосі стоять точно посередині сонячної піщаної стежки між «Пам’яттю», «Словами» й «Альбомом»
 export const STORYBOOK_DOGGY_POS = {
-  leftPct: 39.8,
-  topPct: 52.0,
+  leftPct: 61.5,
+  topPct: 58.6,
 } as const;
-
-export const STORYBOOK_DOGGY_CHEERS: ReadonlyArray<string> = [
-  'Гав! Обери пригоду! 🐾',
-  'Пограймо разом! ✨',
-  'Я поруч, друже! 💛',
-];
 
 const SB_ICON_SUN =
   '<svg class="sb-inline-svg" viewBox="0 0 24 24" aria-hidden="true">' +
@@ -85,7 +78,6 @@ export const STORYBOOK_TOD_THEMES: Record<StorybookTodKey, StorybookTodTheme> = 
   morning: {
     key: 'morning',
     label: 'Ранок',
-    greeting: 'Доброго ранку, друже! 🌅',
     iconSvg: SB_ICON_MORNING,
     backdropUrl: STORYBOOK_BACKDROP_URLS.morning,
     sunDisplay: 'inline',
@@ -96,7 +88,6 @@ export const STORYBOOK_TOD_THEMES: Record<StorybookTodKey, StorybookTodTheme> = 
   day: {
     key: 'day',
     label: 'День',
-    greeting: 'Куди вирушимо, друже?',
     iconSvg: SB_ICON_SUN,
     backdropUrl: STORYBOOK_BACKDROP_URLS.day,
     sunDisplay: 'none',
@@ -107,7 +98,6 @@ export const STORYBOOK_TOD_THEMES: Record<StorybookTodKey, StorybookTodTheme> = 
   evening: {
     key: 'evening',
     label: 'Вечір',
-    greeting: 'Затишного вечора! ✨',
     iconSvg: SB_ICON_EVENING,
     backdropUrl: STORYBOOK_BACKDROP_URLS.evening,
     sunDisplay: 'none',
@@ -169,7 +159,6 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Місток складів',
     quickShort: '1. Місток',
     quickFull: '1. Місток складів',
-    speech: 'Ура! Лагодимо місток!',
     leftPct: 26.2,
     topPct: 68.8,
     widthPct: 18.5,
@@ -182,7 +171,6 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Повітряні кульки',
     quickShort: '2. Кульки',
     quickFull: '2. Повітряні кульки',
-    speech: 'Ловімо кульки в небі!',
     leftPct: 29.0,
     topPct: 34.5,
     widthPct: 17.5,
@@ -195,7 +183,6 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Складовий потяг',
     quickShort: '3. Потяг',
     quickFull: '3. Складовий потяг',
-    speech: 'Чух-чух! Потяг чекає!',
     leftPct: 58.0,
     topPct: 30.0,
     widthPct: 19.0,
@@ -208,7 +195,6 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Склади слово',
     quickShort: '4. Слова',
     quickFull: '4. Склади слово',
-    speech: 'Складемо слово разом!',
     leftPct: 74.0,
     topPct: 44.8,
     widthPct: 17.5,
@@ -221,7 +207,6 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Пам’ять',
     quickShort: '5. Пам’ять',
     quickFull: '5. Пам’ять',
-    speech: 'Шукаймо веселі пари!',
     leftPct: 50.0,
     topPct: 72.2,
     widthPct: 18.5,
@@ -235,7 +220,6 @@ export const STORYBOOK_STATIONS: ReadonlyArray<StorybookStationConfig> = [
     title: 'Альбом друзів',
     quickShort: '6. Альбом',
     quickFull: '6. Альбом друзів',
-    speech: 'Гляньмо наші наліпки!',
     leftPct: 76.0,
     topPct: 72.4,
     widthPct: 18.0,

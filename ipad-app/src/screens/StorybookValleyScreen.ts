@@ -14,10 +14,8 @@ import {
   buildStorybookOverlaySvg,
   buildStorybookQuickbarHtml,
   STORYBOOK_BACKDROP_URLS,
-  STORYBOOK_DOGGY_CHEERS,
   STORYBOOK_DOGGY_POS,
   STORYBOOK_STAR_ICON_SVG,
-  STORYBOOK_STATIONS,
   STORYBOOK_TOD_THEMES,
   StorybookStationKey,
   StorybookTodKey,
@@ -43,14 +41,12 @@ export class StorybookValleyScreen implements AppScreen {
   private rootEl: HTMLDivElement | null = null;
   private mascot: PuppyMascotCanvas | null = null;
   private valleyMascot: PuppyMascotCanvas | null = null;
-  private doggyBubbleEl: HTMLSpanElement | null = null;
   private ambient: StorybookAmbientCanvas | null = null;
   private currentTodKey: StorybookTodKey = 'day';
   private launchTimerId: number | null = null;
   private isLaunching: boolean = false;
   private isDestroyed: boolean = false;
   private lastTapMs: number = 0;
-  private doggyCheerIdx: number = 0;
 
   constructor(ctx: AppContext) {
     this.ctx = ctx;
@@ -89,7 +85,6 @@ export class StorybookValleyScreen implements AppScreen {
         ${buildStorybookOverlaySvg(initialTheme)}
         <div class="sb-hotspots-layer">${buildStorybookHotspotsHtml()}</div>
         <button id="sb-valley-doggy" type="button" class="sb-valley-doggy" aria-label="Цуценя Тося на стежці" style="left:${STORYBOOK_DOGGY_POS.leftPct}%;top:${STORYBOOK_DOGGY_POS.topPct}%;">
-          <span id="sb-doggy-bubble" class="sb-doggy-bubble">${initialTheme.greeting}</span>
           <span class="sb-doggy-body">
             <span class="sb-doggy-shadow" aria-hidden="true"></span>
             <span id="sb-doggy-canvas-host" class="sb-doggy-canvas-host"></span>
@@ -155,8 +150,7 @@ export class StorybookValleyScreen implements AppScreen {
 
     const doggyBtn = stageWrap.querySelector('#sb-valley-doggy') as HTMLButtonElement;
     const doggyHost = stageWrap.querySelector('#sb-doggy-canvas-host') as HTMLSpanElement;
-    this.doggyBubbleEl = stageWrap.querySelector('#sb-doggy-bubble') as HTMLSpanElement;
-    this.valleyMascot = new PuppyMascotCanvas(90);
+    this.valleyMascot = new PuppyMascotCanvas(84);
     this.valleyMascot.mount(doggyHost);
     JuicySpring.attachSubtle(doggyHost, true);
 
@@ -179,9 +173,6 @@ export class StorybookValleyScreen implements AppScreen {
       this.mascot?.celebrate(2200);
       this.valleyMascot?.celebrate(2200);
       JuicySpring.bounceJoyfully(sourceEl === doggyBtn ? doggyHost : tosiaBtn);
-      const cheer = STORYBOOK_DOGGY_CHEERS[this.doggyCheerIdx % STORYBOOK_DOGGY_CHEERS.length];
-      this.doggyCheerIdx += 1;
-      if (this.doggyBubbleEl) this.doggyBubbleEl.textContent = cheer;
       this.burstAroundElement(sourceEl, 32);
     };
 
@@ -298,7 +289,6 @@ export class StorybookValleyScreen implements AppScreen {
     const labelEl = this.rootEl.querySelector('#sb-tod-label');
     if (iconEl) iconEl.innerHTML = theme.iconSvg;
     if (labelEl) labelEl.textContent = theme.label;
-    if (this.doggyBubbleEl) this.doggyBubbleEl.textContent = theme.greeting;
 
     this.ambient?.setMode(key);
   }
@@ -338,11 +328,6 @@ export class StorybookValleyScreen implements AppScreen {
     this.highlightStation(key);
     this.burstAroundElement(sourceEl, 26);
 
-    const stationMeta = STORYBOOK_STATIONS.find((s) => s.key === key);
-    if (stationMeta && this.doggyBubbleEl) {
-      this.doggyBubbleEl.textContent = stationMeta.speech;
-    }
-
     try {
       if (typeof this.ctx.soundManager.playPop === 'function') {
         this.ctx.soundManager.playPop();
@@ -375,7 +360,6 @@ export class StorybookValleyScreen implements AppScreen {
     this.ambient = null;
     this.valleyMascot?.destroy();
     this.valleyMascot = null;
-    this.doggyBubbleEl = null;
     this.mascot?.destroy();
     this.mascot = null;
     this.rootEl?.remove();

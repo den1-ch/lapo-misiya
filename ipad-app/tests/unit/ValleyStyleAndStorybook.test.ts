@@ -314,20 +314,17 @@ describe('StorybookValleyScreen та StorybookAmbientCanvas (6 станцій, 3
     (stage.querySelector('#btn-hero-tosia') as HTMLButtonElement).click();
     expect(ctx.soundManager.playRandomPraise).toHaveBeenCalledTimes(1);
 
-    // Регресія bug-20261218-200133: жива Тося на стежці Долини (#sb-valley-doggy) + бульбашка (#sb-doggy-bubble)
+    // Регресія bug-20261218-200133 + bug-20261218-202012: жива Тося на стежці (#sb-valley-doggy) без бульбашки
     const valleyDoggy = stage.querySelector('#sb-valley-doggy') as HTMLButtonElement;
-    const doggyBubble = stage.querySelector('#sb-doggy-bubble') as HTMLSpanElement;
     expect(valleyDoggy).not.toBeNull();
-    expect(doggyBubble).not.toBeNull();
+    expect(stage.querySelector('#sb-doggy-bubble')).toBeNull();
     valleyDoggy.click();
     expect(ctx.soundManager.playRandomPraise).toHaveBeenCalledTimes(2);
-    expect(doggyBubble.textContent?.length).toBeGreaterThan(4);
 
-    // Швидкий подвійний клік по станції «Пам’ять» запускає навігацію лише 1 раз і оновлює бульбашку Тосі
+    // Швидкий подвійний клік по станції «Пам’ять» запускає навігацію лише 1 раз
     const memBtn = stage.querySelector('#sb-station-memory') as HTMLButtonElement;
     memBtn.click();
     memBtn.click();
-    expect(doggyBubble.textContent).toContain('пари');
     vi.advanceTimersByTime(150);
     expect(ctx.navigate).toHaveBeenCalledTimes(1);
     expect(ctx.navigate).toHaveBeenCalledWith(ScreenId.MEMORY);

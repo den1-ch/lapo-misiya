@@ -30,8 +30,8 @@ android {
         applicationId "com.orbitatomlab.lapomisiya"
         minSdk 26
         targetSdk 36
-        versionCode 61
-        versionName "6.9"
+        versionCode 62
+        versionName "6.10"
 
         vectorDrawables.useSupportLibrary = true
         manifestPlaceholders = [appLabel: "@string/app_name"]
