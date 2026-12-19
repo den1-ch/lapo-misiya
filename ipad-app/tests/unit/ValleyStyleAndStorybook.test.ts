@@ -8,6 +8,10 @@ import {
   ValleyStylePreferences,
 } from '../../src/data/ValleyStylePreferences';
 import { ParentDashboardModal } from '../../src/screens/ParentDashboardModal';
+import { AppContext, ScreenId } from '../../src/screens/ScreenRouter';
+import { StorybookValleyScreen } from '../../src/screens/StorybookValleyScreen';
+import { StorybookAmbientCanvas } from '../../src/views/StorybookAmbientCanvas';
+import { STORYBOOK_STATIONS } from '../../src/views/StorybookValleyScene';
 import { ValleyStyleSettingsSection } from '../../src/views/ValleyStyleSettingsSection';
 
 function createMemoryStorage(): KeyValueStorageAdapter {
@@ -15,6 +19,54 @@ function createMemoryStorage(): KeyValueStorageAdapter {
   return {
     getItem: (k) => (map.has(k) ? map.get(k)! : null),
     setItem: (k, v) => void map.set(k, v),
+  };
+}
+
+function makeCanvas2dStub(): CanvasRenderingContext2D {
+  return new Proxy(
+    {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      ellipse: vi.fn(),
+      fill: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      measureText: (t: string) => ({ width: t.length * 9 }),
+    } as Record<string, unknown>,
+    {
+      get(target, prop: string) {
+        if (prop in target) return target[prop];
+        return () => {};
+      },
+    }
+  ) as unknown as CanvasRenderingContext2D;
+}
+
+function createFakeAppContext(): AppContext {
+  const sm = new SoundManager();
+  vi.spyOn(sm, 'playPop').mockImplementation(() => {});
+  vi.spyOn(sm, 'playEffect').mockImplementation(() => {});
+  vi.spyOn(sm, 'playEffectPitched').mockImplementation(() => {});
+  vi.spyOn(sm, 'playRandomPraise').mockImplementation(() => {});
+  vi.spyOn(sm, 'cancelPendingSequences').mockImplementation(() => {});
+  vi.spyOn(sm, 'stopLoop').mockImplementation(() => {});
+  const pm = new ProgressManager(createMemoryStorage());
+  pm.addStar();
+  pm.addStar();
+  return {
+    soundManager: sm,
+    progressManager: pm,
+    confetti: { burstAt: vi.fn() } as unknown as AppContext['confetti'],
+    bubbleParty: { startParty: vi.fn(), stopParty: vi.fn() } as unknown as AppContext['bubbleParty'],
+    navigate: vi.fn(),
+    openParentGate: vi.fn(),
   };
 }
 
@@ -43,7 +95,6 @@ describe('ValleyStylePreferences (feature flag + ізоляція від paw_rea
     expect(parseValleyStyleQuery('?qa=1&VALLEY=StoryBook&lang=uk')).toBe('storybook');
     expect(parseValleyStyleQuery('?valley=classic')).toBe('classic');
     expect(parseValleyStyleQuery('?a&&valley=%73torybook')).toBe('storybook');
-    // Пошкоджений percent-encoding не падає
     expect(parseValleyStyleQuery('?valley=%E0%A4%A&valley=classic')).toBe('classic');
   });
 
@@ -60,14 +111,12 @@ describe('ValleyStylePreferences (feature flag + ізоляція від paw_rea
     expect(prefs.getSavedStyle()).toBe('storybook');
     expect(prefs.isStorybook()).toBe(true);
 
-    // Query ?valley=classic тимчасово перекриває збережений storybook у межах сесії
     const previewClassic = new ValleyStylePreferences(store, '?qa=1&valley=classic');
     expect(previewClassic.getSavedStyle()).toBe('storybook');
     expect(previewClassic.getQueryOverride()).toBe('classic');
     expect(previewClassic.getEffectiveStyle()).toBe('classic');
     expect(previewClassic.isStorybook()).toBe(false);
 
-    // Явне перемикання через setStyle скидає session query-оверрайд і одразу застосовує новий вибір
     previewClassic.setStyle('storybook');
     expect(previewClassic.getQueryOverride()).toBeNull();
     expect(previewClassic.getEffectiveStyle()).toBe('storybook');
@@ -91,7 +140,6 @@ describe('ValleyStylePreferences (feature flag + ізоляція від paw_rea
     safePrefs.setStyle('storybook');
     expect(safePrefs.getEffectiveStyle()).toBe('storybook');
 
-    // Ізоляція від продакшн-ключів прогресу та сімейних фото
     const pm = new ProgressManager();
     pm.addStar();
     pm.unlockWordSticker('МАМА');
@@ -158,7 +206,6 @@ describe('ValleyStyleSettingsSection та перемикач у ParentDashboardM
     const modal = new ParentDashboardModal(sm, pm, onChanged);
 
     modal.openMathGate();
-    // До шлюзу перемикача немає в DOM
     expect(document.querySelector('#btn-toggle-valley-style')).toBeNull();
 
     const answer = String(solveGateEquation(document.querySelector('#math-equation-display')?.textContent || ''));
@@ -177,5 +224,126 @@ describe('ValleyStyleSettingsSection та перемикач у ParentDashboardM
     expect(pm.getStars()).toBe(1);
 
     modal.close();
+  });
+});
+
+describe('StorybookValleyScreen та StorybookAmbientCanvas (6 станцій, 3 пори доби, дедуплікація)', () => {
+  afterEach(() => {
+    StorybookValleyScreen.resetSessionTimeOfDay();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  it('рендерить усі 6 станцій, 6 кнопок quickbar, HUD без версії та підтримує цикл Ранок → День → Вечір із sessionTodKey', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(makeCanvas2dStub());
+    vi.spyOn(Date.prototype, 'getHours').mockReturnValue(21);
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+
+    const stage = document.createElement('div');
+    document.body.appendChild(stage);
+    const ctx = createFakeAppContext();
+    const screen = new StorybookValleyScreen(ctx);
+    screen.mount(stage);
+
+    expect(STORYBOOK_STATIONS.length).toBe(6);
+    expect(stage.querySelectorAll('.sb-station-hotspot').length).toBe(6);
+    expect(stage.querySelectorAll('.sb-quick-pill').length).toBe(6);
+    expect(stage.querySelector('#app-version-badge')).toBeNull();
+    expect(stage.querySelector('#valley-stars-val')?.textContent).toBe('2');
+
+    // Усі 6 чинних українських підписів наявні
+    const textAll = stage.textContent || '';
+    for (const label of ['Місток складів', 'Повітряні кульки', 'Складовий потяг', 'Склади слово', 'Пам’ять', 'Альбом друзів']) {
+      expect(textAll).toContain(label);
+    }
+
+    // Стартовий час доби 21:00 → Вечір
+    expect(stage.querySelector('#sb-bg-evening')?.classList.contains('is-active')).toBe(true);
+    expect(stage.querySelector('#sb-bg-day')?.classList.contains('is-active')).toBe(false);
+    expect(stage.querySelector('#sbMoonGroup')?.getAttribute('display')).toBe('inline');
+    expect(stage.querySelector('#sbSunGroup')?.getAttribute('display')).toBe('none');
+    expect(stage.querySelector('#sb-tod-label')?.textContent).toBe('Вечір');
+
+    // Вечір → Ранок → День
+    const todBtn = stage.querySelector('#btn-time-of-day') as HTMLButtonElement;
+    todBtn.click();
+    expect(stage.querySelector('#sb-tod-label')?.textContent).toBe('Ранок');
+    expect(stage.querySelector('#sb-bg-morning')?.classList.contains('is-active')).toBe(true);
+    expect(stage.querySelector('#sbSunGroup')?.getAttribute('display')).toBe('inline');
+    expect(stage.querySelector('#sbMoonGroup')?.getAttribute('display')).toBe('none');
+
+    // Перемонтування зберігає sessionTodKey = 'morning'
+    screen.destroy();
+    const screen2 = new StorybookValleyScreen(ctx);
+    screen2.mount(stage);
+    expect(stage.querySelector('#sb-tod-label')?.textContent).toBe('Ранок');
+    expect(stage.querySelector('#sb-bg-morning')?.classList.contains('is-active')).toBe(true);
+
+    (stage.querySelector('#btn-time-of-day') as HTMLButtonElement).click();
+    expect(stage.querySelector('#sb-tod-label')?.textContent).toBe('День');
+    expect(stage.querySelector('#sb-bg-day')?.classList.contains('is-active')).toBe(true);
+
+    // onerror на фоновому WebP безпечно ховає зламану іконку
+    const dayImg = stage.querySelector('#sb-bg-day') as HTMLImageElement;
+    expect(typeof dayImg.onerror).toBe('function');
+    dayImg.onerror?.(new Event('error'));
+    expect(dayImg.style.display).toBe('none');
+
+    screen2.destroy();
+  });
+
+  it('дедуплікує швидкі подвійні кліки по станції та підтримує Тосю, Батьківський шлюз і Зірочки', () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(makeCanvas2dStub());
+    vi.spyOn(Date.prototype, 'getHours').mockReturnValue(13);
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+
+    const stage = document.createElement('div');
+    document.body.appendChild(stage);
+    const ctx = createFakeAppContext();
+    const screen = new StorybookValleyScreen(ctx);
+    screen.mount(stage);
+
+    (stage.querySelector('#btn-parent-lock') as HTMLButtonElement).click();
+    expect(ctx.openParentGate).toHaveBeenCalledTimes(1);
+
+    (stage.querySelector('#btn-hero-tosia') as HTMLButtonElement).click();
+    expect(ctx.soundManager.playRandomPraise).toHaveBeenCalledTimes(1);
+
+    // Швидкий подвійний клік по станції «Пам’ять» запускає навігацію лише 1 раз
+    const memBtn = stage.querySelector('#sb-station-memory') as HTMLButtonElement;
+    memBtn.click();
+    memBtn.click();
+    vi.advanceTimersByTime(150);
+    expect(ctx.navigate).toHaveBeenCalledTimes(1);
+    expect(ctx.navigate).toHaveBeenCalledWith(ScreenId.MEMORY);
+
+    // Після паузи клік по зірочках відкриває Альбом друзів
+    vi.advanceTimersByTime(400);
+    (stage.querySelector('#btn-valley-stars') as HTMLButtonElement).click();
+    vi.advanceTimersByTime(150);
+    expect(ctx.navigate).toHaveBeenCalledWith(ScreenId.STICKERS);
+
+    screen.destroy();
+  });
+
+  it('StorybookAmbientCanvas безпечно працює при ctx === null і чисто відписується у destroy()', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const ambient = new StorybookAmbientCanvas();
+    ambient.mount(host, 'evening');
+    ambient.setMode('morning');
+    ambient.spawnBurstAt(100, 100);
+    ambient.resize();
+    ambient.destroy();
+    expect(host.querySelector('canvas')).toBeNull();
   });
 });
