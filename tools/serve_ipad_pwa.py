@@ -260,6 +260,7 @@ class IPadPwaHandler(http.server.SimpleHTTPRequestHandler):
         ".js": "application/javascript; charset=utf-8",
         ".css": "text/css; charset=utf-8",
         ".svg": "image/svg+xml; charset=utf-8",
+        ".webp": "image/webp",
         ".m4a": "audio/mp4",
         ".wav": "audio/wav",
         ".png": "image/png",

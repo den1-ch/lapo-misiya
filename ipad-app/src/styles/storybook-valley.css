@@ -1,0 +1,48 @@
+/* ==========================================================================
+   «Лапо-Місія» — Експериментальна «Казкова Долина Пригод» (storybook)
+   та секція перемикача стилю в Батьківському куточку
+   ========================================================================== */
+
+.parent-valley-style-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%);
+  border: 2px solid #FCD34D;
+  border-radius: 22px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+
+.parent-valley-style-title {
+  font-size: 17px;
+  color: #92400E;
+}
+
+.parent-valley-style-sub {
+  font-size: 13px;
+  color: #78350F;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.parent-valley-style-btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  border: 2px solid #F59E0B;
+  background: #FFFFFF;
+  color: #92400E;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.parent-valley-style-btn.active {
+  background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+  border-color: #B45309;
+  color: #FFFFFF;
+}

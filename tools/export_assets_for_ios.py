@@ -38,6 +38,7 @@ SHARED_RAW_AUDIO_DIR = SHARED_DIR / "res" / "raw"
 SHARED_WEB_AUDIO_DIR = SHARED_DIR / "web-audio"
 SHARED_SVG_DIR = SHARED_DIR / "svg"
 SHARED_ICONS_DIR = SHARED_DIR / "icons"
+SHARED_STORYBOOK_DIR = SHARED_DIR / "storybook"
 
 AFCONVERT_BIN = Path("/usr/bin/afconvert")
 REQUIRED_ICONS = (
@@ -51,6 +52,7 @@ REQUIRED_ICONS = (
 IPAD_PUBLIC_DIR = REPO_ROOT / "ipad-app" / "public"
 IPAD_SVG_OUT_DIR = IPAD_PUBLIC_DIR / "assets" / "svg"
 IPAD_AUDIO_OUT_DIR = IPAD_PUBLIC_DIR / "assets" / "audio"
+IPAD_STORYBOOK_OUT_DIR = IPAD_PUBLIC_DIR / "assets" / "storybook"
 IPAD_ICONS_OUT_DIR = IPAD_PUBLIC_DIR / "icons"
 
 
@@ -779,6 +781,16 @@ def main() -> None:
         if icon_file.is_file():
             shutil.copy2(icon_file, IPAD_ICONS_OUT_DIR / icon_file.name)
 
+    # 3b. Копіюємо оптимізовані WebP-ілюстрації Казкової Долини (shared-assets/storybook/ ➔ ipad-app/public/assets/storybook/)
+    storybook_files = sorted(SHARED_STORYBOOK_DIR.glob("*.webp")) if SHARED_STORYBOOK_DIR.exists() else []
+    IPAD_STORYBOOK_OUT_DIR.mkdir(parents=True, exist_ok=True)
+    active_storybooks = {p.name for p in storybook_files}
+    for stale_webp in sorted(IPAD_STORYBOOK_OUT_DIR.glob("*.webp")):
+        if stale_webp.name not in active_storybooks:
+            stale_webp.unlink()
+    for sb_file in storybook_files:
+        shutil.copy2(sb_file, IPAD_STORYBOOK_OUT_DIR / sb_file.name)
+
     (IPAD_PUBLIC_DIR / "assets" / "xcassets-manifest.json").write_text(
         json.dumps(xcassets_index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -799,6 +811,7 @@ def main() -> None:
         f"   • Спільні SVG: {len(xcassets_index)} файлів (shared-assets/svg/ ➔ ipad-app/public/assets/svg/)\n"
         f"   • Спільні звуки [{audio_mode}]: {len(audio_manifest)} кліпів "
         f"({m4a_count} M4A AAC 96kbps + {wav_count} безшовних PCM WAV)\n"
+        f"   • Казкова Долина (WebP): {len(storybook_files)} файлів (shared-assets/storybook/ ➔ ipad-app/public/assets/storybook/)\n"
         f"   • Іконки Тосі: 167×167, 180×180, 192×192, 512×512 + favicon.svg"
     )
     subprocess.run(["python3", str(REPO_ROOT / "tools" / "verify_android_resources.py")], check=True)

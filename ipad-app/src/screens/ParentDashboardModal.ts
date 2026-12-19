@@ -13,11 +13,13 @@ import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository } from '../data/LevelRepository';
 import { MemoryPreferences } from '../data/MemoryPreferences';
 import { ProgressManager } from '../data/ProgressManager';
+import { ValleyStylePreferences } from '../data/ValleyStylePreferences';
 import { JuicySpring } from '../engine/JuicySpring';
 import { DEV_QA, DevQaHooks } from '../ports/buildFlags';
 import { ChildProfileSection } from '../views/ChildProfileSection';
 import { FamilyPhotosSection } from '../views/FamilyPhotosSection';
 import { MemorySettingsSection } from '../views/MemorySettingsSection';
+import { ValleyStyleSettingsSection } from '../views/ValleyStyleSettingsSection';
 
 interface AdultMathChallenge {
   label: string;
@@ -313,6 +315,7 @@ export class ParentDashboardModal {
       <div id="child-profile-mount"></div>
       <div id="family-photos-mount"></div>
       <div id="memory-settings-mount"></div>
+      <div id="valley-style-mount"></div>
 
       <div style="background:#F8FAFC;border:2px solid #E2E8F0;border-radius:22px;padding:16px 18px;margin-bottom:16px;">
         <div style="font-size:19px;margin-bottom:10px;">🎯 Активні раунди в іграх «Склади слово» та «Пам’ять»</div>
@@ -343,9 +346,7 @@ export class ParentDashboardModal {
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-        <button id="btn-reset-progress" style="
-          height:52px;padding:0 22px;border-radius:26px;background:#FEE2E2;border:2px solid #FCA5A5;
-          color:#B91C1C;font-size:18px;">🗑️ Скинути прогрес</button>
+        <button id="btn-reset-progress" style="height:52px;padding:0 22px;border-radius:26px;background:#FEE2E2;border:2px solid #FCA5A5;color:#B91C1C;font-size:18px;">🗑️ Скинути прогрес</button>
         <button id="btn-dash-done" class="btn-primary-next" style="height:56px;font-size:22px;padding:0 28px;">Готово ✓</button>
       </div>
     `;
@@ -370,17 +371,10 @@ export class ParentDashboardModal {
       onTtsAvailabilityChanged: (cb) => (typeof sm.onTtsAvailabilityChanged === 'function' ? sm.onTtsAvailabilityChanged(cb) : () => {}),
     });
     (card.querySelector('#child-profile-mount') as HTMLDivElement).appendChild(this.childProfileSection.createElement());
-    const familyMount = card.querySelector('#family-photos-mount') as HTMLDivElement;
-    const familySection = new FamilyPhotosSection(FamilyPhotoStore.getInstance(), {
-      onChanged: () => this.onProgressChanged(),
-      onPlayEffect: (soundId: string) => this.soundManager.playEffect(soundId),
-    });
-    familyMount.appendChild(familySection.createElement());
-    const memSection = new MemorySettingsSection(MemoryPreferences.getInstance(), {
-      onChanged: () => this.onProgressChanged(),
-      onPlayEffect: (soundId: string) => this.soundManager.playEffect(soundId),
-    });
-    (card.querySelector('#memory-settings-mount') as HTMLDivElement).appendChild(memSection.createElement());
+    const sectionCb = { onChanged: () => this.onProgressChanged(), onPlayEffect: (soundId: string) => sm.playEffect(soundId) };
+    (card.querySelector('#family-photos-mount') as HTMLDivElement).appendChild(new FamilyPhotosSection(FamilyPhotoStore.getInstance(), sectionCb).createElement());
+    (card.querySelector('#memory-settings-mount') as HTMLDivElement).appendChild(new MemorySettingsSection(MemoryPreferences.getInstance(), sectionCb).createElement());
+    (card.querySelector('#valley-style-mount') as HTMLDivElement).appendChild(new ValleyStyleSettingsSection(ValleyStylePreferences.getInstance(), sectionCb).createElement());
 
     // Перемикачі раундів 1..5
     const roundsList = card.querySelector('#rounds-toggle-list') as HTMLDivElement;
@@ -392,15 +386,7 @@ export class ParentDashboardModal {
         const r = meta.number;
         const enabled = this.progressManager.isRoundEnabled(r);
         const rowBtn = document.createElement('button');
-        rowBtn.style.display = 'flex';
-        rowBtn.style.alignItems = 'center';
-        rowBtn.style.justifyContent = 'space-between';
-        rowBtn.style.padding = '10px 16px';
-        rowBtn.style.borderRadius = '16px';
-        rowBtn.style.background = enabled ? '#EFF6FF' : '#F1F5F9';
-        rowBtn.style.border = `2px solid ${enabled ? '#60A5FA' : '#CBD5E1'}`;
-        rowBtn.style.color = enabled ? '#1E3A8A' : '#64748B';
-        rowBtn.style.fontSize = '17px';
+        Object.assign(rowBtn.style, { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderRadius: '16px', background: enabled ? '#EFF6FF' : '#F1F5F9', border: `2px solid ${enabled ? '#60A5FA' : '#CBD5E1'}`, color: enabled ? '#1E3A8A' : '#64748B', fontSize: '17px' });
         rowBtn.innerHTML = `
           <span>${meta.title}</span>
           <span style="padding:4px 12px;border-radius:12px;background:${enabled ? '#2563EB' : '#94A3B8'};color:#FFFFFF;font-size:15px;">
