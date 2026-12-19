@@ -5,26 +5,34 @@
  *   без cookies, ID, міток часу, сирих URL чи даних прогресу.
  * - Офлайн-буфер у `localStorage` (`paw_reading_pending_opens_v1`): одне ціле число `0..100`.
  * - Ознака попереднього запуску в `localStorage` (`paw_reading_seen_v1`): фіксований прапорець `'1'`.
+ * - Дедуплікація перезавантажень сторінки в `sessionStorage` (`paw_reading_pinged_session_v1`): `'1'`.
+ * - Ігнорує фонові `prerender` / `hidden` завантаження до реальної видимості вкладки.
  * - Тротлінг `visibilitychange` (`visible`): 30 хвилин у пам'яті вкладки.
  */
 
 import { DEV_QA } from '../ports/buildFlags';
 import {
   ACTIVITY_PING_SEEN_STORAGE_KEY,
+  ACTIVITY_PING_SESSION_STORAGE_KEY,
   type ActivityTrafficSource,
   type ActivityVisitorType,
   detectTrafficSource,
   hasExistingVisitorMarker,
+  hasSessionPingMarker,
+  markSessionPinged,
   markVisitorSeen,
   stripAttributionQueryParams,
 } from './ActivityAttribution';
 
 export {
   ACTIVITY_PING_SEEN_STORAGE_KEY,
+  ACTIVITY_PING_SESSION_STORAGE_KEY,
   type ActivityTrafficSource,
   type ActivityVisitorType,
   detectTrafficSource,
   hasExistingVisitorMarker,
+  hasSessionPingMarker,
+  markSessionPinged,
   markVisitorSeen,
   stripAttributionQueryParams,
 };
@@ -56,6 +64,21 @@ interface ActivityPingNavGlobal {
   webdriver?: boolean;
   standalone?: boolean;
   sendBeacon?: (url: string, data?: string) => boolean;
+}
+
+interface ActivityPingDocumentGlobal {
+  visibilityState?: string;
+  prerendering?: boolean;
+}
+
+export function isDocumentActivelyVisible(): boolean {
+  if (typeof document === 'undefined') return false;
+  const doc = document as unknown as ActivityPingDocumentGlobal;
+  if (doc.prerendering === true) return false;
+  if (typeof doc.visibilityState === 'string' && doc.visibilityState !== 'visible') {
+    return false;
+  }
+  return true;
 }
 
 export function clampPendingOpens(rawValue: number): number {
@@ -197,7 +220,7 @@ export function createActivityPingController(
   let attributionCaptured = false;
 
   const recordOpen = (explicitNowMs?: number): void => {
-    if (disposed || !isActivityPingAllowed(options)) return;
+    if (disposed || !isActivityPingAllowed(options) || !isDocumentActivelyVisible()) return;
     const nowMs = typeof explicitNowMs === 'number' ? explicitNowMs : nowFn();
     if (lastOpenAtMs !== null && nowMs - lastOpenAtMs < ACTIVITY_PING_THROTTLE_MS) {
       return;
@@ -211,6 +234,7 @@ export function createActivityPingController(
       }
       stripAttributionQueryParams();
       markVisitorSeen();
+      markSessionPinged();
     }
 
     const visitor: ActivityVisitorType = pendingNewSource !== null ? 'new' : 'existing';
@@ -247,15 +271,24 @@ export function createActivityPingController(
   };
 
   const onVisibilityChange = (): void => {
-    if (disposed || typeof document === 'undefined') return;
-    if (document.visibilityState === 'visible') {
-      recordOpen();
-    }
+    if (disposed || !isDocumentActivelyVisible()) return;
+    recordOpen();
   };
 
-  recordOpen();
-  if (isActivityPingAllowed(options) && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('visibilitychange', onVisibilityChange);
+  if (isActivityPingAllowed(options)) {
+    if (hasSessionPingMarker()) {
+      // Перезавантаження сторінки (F5 / Cmd+R / SW reload) у вже зафіксованій вкладці:
+      // не дублюємо візит, але активуємо 30-хв тротлінг для майбутніх повернень.
+      attributionCaptured = true;
+      lastOpenAtMs = nowFn();
+      stripAttributionQueryParams();
+    } else {
+      recordOpen();
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      document.addEventListener('prerenderingchange', onVisibilityChange);
+    }
   }
 
   return {
@@ -265,6 +298,7 @@ export function createActivityPingController(
       disposed = true;
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('visibilitychange', onVisibilityChange);
+        document.removeEventListener('prerenderingchange', onVisibilityChange);
       }
     },
   };

@@ -3,6 +3,7 @@ import {
   ACTIVITY_PING_ENDPOINT,
   ACTIVITY_PING_MAX_COUNT,
   ACTIVITY_PING_SEEN_STORAGE_KEY,
+  ACTIVITY_PING_SESSION_STORAGE_KEY,
   ACTIVITY_PING_STORAGE_KEY,
   ACTIVITY_PING_THROTTLE_MS,
   clampPendingOpens,
@@ -10,7 +11,10 @@ import {
   detectActivityMode,
   detectTrafficSource,
   hasExistingVisitorMarker,
+  hasSessionPingMarker,
   isActivityPingAllowed,
+  isDocumentActivelyVisible,
+  markSessionPinged,
   markVisitorSeen,
   readPendingOpens,
   startActivityPing,
@@ -36,10 +40,17 @@ function setNavigatorProp(prop: string, value: unknown): void {
   });
 }
 
-function setVisibilityState(state: 'visible' | 'hidden'): void {
+function setVisibilityState(state: 'visible' | 'hidden' | 'prerender'): void {
   Object.defineProperty(document, 'visibilityState', {
     configurable: true,
     get: () => state,
+  });
+}
+
+function setDocumentPrerendering(value: boolean | undefined): void {
+  Object.defineProperty(document, 'prerendering', {
+    configurable: true,
+    get: () => value,
   });
 }
 
@@ -66,6 +77,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
     setNavigatorProp('standalone', undefined);
     setNavigatorProp('sendBeacon', undefined);
     setVisibilityState('visible');
+    setDocumentPrerendering(false);
     setDocumentReferrer('');
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
@@ -89,6 +101,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
     });
     globalThis.fetch = originalFetch;
     setVisibilityState('visible');
+    setDocumentPrerendering(false);
     setDocumentReferrer('');
     vi.restoreAllMocks();
   });
@@ -239,6 +252,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
       expect(readPendingOpens()).toBe(0);
       ctrl.dispose();
 
+      sessionStorage.clear();
       writePendingOpens(1);
       setNavigatorProp(
         'sendBeacon',
@@ -267,6 +281,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
       expect(readPendingOpens()).toBe(1);
       ctrl1.dispose();
 
+      sessionStorage.clear();
       const fetchThrow = vi.fn(() => {
         throw new Error('sync throw');
       });
@@ -275,6 +290,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
       expect(readPendingOpens()).toBe(2);
       ctrl2.dispose();
 
+      sessionStorage.clear();
       globalThis.fetch = undefined as unknown as typeof fetch;
       const ctrl3 = createActivityPingController('v6.5', { nowFn: () => 3_000 });
       expect(readPendingOpens()).toBe(3);
@@ -460,8 +476,9 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
       );
       ctrl1.dispose();
 
-      // Нова ізольована PWA-установка (чистий localStorage, standalone=true, без реферера)
+      // Нова ізольована PWA-установка (чистий localStorage та sessionStorage, standalone=true, без реферера)
       localStorage.clear();
+      sessionStorage.clear();
       setDocumentReferrer('');
       setNavigatorProp('standalone', true);
       sendBeacon.mockClear();
@@ -524,6 +541,128 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
         keepalive: true,
       });
       ctrl.dispose();
+    });
+  });
+
+  describe('захист від фонового prerender / hidden та page refresh (sessionStorage)', () => {
+    it('перевіряє isDocumentActivelyVisible та безпечно працює із sessionStorage при помилках', () => {
+      expect(isDocumentActivelyVisible()).toBe(true);
+
+      setVisibilityState('hidden');
+      expect(isDocumentActivelyVisible()).toBe(false);
+
+      setVisibilityState('prerender');
+      expect(isDocumentActivelyVisible()).toBe(false);
+
+      setVisibilityState('visible');
+      setDocumentPrerendering(true);
+      expect(isDocumentActivelyVisible()).toBe(false);
+
+      setDocumentPrerendering(false);
+      expect(isDocumentActivelyVisible()).toBe(true);
+
+      expect(hasSessionPingMarker()).toBe(false);
+      markSessionPinged();
+      expect(sessionStorage.getItem(ACTIVITY_PING_SESSION_STORAGE_KEY)).toBe('1');
+      expect(hasSessionPingMarker()).toBe(true);
+
+      vi.spyOn(sessionStorage, 'getItem').mockImplementation(() => {
+        throw new Error('session denied');
+      });
+      vi.spyOn(sessionStorage, 'setItem').mockImplementation(() => {
+        throw new Error('session quota');
+      });
+      expect(hasSessionPingMarker()).toBe(false);
+      expect(() => markSessionPinged()).not.toThrow();
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('ігнорує фоновий prerender / hidden і відправляє 1 new-пінг лише коли вкладка стає видимою', () => {
+      setTestUrl('https://read.orbitatomlab.com/?src=yt');
+      setDocumentPrerendering(true);
+      setVisibilityState('hidden');
+      const sendBeacon = vi.fn(() => true);
+      setNavigatorProp('sendBeacon', sendBeacon);
+
+      const ctrl = createActivityPingController('v6.14', { nowFn: () => 5_000 });
+
+      // Поки prerender/hidden — жодного пінгу, прапорців або очищення URL
+      expect(sendBeacon).not.toHaveBeenCalled();
+      expect(localStorage.getItem(ACTIVITY_PING_SEEN_STORAGE_KEY)).toBeNull();
+      expect(sessionStorage.getItem(ACTIVITY_PING_SESSION_STORAGE_KEY)).toBeNull();
+      expect(window.location.search).toBe('?src=yt');
+
+      // Подія prerenderingchange поки ще hidden — все одно не шле
+      setDocumentPrerendering(false);
+      document.dispatchEvent(new Event('prerenderingchange'));
+      expect(sendBeacon).not.toHaveBeenCalled();
+
+      // Вкладка реально стала видимою -> відправляє рівно 1 new/youtube і ставить маркери
+      setVisibilityState('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(sendBeacon).toHaveBeenCalledTimes(1);
+      expect(sendBeacon).toHaveBeenCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.14', count: 1, visitor: 'new', source: 'youtube' })
+      );
+      expect(window.location.search).toBe('');
+      expect(localStorage.getItem(ACTIVITY_PING_SEEN_STORAGE_KEY)).toBe('1');
+      expect(sessionStorage.getItem(ACTIVITY_PING_SESSION_STORAGE_KEY)).toBe('1');
+      ctrl.dispose();
+    });
+
+    it('не дублює візити при page refresh (F5 / Cmd+R), але фіксує повернення через 30 хв і нову вкладку', () => {
+      setTestUrl('https://read.orbitatomlab.com/?src=yt');
+      const sendBeacon = vi.fn(() => true);
+      setNavigatorProp('sendBeacon', sendBeacon);
+
+      let nowMs = 10_000;
+      const ctrl1 = createActivityPingController('v6.14', { nowFn: () => nowMs });
+      expect(sendBeacon).toHaveBeenCalledTimes(1);
+      expect(sendBeacon).toHaveBeenCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.14', count: 1, visitor: 'new', source: 'youtube' })
+      );
+      ctrl1.dispose();
+
+      // Симулюємо 2 перезавантаження сторінки (sessionStorage зберігається!)
+      nowMs += 5_000;
+      const ctrl2 = createActivityPingController('v6.14', { nowFn: () => nowMs });
+      expect(sendBeacon).toHaveBeenCalledTimes(1);
+      expect(readPendingOpens()).toBe(0);
+      ctrl2.dispose();
+
+      nowMs += 10_000;
+      setTestUrl('https://read.orbitatomlab.com/?src=yt');
+      const ctrl3 = createActivityPingController('v6.14', { nowFn: () => nowMs });
+      expect(sendBeacon).toHaveBeenCalledTimes(1);
+      expect(window.location.search).toBe('');
+
+      // Коротке перемикання вкладки через 5 хв після refresh — тротлінг блокує
+      nowMs += 5 * 60 * 1000;
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(sendBeacon).toHaveBeenCalledTimes(1);
+
+      // Повернення у цю ж вкладку через 30 хв — фіксується як existing
+      nowMs += ACTIVITY_PING_THROTTLE_MS;
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(sendBeacon).toHaveBeenCalledTimes(2);
+      expect(sendBeacon).toHaveBeenLastCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.14', count: 1, visitor: 'existing' })
+      );
+      ctrl3.dispose();
+
+      // Закриття і відкриття нової вкладки (sessionStorage очищено) — новий existing візит
+      sessionStorage.clear();
+      nowMs += 2_000;
+      const ctrl4 = createActivityPingController('v6.14', { nowFn: () => nowMs });
+      expect(sendBeacon).toHaveBeenCalledTimes(3);
+      expect(sendBeacon).toHaveBeenLastCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.14', count: 1, visitor: 'existing' })
+      );
+      ctrl4.dispose();
     });
   });
 });

@@ -9,6 +9,7 @@
  */
 
 export const ACTIVITY_PING_SEEN_STORAGE_KEY = 'paw_reading_seen_v1';
+export const ACTIVITY_PING_SESSION_STORAGE_KEY = 'paw_reading_pinged_session_v1';
 
 export type ActivityVisitorType = 'new' | 'existing';
 export type ActivityTrafficSource = 'facebook' | 'youtube' | 'other' | 'direct';
@@ -69,6 +70,24 @@ export function markVisitorSeen(): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(ACTIVITY_PING_SEEN_STORAGE_KEY, '1');
+  } catch {
+    // Ігноруємо помилки квоти або приватного режиму
+  }
+}
+
+export function hasSessionPingMarker(): boolean {
+  if (typeof sessionStorage === 'undefined') return false;
+  try {
+    return sessionStorage.getItem(ACTIVITY_PING_SESSION_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markSessionPinged(): void {
+  if (typeof sessionStorage === 'undefined') return;
+  try {
+    sessionStorage.setItem(ACTIVITY_PING_SESSION_STORAGE_KEY, '1');
   } catch {
     // Ігноруємо помилки квоти або приватного режиму
   }
