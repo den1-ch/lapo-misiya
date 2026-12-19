@@ -30,8 +30,8 @@ android {
         applicationId "com.orbitatomlab.lapomisiya"
         minSdk 26
         targetSdk 36
-        versionCode 62
-        versionName "6.10"
+        versionCode 63
+        versionName "6.11"
 
         vectorDrawables.useSupportLibrary = true
         manifestPlaceholders = [appLabel: "@string/app_name"]
@@ -245,6 +245,20 @@ tasks.register('jacocoTestCoverageVerification', JacocoCoverageVerification) {
                 counter = 'LINE'
                 value = 'COVEREDRATIO'
                 minimum = 0.95
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['com.reading.pawreading.audio.HomeMusicPlayer']
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.75
             }
         }
         rule {

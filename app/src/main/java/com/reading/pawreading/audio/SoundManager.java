@@ -93,6 +93,7 @@ public class SoundManager {
     private boolean muted;
     private boolean soundPoolPaused = false;
     private Runnable onAudioFocusGainListener;
+    private BgmBridgeListener bgmBridgeListener;
 
     private SoundManager(Context context) {
         this.appContext = context.getApplicationContext();
@@ -158,8 +159,10 @@ public class SoundManager {
     public boolean isTransientAudioFocusLost() { return focusController.isTransientFocusLoss(); }
     public void clearTransientAudioFocusLoss() { focusController.clearTransientFocusLoss(); }
     public void setOnAudioFocusGainListener(Runnable listener) { this.onAudioFocusGainListener = listener; }
+    public void setBgmBridgeListener(BgmBridgeListener listener) { this.bgmBridgeListener = listener; }
+    private void notifyBgmVoice(boolean active) { if (bgmBridgeListener != null) bgmBridgeListener.onVoiceActiveChanged(active); }
     private void handleAudioFocusRegained() { if (onAudioFocusGainListener != null) onAudioFocusGainListener.run(); }
-    public void setMuted(boolean muted) { this.muted = muted; audioPrefs.edit().putBoolean(KEY_MUTED, muted).apply(); if (muted) stopAll(); }
+    public void setMuted(boolean muted) { this.muted = muted; audioPrefs.edit().putBoolean(KEY_MUTED, muted).apply(); if (muted) stopAll(); if (bgmBridgeListener != null) bgmBridgeListener.onMuteChanged(muted); }
     private void ensureAudioFocus() { focusController.requestIfNeeded(muted); }
     private void abandonAudioFocus() { focusController.abandonIfHeld(); }
 
@@ -215,6 +218,7 @@ public class SoundManager {
         } else if (mode == 1) {
             ensureAudioFocus();
             stopActiveVoice();
+            notifyBgmVoice(true);
             activeVoiceStreamId = pool.play(sampleId, 1.0f, 1.0f, 2, 0, 1.0f);
             if (pendingSeqSoundId == sampleId && pendingSeqToken == sequenceToken && pendingSeqAdvanceAction != null) {
                 Runnable next = pendingSeqAdvanceAction;
@@ -295,6 +299,7 @@ public class SoundManager {
         }
         if (loadedSoundIds.contains(soundId)) {
             ensureSoundPoolResumed();
+            notifyBgmVoice(true);
             activeVoiceStreamId = soundPool.play(soundId, 1.0f, 1.0f, 2, 0, 1.0f);
             return soundId;
         }
@@ -306,6 +311,7 @@ public class SoundManager {
         sequenceHandler.postDelayed(() -> {
             if (token == sequenceToken) {
                 activeVoiceStreamId = 0;
+                notifyBgmVoice(false);
                 releaseAudioFocusIfIdle();
             }
         }, Math.max(0L, durationMs));
@@ -345,6 +351,7 @@ public class SoundManager {
         sequenceHandler.removeCallbacksAndMessages(null);
         stopActiveVoice();
         customWordSpeaker.stop();
+        notifyBgmVoice(false);
         sequenceCancelTracker.cancelAndNotify();
     }
 
@@ -379,6 +386,7 @@ public class SoundManager {
         if (index >= steps.size()) {
             sequenceActive = false;
             activeVoiceStreamId = 0;
+            notifyBgmVoice(false);
             sequenceCancelTracker.disarm();
             if (onComplete != null) onComplete.run();
             releaseAudioFocusIfIdle();
@@ -475,6 +483,7 @@ public class SoundManager {
         pendingPlayMode.clear();
         soundPool.autoPause();
         soundPoolPaused = true;
+        if (bgmBridgeListener != null) bgmBridgeListener.onExternalStopAll();
         abandonAudioFocus();
     }
 }

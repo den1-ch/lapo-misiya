@@ -45,6 +45,9 @@
 
     <!-- Батьківський куточок -->
     <string name="btn_home_desc">На головну</string>
+    <string name="btn_home_music_on_desc">Вимкнути фонову музику</string>
+    <string name="btn_home_music_off_desc">Увімкнути фонову музику</string>
+    <string name="btn_home_music_muted_desc">Звук вимкнено в Батьківському куточку</string>
     <string name="parent_gate_title">Батьківський шлюз 🔒</string>
     <string name="parent_gate_subtitle">Введіть відповідь, щоб відкрити налаштування для дорослих:</string>
     <string name="parent_gate_empty_error">Спершу введіть число на клавіатурі.</string>

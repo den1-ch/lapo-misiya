@@ -113,8 +113,26 @@ public class MainAndStickerBookRobolectricTest {
                 ((TextView) activity.findViewById(R.id.tvMenuStickers)).getText().toString()
         );
 
-        // Клік по маскоту Тосі та цикл часу доби (Ранок -> День -> Вечір)
+        // Клік по маскоту Тосі, кнопці музики (ON -> OFF -> ON) та цикл часу доби (Ранок -> День -> Вечір)
         activity.findViewById(R.id.ivMascotBadge).performClick();
+        View btnMusic = activity.findViewById(R.id.btnHomeMusic);
+        assertNotNull("Завжди видима кнопка музики має бути у верхній панелі", btnMusic);
+        assertEquals(activity.getString(R.string.btn_home_music_on_desc), btnMusic.getContentDescription());
+        btnMusic.performClick();
+        assertEquals(activity.getString(R.string.btn_home_music_off_desc), btnMusic.getContentDescription());
+        btnMusic.performClick();
+        assertEquals(activity.getString(R.string.btn_home_music_on_desc), btnMusic.getContentDescription());
+
+        // При глобальному Mute з Батьківського куточка кнопка показує стан приглушення і не перемикає збережений прапорець
+        SoundManager.getInstance(appContext).setMuted(true);
+        mainController.pause().resume();
+        assertEquals(activity.getString(R.string.btn_home_music_muted_desc), btnMusic.getContentDescription());
+        btnMusic.performClick();
+        assertEquals(activity.getString(R.string.btn_home_music_muted_desc), btnMusic.getContentDescription());
+        SoundManager.getInstance(appContext).setMuted(false);
+        mainController.pause().resume();
+        assertEquals(activity.getString(R.string.btn_home_music_on_desc), btnMusic.getContentDescription());
+
         AdventureValleyMapView mapView = activity.findViewById(R.id.valleyMapView);
         TextView pillTime = activity.findViewById(R.id.pillTimeOfDay);
         TextView tvTitle = activity.findViewById(R.id.tvAppTitle);
@@ -169,6 +187,7 @@ public class MainAndStickerBookRobolectricTest {
         mainController = Robolectric.buildActivity(MainActivity.class).setup();
         mainLooper.idle();
         MainActivity main = mainController.get();
+        assertNotNull(main.findViewById(R.id.btnHomeMusic));
         assertNotNull(main.findViewById(R.id.cardSyllables));
         assertNotNull(main.findViewById(R.id.cardMemory));
         assertNotNull(main.findViewById(R.id.cardWords));
@@ -188,6 +207,7 @@ public class MainAndStickerBookRobolectricTest {
         mainController = Robolectric.buildActivity(MainActivity.class).setup();
         mainLooper.idle();
         MainActivity main = mainController.get();
+        assertNotNull(main.findViewById(R.id.btnHomeMusic));
         assertNotNull(main.findViewById(R.id.cardTrain));
         assertNotNull(main.findViewById(R.id.cardStickerBook));
         mainController.pause().stop().destroy();

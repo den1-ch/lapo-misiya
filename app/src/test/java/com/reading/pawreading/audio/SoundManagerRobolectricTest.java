@@ -496,4 +496,31 @@ public class SoundManagerRobolectricTest {
                 cache.isCached(R.raw.word_mama));
         assertTrue(soundManager.getDurationMs(R.raw.word_mama) >= 160L);
     }
+
+    @Test
+    public void bgmBridgeListenerReceivesVoiceMuteAndExternalStopEvents() {
+        List<String> events = new ArrayList<>();
+        soundManager.setBgmBridgeListener(new BgmBridgeListener() {
+            @Override public void onMuteChanged(boolean muted) { events.add("mute:" + muted); }
+            @Override public void onVoiceActiveChanged(boolean active) { events.add("voice:" + active); }
+            @Override public void onExternalStopAll() { events.add("stopAll"); }
+        });
+
+        shadowPool.notifyResourceLoaded(R.raw.snd_praise, true);
+        soundManager.playSound(R.raw.snd_praise);
+        assertTrue(events.contains("voice:true"));
+        mainLooper.idleFor(Duration.ofMillis(2000L));
+        assertTrue(events.contains("voice:false"));
+
+        soundManager.setMuted(true);
+        assertTrue(events.contains("stopAll"));
+        assertTrue(events.contains("mute:true"));
+        soundManager.setMuted(false);
+        assertTrue(events.contains("mute:false"));
+
+        soundManager.setBgmBridgeListener(null);
+        events.clear();
+        soundManager.stopAll();
+        assertTrue(events.isEmpty());
+    }
 }

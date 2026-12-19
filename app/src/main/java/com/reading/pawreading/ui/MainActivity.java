@@ -13,6 +13,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import com.reading.pawreading.R;
+import com.reading.pawreading.audio.HomeMusicPlayer;
 import com.reading.pawreading.audio.SoundManager;
 import com.reading.pawreading.data.LevelRepository;
 import com.reading.pawreading.data.ProgressManager;
@@ -35,10 +36,12 @@ public class MainActivity extends BaseChildActivity {
     private TextView tvMenuStickers;
     private TextView tvAppTitle;
     private TextView pillTimeOfDay;
+    private ImageButton btnHomeMusic;
     private AdventureValleyMapView valleyMapView;
     private ConfettiView menuConfettiView;
     private ProgressManager progressManager;
     private SoundManager soundManager;
+    private HomeMusicPlayer homeMusicPlayer;
     private int totalStickersCount;
     private boolean isLaunching = false;
     private AlertDialog parentGateDialog;
@@ -51,6 +54,7 @@ public class MainActivity extends BaseChildActivity {
         setContentView(R.layout.activity_main);
 
         soundManager = SoundManager.getInstance(this);
+        homeMusicPlayer = new HomeMusicPlayer(this, soundManager);
         progressManager = new ProgressManager(this);
         totalStickersCount = LevelRepository.getAllWordTasks().size();
 
@@ -58,6 +62,7 @@ public class MainActivity extends BaseChildActivity {
         menuConfettiView = findViewById(R.id.menuConfettiView);
         tvAppTitle = findViewById(R.id.tvAppTitle);
         pillTimeOfDay = findViewById(R.id.pillTimeOfDay);
+        btnHomeMusic = findViewById(R.id.btnHomeMusic);
         tvMenuStars = findViewById(R.id.tvMenuStars);
         tvMenuStickers = findViewById(R.id.tvMenuStickers);
 
@@ -72,7 +77,7 @@ public class MainActivity extends BaseChildActivity {
         View cardMemory = findViewById(R.id.cardMemory);
         View cardStickerBook = findViewById(R.id.cardStickerBook);
 
-        JuicyTouchHelper.attachToAll(btnParentGate, starsPill, pillTimeOfDay);
+        JuicyTouchHelper.attachToAll(btnParentGate, btnHomeMusic, starsPill, pillTimeOfDay);
         JuicyTouchHelper.attachSubtle(cardSyllables);
         JuicyTouchHelper.attachSubtle(cardBalloons);
         JuicyTouchHelper.attachSubtle(cardTrain);
@@ -91,6 +96,16 @@ public class MainActivity extends BaseChildActivity {
             }
         }
         syncTimeOfDayHeader();
+        syncHomeMusicButton();
+
+        // Завжди видима кнопка керування фоновою музикою Долини
+        btnHomeMusic.setOnClickListener(v -> {
+            if (!homeMusicPlayer.isGloballyMuted()) {
+                homeMusicPlayer.toggleEnabled();
+                soundManager.playSound(R.raw.snd_pop);
+            }
+            syncHomeMusicButton();
+        });
 
         // Клік по живій Тосі дарує похвалу, стрибок радості та фонтан зірочок
         ivMascotBadge.setOnClickListener(v -> {
@@ -107,6 +122,7 @@ public class MainActivity extends BaseChildActivity {
             soundManager.playSound(R.raw.snd_pop);
             valleyMapView.cycleTimeOfDay();
             syncTimeOfDayHeader();
+            homeMusicPlayer.setTimeOfDay(mapTimeOfDay(valleyMapView.getTimeOfDay()));
             mascotCelebrate();
             if (menuConfettiView != null) {
                 ConfettiView.Theme theme = valleyMapView.isEveningMode()
@@ -145,6 +161,22 @@ public class MainActivity extends BaseChildActivity {
             tvAppTitle.setTextColor(ContextCompat.getColor(this, R.color.text_navy));
             tvAppTitle.setShadowLayer(6f, 0f, 2f, 0x88FFFFFF);
         }
+    }
+
+    private static HomeMusicPlayer.TimeOfDay mapTimeOfDay(AdventureValleyMapView.TimeOfDay tod) {
+        if (tod == AdventureValleyMapView.TimeOfDay.MORNING) return HomeMusicPlayer.TimeOfDay.MORNING;
+        if (tod == AdventureValleyMapView.TimeOfDay.EVENING) return HomeMusicPlayer.TimeOfDay.EVENING;
+        return HomeMusicPlayer.TimeOfDay.DAY;
+    }
+
+    private void syncHomeMusicButton() {
+        boolean isOn = homeMusicPlayer.isEffectivelyOn();
+        btnHomeMusic.setImageResource(isOn ? R.drawable.ic_music_on : R.drawable.ic_music_off);
+        btnHomeMusic.setAlpha(homeMusicPlayer.isGloballyMuted() ? 0.62f : (isOn ? 1.0f : 0.85f));
+        int descRes = homeMusicPlayer.isGloballyMuted()
+                ? R.string.btn_home_music_muted_desc
+                : (isOn ? R.string.btn_home_music_on_desc : R.string.btn_home_music_off_desc);
+        btnHomeMusic.setContentDescription(getString(descRes));
     }
 
     private boolean isParentGateShowing() {
@@ -208,23 +240,32 @@ public class MainActivity extends BaseChildActivity {
                 progressManager.getUnlockedWordsCount(),
                 totalStickersCount
         ));
+        soundManager.setBgmBridgeListener(homeMusicPlayer);
+        syncHomeMusicButton();
+        homeMusicPlayer.startOrResume(mapTimeOfDay(valleyMapView.getTimeOfDay()));
     }
 
     @Override
     protected void onPause() {
         cancelPendingLaunch();
+        soundManager.setBgmBridgeListener(null);
+        homeMusicPlayer.pauseAndRelease();
         super.onPause();
     }
 
     @Override
     protected void onStop() {
         cancelPendingLaunch();
+        soundManager.setBgmBridgeListener(null);
+        homeMusicPlayer.pauseAndRelease();
         super.onStop();
     }
 
     @Override
     protected void onDestroy() {
         cancelPendingLaunch();
+        soundManager.setBgmBridgeListener(null);
+        homeMusicPlayer.pauseAndRelease();
         parentGateDialog = null;
         super.onDestroy();
     }
