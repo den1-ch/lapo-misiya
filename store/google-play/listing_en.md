@@ -5,7 +5,7 @@
 - **Privacy Policy:** `https://read.orbitatomlab.com/privacy`
 - **Support Page:** `https://read.orbitatomlab.com/support`
 - **Contact Email:** `apps@orbitatomlab.com`
-- **Current Build:** `v6.6` (`versionCode 58`)
+- **Current Build:** `v6.11` (`versionCode 63`)
 
 ---
 
@@ -62,13 +62,13 @@ Contact: apps@orbitatomlab.com
 
 ---
 
-## Release Notes (v6.6)
-<!-- Google Play limit: ≤ 500 characters | Actual: 445 characters -->
+## Release Notes (v6.11)
+<!-- Google Play limit: ≤ 500 characters | Actual: 408 characters -->
 
 ```text
-New mini-game in Lapo-Misiya™ v6.6 — Memory: Word ↔ Picture (Memory Meadow)!
-• Calm 6- or 8-card matching with zero timers or pressure: read Bukvar-colored words with syllable arcs and find the matching illustration.
-• Anti-confusion word pairing plus full support for active rounds, local family photos, and your child's name.
-• Optional "Speak on reveal" toggle in the Parent Corner for 3-year-olds.
-• +1 star per pair, 100% offline & ad-free.
+New in Lapo-Misiya™ v6.11 — adaptive "Valley Walk" background music!
+• 3 cozy acoustic loops tailored to the time of day (Morning, Day, Evening) on the home screen, with smooth crossfading and gentle volume ducking whenever Tosia speaks.
+• Always-visible music toggle button in the top bar for instant mute/unmute.
+• Respects the Parent Corner global sound setting.
+• 100% offline, ad-free, and tracker-free.
 ```
