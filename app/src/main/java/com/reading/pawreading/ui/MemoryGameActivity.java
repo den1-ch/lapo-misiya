@@ -220,7 +220,7 @@ public class MemoryGameActivity extends BaseChildActivity {
                 cancelMismatchTask();
                 syncIndices(outcome.autoClosedMismatch);
             }
-            soundManager.playEffect(R.raw.snd_flip);
+            soundManager.playEffectPitched(R.raw.snd_flip, 1.0f, 0.45f);
             cardViews.get(outcome.first.getIndex()).syncState();
             lockFlipBriefly(gen);
 
@@ -236,7 +236,7 @@ public class MemoryGameActivity extends BaseChildActivity {
         }
 
         if (outcome.type == MemoryDeckBuilder.FlipType.MISMATCH) {
-            soundManager.playEffect(R.raw.snd_flip);
+            soundManager.playEffectPitched(R.raw.snd_flip, 1.0f, 0.45f);
             cardViews.get(outcome.second.getIndex()).syncState();
             lockFlipBriefly(gen);
 
@@ -260,7 +260,7 @@ public class MemoryGameActivity extends BaseChildActivity {
         }
 
         // Збіг пари!
-        soundManager.playEffect(R.raw.snd_flip);
+        soundManager.playEffectPitched(R.raw.snd_flip, 1.0f, 0.45f);
         MemoryCardView v1 = cardViews.get(outcome.first.getIndex());
         MemoryCardView v2 = cardViews.get(outcome.second.getIndex());
         v1.syncState();

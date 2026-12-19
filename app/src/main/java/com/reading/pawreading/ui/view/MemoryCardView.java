@@ -67,25 +67,32 @@ public class MemoryCardView extends FrameLayout {
 
         backPawView = new TextView(context);
         backPawView.setText("🐾");
-        backPawView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f);
+        backPawView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f);
         backPawView.setGravity(Gravity.CENTER);
         addView(backPawView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         wordContainer = new LinearLayout(context);
         wordContainer.setOrientation(LinearLayout.VERTICAL);
         wordContainer.setGravity(Gravity.CENTER);
+        wordContainer.setPadding(Math.round(4 * d), Math.round(14 * d), Math.round(4 * d), 0);
 
         wordTextView = new TextView(context);
         wordTextView.setTypeface(roundedBold);
         wordTextView.setSingleLine(true);
         wordTextView.setGravity(Gravity.CENTER);
-        wordTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, computeWordSp(card.getTask().getTargetWord().length()));
+        int maxWordSp = Math.round(computeWordSp(card.getTask().getTargetWord().length()));
+        wordTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, maxWordSp);
+        wordTextView.setAutoSizeTextTypeUniformWithConfiguration(14, maxWordSp, 1, TypedValue.COMPLEX_UNIT_SP);
         wordContainer.addView(wordTextView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         arcStripView = new SyllableArcStripView(context, card.getTask().getTargetWord());
-        wordContainer.addView(arcStripView, new LinearLayout.LayoutParams(
-                Math.round(96 * d), Math.round(18 * d)));
+        LinearLayout.LayoutParams arcLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(24 * d));
+        arcLp.topMargin = Math.round(2 * d);
+        arcLp.setMarginStart(Math.round(10 * d));
+        arcLp.setMarginEnd(Math.round(10 * d));
+        wordContainer.addView(arcStripView, arcLp);
         addView(wordContainer, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         imageView = new ImageView(context);
@@ -96,12 +103,12 @@ public class MemoryCardView extends FrameLayout {
 
         speakButton = new TextView(context);
         speakButton.setText("🔊");
-        speakButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        speakButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         speakButton.setGravity(Gravity.CENTER);
         speakButton.setBackgroundResource(R.drawable.bg_round_pill_active);
         speakButton.setClickable(true);
         speakButton.setFocusable(true);
-        LayoutParams spkLp = new LayoutParams(Math.round(32 * d), Math.round(32 * d));
+        LayoutParams spkLp = new LayoutParams(Math.round(44 * d), Math.round(44 * d));
         spkLp.gravity = Gravity.TOP | Gravity.START;
         addView(speakButton, spkLp);
 
@@ -109,10 +116,10 @@ public class MemoryCardView extends FrameLayout {
         matchBadge.setText("★");
         matchBadge.setTypeface(roundedBold);
         matchBadge.setTextColor(0xFFFFFFFF);
-        matchBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        matchBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
         matchBadge.setGravity(Gravity.CENTER);
         matchBadge.setBackgroundResource(R.drawable.bg_card_orange);
-        LayoutParams badgeLp = new LayoutParams(Math.round(26 * d), Math.round(26 * d));
+        LayoutParams badgeLp = new LayoutParams(Math.round(32 * d), Math.round(32 * d));
         badgeLp.gravity = Gravity.TOP | Gravity.END;
         addView(matchBadge, badgeLp);
 
@@ -193,10 +200,10 @@ public class MemoryCardView extends FrameLayout {
     }
 
     static float computeWordSp(int length) {
-        if (length <= 3) return 28f;
-        if (length == 4) return 24f;
-        if (length <= 6) return 19f;
-        return 15f;
+        if (length <= 3) return 40f;
+        if (length == 4) return 34f;
+        if (length <= 6) return 27f;
+        return 20f;
     }
 
     private static final class SyllableArcStripView extends View {
@@ -214,7 +221,7 @@ public class MemoryCardView extends FrameLayout {
             float d = getResources().getDisplayMetrics().density;
             arcPaint.setStyle(Paint.Style.STROKE);
             arcPaint.setStrokeCap(Paint.Cap.ROUND);
-            arcPaint.setStrokeWidth(2.6f * d);
+            arcPaint.setStrokeWidth(3.2f * d);
             dotPaint.setStyle(Paint.Style.FILL);
         }
 

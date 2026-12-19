@@ -330,7 +330,7 @@
     "category": "phoneme_or_syllable"
   },
   "snd_flip": {
-    "file": "assets/audio/snd_flip.wav?v=5564",
+    "file": "assets/audio/snd_flip.wav?v=3644",
     "durationMs": 160,
     "isLoop": false,
     "category": "sfx"

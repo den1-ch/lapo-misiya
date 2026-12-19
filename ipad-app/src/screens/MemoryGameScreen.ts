@@ -250,7 +250,7 @@ export class MemoryGameScreen implements AppScreen {
         this.cancelMismatchTimer();
         this.syncCardIndices(outcome.autoClosedMismatch);
       }
-      this.ctx.soundManager.playEffect('snd_flip');
+      this.ctx.soundManager.playEffectPitched('snd_flip', 1.0, 0.45);
       this.cardViews[outcome.card.index]?.syncState();
       this.lockFlipBriefly(gen);
 
@@ -265,7 +265,7 @@ export class MemoryGameScreen implements AppScreen {
     }
 
     if (outcome.type === 'mismatch') {
-      this.ctx.soundManager.playEffect('snd_flip');
+      this.ctx.soundManager.playEffectPitched('snd_flip', 1.0, 0.45);
       this.cardViews[outcome.second.index]?.syncState();
       this.lockFlipBriefly(gen);
 
@@ -290,7 +290,7 @@ export class MemoryGameScreen implements AppScreen {
     }
 
     // Збіг пари!
-    this.ctx.soundManager.playEffect('snd_flip');
+    this.ctx.soundManager.playEffectPitched('snd_flip', 1.0, 0.45);
     this.cardViews[outcome.first.index]?.syncState();
     this.cardViews[outcome.second.index]?.syncState();
     this.cardViews[outcome.first.index]?.playMatchBounce();
