@@ -9,7 +9,8 @@
     "test": "playwright test",
     "test:webkit": "playwright test --project=webkit",
     "test:chromium": "playwright test --project=chromium",
-    "record:walkthrough": "node walkthrough/record_walkthrough.mjs"
+    "record:walkthrough": "node walkthrough/record_walkthrough.mjs",
+    "render:thumbnail": "node walkthrough/render_thumbnail.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",
