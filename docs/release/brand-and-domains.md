@@ -150,3 +150,12 @@
    GROUP BY source, mode
    ORDER BY new_opens DESC
    ```
+
+### Дашборд Grafana (версіонований у Git)
+
+- Файл конфігурації (Grafana `13.4.0`, `dashboard.grafana.app/v2`, datasource `vertamedia-clickhouse-datasource`): **`docs/release/grafana-lapo-misiya-activity.json`**.
+- **Як оновити наявний дашборд у Grafana:**
+  1. Відкрийте дашборд **«Лапо-Місія — Web / PWA Activity»** у Grafana.
+  2. Натисніть **Edit → Settings (⚙️) → JSON Model**.
+  3. Замініть вміст на JSON із `docs/release/grafana-lapo-misiya-activity.json` і натисніть **Save changes** *(або **Dashboards → New → Import → Upload dashboard JSON file** з перезаписом існуючого `lapo-misiya-activity`)*.
+  4. Якщо UID вашого ClickHouse datasource зміниться в майбутньому, оновіть значення `"datasource": { "name": "fg7offk32ylmoa" }` у файлі.
