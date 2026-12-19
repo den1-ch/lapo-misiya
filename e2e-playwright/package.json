@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "test:webkit": "playwright test --project=webkit",
-    "test:chromium": "playwright test --project=chromium"
+    "test:chromium": "playwright test --project=chromium",
+    "record:walkthrough": "node walkthrough/record_walkthrough.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",
