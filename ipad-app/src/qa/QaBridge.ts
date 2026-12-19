@@ -248,6 +248,18 @@ export class QaBridge {
     ctx.fillStyle = '#7DD3FC';
     ctx.fillRect(0, 0, w, h);
 
+    // 0. Фонова 16:9 WebP-панорама Казкової Долини малюється ДО Canvas-рівнів (щоб не перекривати Тосю)
+    const activeBackdrops = Array.from(document.querySelectorAll('.sb-backdrop-img.is-active')) as HTMLImageElement[];
+    for (const bgImg of activeBackdrops) {
+      const r = bgImg.getBoundingClientRect();
+      if (r.width <= 2 || r.height <= 2 || !bgImg.complete || bgImg.naturalWidth <= 0) continue;
+      try {
+        ctx.drawImage(bgImg, r.left, r.top, r.width, r.height);
+      } catch {
+        // Ігноруємо недовантажений фон
+      }
+    }
+
     // 1. Копіюємо фонові та ігрові Canvas-шари
     const allCanvases = Array.from(document.querySelectorAll('canvas'));
     for (const c of allCanvases) {
@@ -264,12 +276,13 @@ export class QaBridge {
     // 2. Малюємо основні видимі DOM-блоки, кнопки, 3D-плитки Букваря та SVG-іконки поверх фону
     const domTargets = Array.from(
       document.querySelectorAll(
-        '.station-card, .btn-circle, .hud-pill, .mode-pill, .bukvar-tile, .word-slot, .character-showcase-card, .character-badge-pill, .btn-primary-next, .btn-secondary-replay, .modal-card, #win-syllable-big, #win-formula, #win-word-title, #ipad-stage img'
+        '.sb-station-pill, .sb-quick-pill, .sb-title-pill, .btn-circle, .hud-pill, .mode-pill, .bukvar-tile, .word-slot, .character-showcase-card, .character-badge-pill, .btn-primary-next, .btn-secondary-replay, .modal-card, #win-syllable-big, #win-formula, #win-word-title, #ipad-stage img'
       )
     ) as HTMLElement[];
 
     for (const el of domTargets) {
       if (this.floatingBtnEl && (el === this.floatingBtnEl || this.floatingBtnEl.contains(el))) continue;
+      if (el.classList.contains('sb-backdrop-img')) continue;
       const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
       if (style && (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) <= 0.03)) {
         continue;
@@ -308,17 +321,6 @@ export class QaBridge {
       } else if (el.classList.contains('bukvar-tile')) {
         ctx.fillStyle = el.classList.contains('vowel') ? '#FB7185' : '#3B82F6';
         ctx.fill();
-      } else if (el.classList.contains('station-card')) {
-        ctx.fillStyle = el.classList.contains('blue')
-          ? '#2563EB'
-          : el.classList.contains('coral')
-            ? '#F43F5E'
-            : el.classList.contains('emerald')
-              ? '#10B981'
-              : el.classList.contains('amber')
-                ? '#F59E0B'
-                : '#8B5CF6';
-        ctx.fill();
       } else {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
         ctx.fill();
@@ -331,8 +333,15 @@ export class QaBridge {
       const hasNestedImage =
         el.classList.contains('character-showcase-card') ||
         (typeof el.querySelector === 'function' && Boolean(el.querySelector('img')));
-      const directText = (el.textContent || '').trim();
-      if (!hasNestedImage && directText && directText.length <= 28 && el.children.length <= 2) {
+      const labelNode =
+        typeof el.querySelector === 'function'
+          ? (el.querySelector('.sb-pill-text') ||
+              Array.from(el.querySelectorAll('.sb-quick-short, .sb-quick-full')).find(
+                (n) => typeof getComputedStyle !== 'function' || getComputedStyle(n).display !== 'none'
+              ))
+          : null;
+      const directText = ((labelNode ? labelNode.textContent : el.textContent) || '').trim();
+      if (!hasNestedImage && directText && directText.length <= 28 && el.children.length <= 3) {
         const fontSize = style ? Math.min(44, Math.max(13, parseFloat(style.fontSize || '20') || 20)) : 20;
         ctx.fillStyle = style && style.color ? style.color : '#0C4A6E';
         ctx.font = `800 ${Math.round(fontSize * 0.88)}px ui-rounded, -apple-system, sans-serif`;

@@ -13,20 +13,18 @@ import { FamilyPhotoStore } from '../data/FamilyPhotoStore';
 import { LevelRepository } from '../data/LevelRepository';
 import { MemoryPreferences } from '../data/MemoryPreferences';
 import { ProgressManager } from '../data/ProgressManager';
-import { ValleyStylePreferences } from '../data/ValleyStylePreferences';
 import { JuicySpring } from '../engine/JuicySpring';
 import { DEV_QA, DevQaHooks } from '../ports/buildFlags';
 import { ChildProfileSection } from '../views/ChildProfileSection';
 import { FamilyPhotosSection } from '../views/FamilyPhotosSection';
 import { MemorySettingsSection } from '../views/MemorySettingsSection';
-import { ValleyStyleSettingsSection } from '../views/ValleyStyleSettingsSection';
 
 interface AdultMathChallenge {
   label: string;
   answer: number;
 }
 
-const PARENT_DASHBOARD_VERSION = 'v6.12';
+const PARENT_DASHBOARD_VERSION = 'v6.13';
 
 export class ParentDashboardModal {
   private readonly soundManager: SoundManager;
@@ -315,7 +313,6 @@ export class ParentDashboardModal {
       <div id="child-profile-mount"></div>
       <div id="family-photos-mount"></div>
       <div id="memory-settings-mount"></div>
-      <div id="valley-style-mount"></div>
 
       <div style="background:#F8FAFC;border:2px solid #E2E8F0;border-radius:22px;padding:16px 18px;margin-bottom:16px;">
         <div style="font-size:19px;margin-bottom:10px;">🎯 Активні раунди в іграх «Склади слово» та «Пам’ять»</div>
@@ -374,7 +371,6 @@ export class ParentDashboardModal {
     const sectionCb = { onChanged: () => this.onProgressChanged(), onPlayEffect: (soundId: string) => sm.playEffect(soundId) };
     (card.querySelector('#family-photos-mount') as HTMLDivElement).appendChild(new FamilyPhotosSection(FamilyPhotoStore.getInstance(), sectionCb).createElement());
     (card.querySelector('#memory-settings-mount') as HTMLDivElement).appendChild(new MemorySettingsSection(MemoryPreferences.getInstance(), sectionCb).createElement());
-    (card.querySelector('#valley-style-mount') as HTMLDivElement).appendChild(new ValleyStyleSettingsSection(ValleyStylePreferences.getInstance(), sectionCb).createElement());
 
     // Перемикачі раундів 1..5
     const roundsList = card.querySelector('#rounds-toggle-list') as HTMLDivElement;

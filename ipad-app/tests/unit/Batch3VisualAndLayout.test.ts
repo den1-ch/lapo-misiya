@@ -4,8 +4,8 @@ import { KeyValueStorageAdapter, ProgressManager } from '../../src/data/Progress
 import { BalloonPopScreen } from '../../src/screens/BalloonPopScreen';
 import { AppContext, ScreenId } from '../../src/screens/ScreenRouter';
 import { StickerBookScreen } from '../../src/screens/StickerBookScreen';
+import { StorybookValleyScreen } from '../../src/screens/StorybookValleyScreen';
 import { SyllableBridgeScreen } from '../../src/screens/SyllableBridgeScreen';
-import { ValleyHomeScreen } from '../../src/screens/ValleyHomeScreen';
 import { BalloonSkyCanvas } from '../../src/views/BalloonSkyCanvas';
 import { BridgeRiverCanvas } from '../../src/views/BridgeRiverCanvas';
 import { HOME_ICON_SVG } from '../../src/views/HudIcons';
@@ -70,14 +70,14 @@ function createFakeCtx(): AppContext {
 
 describe('Batch 3 (v5.19): візуальні виправлення, геометрія мосту та синхронна іконка Додому', () => {
   afterEach(() => {
-    ValleyHomeScreen.resetSessionTimeOfDay();
+    StorybookValleyScreen.resetSessionTimeOfDay();
     BalloonPopScreen.resetSessionIntro();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     document.body.innerHTML = '';
   });
 
-  it('ValleyHomeScreen: вечірній режим одразу монтує темне небо, ховає сонце, показує місяць і зберігає вибір у сесії', () => {
+  it('StorybookValleyScreen: вечірній режим одразу вмикає вечірню панораму, ховає сонце, показує місяць і зберігає вибір у сесії', () => {
     const rec = makeCanvas2dRecorder();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(rec.ctx as unknown as CanvasRenderingContext2D);
     vi.spyOn(Date.prototype, 'getHours').mockReturnValue(21);
@@ -86,30 +86,29 @@ describe('Batch 3 (v5.19): візуальні виправлення, геоме
 
     const stage = document.createElement('div');
     document.body.appendChild(stage);
-    const valley = new ValleyHomeScreen(createFakeCtx());
+    const valley = new StorybookValleyScreen(createFakeCtx());
     valley.mount(stage);
 
-    expect(stage.querySelector('#skyStopTop')?.getAttribute('stop-color')).toBe('#1E3A8A');
-    expect(stage.querySelector('#sunGroup')?.getAttribute('display')).toBe('none');
-    expect(stage.querySelector('#sunGroup')?.getAttribute('opacity')).toBe('0');
-    expect(stage.querySelector('#moonGroup')?.getAttribute('display')).toBe('inline');
-    expect(stage.querySelector('#moonGroup')?.getAttribute('opacity')).toBe('1');
-    expect(stage.querySelector('#valley-title')?.classList.contains('evening')).toBe(true);
-    expect(stage.querySelector('#valley-sub')?.classList.contains('evening')).toBe(true);
+    expect(stage.querySelector('#sb-bg-evening')?.classList.contains('is-active')).toBe(true);
+    expect(stage.querySelector('#sbSunGroup')?.getAttribute('display')).toBe('none');
+    expect(stage.querySelector('#sbMoonGroup')?.getAttribute('display')).toBe('inline');
+    expect(stage.querySelector('.sb-valley-viewport')?.classList.contains('tod-evening')).toBe(true);
+    expect(stage.querySelector('.sb-top-hud')?.classList.contains('tod-evening')).toBe(true);
 
     // Перемикаємо на 🌅 Ранок і монтуємо повторно — ручний вибір сесії має зберегтися!
     (stage.querySelector('#btn-time-of-day') as HTMLButtonElement).click();
-    expect(stage.querySelector('#sunGroup')?.getAttribute('display')).toBe('inline');
-    expect(stage.querySelector('#moonGroup')?.getAttribute('display')).toBe('none');
-    expect(stage.querySelector('#valley-title')?.classList.contains('evening')).toBe(false);
-    expect(stage.querySelector('#valley-sub')?.classList.contains('evening')).toBe(false);
+    expect(stage.querySelector('#sb-bg-morning')?.classList.contains('is-active')).toBe(true);
+    expect(stage.querySelector('#sbSunGroup')?.getAttribute('display')).toBe('inline');
+    expect(stage.querySelector('#sbMoonGroup')?.getAttribute('display')).toBe('none');
+    expect(stage.querySelector('.sb-valley-viewport')?.classList.contains('tod-evening')).toBe(false);
+    expect(stage.querySelector('.sb-top-hud')?.classList.contains('tod-evening')).toBe(false);
 
     valley.destroy();
-    const valley2 = new ValleyHomeScreen(createFakeCtx());
+    const valley2 = new StorybookValleyScreen(createFakeCtx());
     valley2.mount(stage);
     expect(stage.querySelector('#btn-time-of-day')?.textContent).toContain('Ранок');
-    expect(stage.querySelector('#moonGroup')?.getAttribute('display')).toBe('none');
-    expect(stage.querySelector('#sunGroup')?.getAttribute('display')).toBe('inline');
+    expect(stage.querySelector('#sbMoonGroup')?.getAttribute('display')).toBe('none');
+    expect(stage.querySelector('#sbSunGroup')?.getAttribute('display')).toBe('inline');
     valley2.destroy();
   });
 

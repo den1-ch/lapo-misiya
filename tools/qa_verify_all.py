@@ -566,18 +566,29 @@ def verify_svg_regressions() -> None:
     if "if (!ctx) {" not in bubble_ts or "this.stopParty(true);" not in bubble_ts:
         raise RuntimeError("❌ Регресія Батчу 2 (v5.18): BubblePartyOverlay.ts має викликати stopParty(true) при !ctx!")
 
-    # 7e. Регресія Батчу 3 (v5.19): вечірня Долина без накладання сонця/місяця, хмарки без вирізу (Web + Android), синхронна іконка #btn-home, вирівнювання мосту та Sticker Book
-    valley_ts = (SRC_DIR / "screens" / "ValleyHomeScreen.ts").read_text(encoding="utf-8")
+    # 7e. Регресія Батчу 3 (v5.19) + єдина Казкова Долина (v6.13): вечірня Долина без накладання сонця/місяця, хмарки без вирізу (Web + Android), синхронна іконка #btn-home, вирівнювання мосту та Sticker Book
+    for removed_classic in (
+        SRC_DIR / "screens" / "ValleyHomeScreen.ts",
+        SRC_DIR / "views" / "AdventureValleyCanvas.ts",
+        SRC_DIR / "views" / "MemoryStationNode.ts",
+        SRC_DIR / "views" / "ValleyTimePresets.ts",
+        SRC_DIR / "data" / "ValleyStylePreferences.ts",
+        SRC_DIR / "views" / "ValleyStyleSettingsSection.ts",
+    ):
+        if removed_classic.exists():
+            raise RuntimeError(f"❌ Застарілий файл Класичної Долини має бути видалений: {removed_classic.relative_to(REPO_ROOT)}")
+    valley_ts = (SRC_DIR / "screens" / "StorybookValleyScreen.ts").read_text(encoding="utf-8")
     balloon_sky_ts = (SRC_DIR / "views" / "BalloonSkyCanvas.ts").read_text(encoding="utf-8")
     bridge_river_ts = (SRC_DIR / "views" / "BridgeRiverCanvas.ts").read_text(encoding="utf-8")
     hud_icons_ts = (SRC_DIR / "views" / "HudIcons.ts").read_text(encoding="utf-8")
     resp_css = (SRC_DIR / "styles" / "responsive.css").read_text(encoding="utf-8")
+    sb_css = (SRC_DIR / "styles" / "storybook-valley.css").read_text(encoding="utf-8")
     android_balloon_sky = (
         REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "reading" / "pawreading" / "ui" / "view" / "BalloonSkySceneView.java"
     ).read_text(encoding="utf-8")
-    for tok in ("sessionTodKey", "setAttr('sunGroup', 'display'", "setAttr('moonGroup', 'display'", "subEl.classList.toggle('evening'"):
+    for tok in ("sessionTodKey", "sunGroup.setAttribute('display'", "moonGroup.setAttribute('display'", "tod-evening"):
         if tok not in valley_ts:
-            raise RuntimeError(f"❌ Регресія Батчу 3 (v5.19): ValleyHomeScreen.ts втратив `{tok}`!")
+            raise RuntimeError(f"❌ Регресія Казкової Долини: StorybookValleyScreen.ts втратив `{tok}`!")
     if "drawPuffyCloud(" not in balloon_sky_ts or "ctx.moveTo(px + pr, py);" not in balloon_sky_ts:
         raise RuntimeError("❌ Регресія Батчу 3 (v5.19): BalloonSkyCanvas.ts має малювати хмарки з ctx.moveTo перед кожним arc!")
     if "cloudPath.addCircle(" not in android_balloon_sky or "canvas.drawPath(cloudPath, fillPaint)" not in android_balloon_sky:
@@ -588,8 +599,8 @@ def verify_svg_regressions() -> None:
         raise RuntimeError("❌ Регресія Батчу 3 (v5.19): BridgeRiverCanvas.ts втратив BRIDGE_START_T / dataset.firstPlankLeft!")
     if ".stickers-gallery-wrap" not in resp_css or "stickers-gallery-wrap" not in stickers_ts:
         raise RuntimeError("❌ Регресія Батчу 3 (v5.19): StickerBookScreen.ts і responsive.css втратили .stickers-gallery-wrap!")
-    if ".valley-sub-title.evening" not in resp_css:
-        raise RuntimeError("❌ Регресія Батчу 3 (v5.19): responsive.css втратив контрастний стиль .valley-sub-title.evening!")
+    if ".sb-top-hud.tod-evening" not in sb_css:
+        raise RuntimeError("❌ Регресія Казкової Долини: storybook-valley.css втратив вечірній стиль .sb-top-hud.tod-evening!")
 
     # 8. Регресія Фази 2A: Android 16 (API 36), minSdk 26, com.orbitatomlab.lapomisiya, R8 + shrinkResources, адаптивна іконка Тосі + monochrome, keystore.properties у .gitignore
     gradle_txt = (REPO_ROOT / "app" / "build.gradle").read_text(encoding="utf-8")
@@ -1448,7 +1459,7 @@ const appCtx = {
   openParentGate: () => parentModal.openMathGate(),
 };
 router.setContext(appCtx);
-router.register(ScreenId.VALLEY, (c) => new ValleyHomeScreen(c));
+router.register(ScreenId.VALLEY, (c) => new StorybookValleyScreen(c));
 router.register(ScreenId.BRIDGE, (c) => new SyllableBridgeScreen(c));
 router.register(ScreenId.BALLOONS, (c) => new BalloonPopScreen(c));
 router.register(ScreenId.TRAIN, (c) => new SyllableTrainScreen(c));
@@ -1492,42 +1503,54 @@ router.register(ScreenId.STICKERS, (c) => new StickerBookScreen(c));
   }
 }
 
-// Test B: ValleyHomeScreen station tap deduplication + NO dev version badge + responsive SVG viewBox
+// Test B: StorybookValleyScreen (єдиний головний екран) — 6 станцій, жива Тося, кнопка музики, NO dev version badge + дедуплікація подвійного кліку
 router.navigate(ScreenId.VALLEY);
 await flushFrames(5);
 if (stage.querySelector("#app-version-badge") !== null) {
-  throw new Error("Regression: ValleyHomeScreen child HUD must NOT show #app-version-badge!");
+  throw new Error("Regression: StorybookValleyScreen child HUD must NOT show #app-version-badge!");
+}
+if (!stage.querySelector("#sbSceneOverlaySvg")) {
+  throw new Error("Regression: StorybookValleyScreen missing #sbSceneOverlaySvg!");
+}
+if (stage.querySelectorAll(".sb-station-hotspot").length !== 6 || stage.querySelectorAll(".sb-quick-pill").length !== 6) {
+  throw new Error("StorybookValleyScreen must render 6 station hotspots and 6 quickbar pills!");
+}
+const sbDoggyB = stage.querySelector("#sb-valley-doggy");
+if (!sbDoggyB) {
+  throw new Error("Regression bug-20261218-200133: StorybookValleyScreen must render live doggy #sb-valley-doggy on the valley footpath!");
+}
+if (stage.querySelector("#sb-doggy-bubble") !== null) {
+  throw new Error("Regression bug-20261218-202012: StorybookValleyScreen must NOT render speech bubble #sb-doggy-bubble over doggy!");
 }
 {
-  const valleySvg = stage.querySelector("#valleySvg");
-  if (!valleySvg || valleySvg.getAttribute("preserveAspectRatio") !== "xMidYMid meet") {
-    throw new Error("Regression: ValleyHomeScreen #valleySvg must use preserveAspectRatio='xMidYMid meet'!");
+  const sbMusicBtn = stage.querySelector("#btn-valley-music");
+  if (!sbMusicBtn) {
+    throw new Error("StorybookValleyScreen must render always-visible music toggle button #btn-valley-music!");
   }
-  globalThis.innerWidth = 390; globalThis.innerHeight = 844;
-  globalThis.dispatchWindowEvent("resize", {});
-  if (valleySvg.getAttribute("viewBox") !== "85 75 950 550") {
-    throw new Error("Regression: ValleyHomeScreen portrait viewBox expected '85 75 950 550', got " + valleySvg.getAttribute("viewBox"));
+  sbMusicBtn.click();
+  if (homeMusic.isEnabled() !== false || globalThis.localStorage.getItem("paw_reading_home_music_v1") !== "0") {
+    throw new Error("Clicking #btn-valley-music must disable home music and persist '0' to paw_reading_home_music_v1!");
   }
-  globalThis.innerWidth = 1112; globalThis.innerHeight = 834;
-  globalThis.dispatchWindowEvent("resize", {});
-  if (valleySvg.getAttribute("viewBox") !== "0 0 1120 700") {
-    throw new Error("Regression: ValleyHomeScreen landscape viewBox expected '0 0 1120 700', got " + valleySvg.getAttribute("viewBox"));
+  sbMusicBtn.click();
+  if (homeMusic.isEnabled() !== true || globalThis.localStorage.getItem("paw_reading_home_music_v1") !== "1") {
+    throw new Error("Second click on #btn-valley-music must re-enable home music!");
   }
 }
 stage.querySelector("#btn-hero-tosia").click();
+sbDoggyB.click();
 stage.querySelector("#btn-time-of-day").click();
 await flushFrames(3);
 {
-  const stationNode = stage.querySelector(".station-node");
-  if (!stationNode) throw new Error("ValleyHomeScreen missing .station-node elements!");
+  const stationNode = stage.querySelector(".sb-station-hotspot");
+  if (!stationNode) throw new Error("StorybookValleyScreen missing .sb-station-hotspot elements!");
   let burstCalls = 0;
   const origBurst = conf.burstAt.bind(conf);
   conf.burstAt = (...a) => { burstCalls++; return origBurst(...a); };
-  stationNode.dispatch("pointerup", { button: 0 });
+  stationNode.click();
   stationNode.click();
   conf.burstAt = origBurst;
-  if (burstCalls > 1) {
-    throw new Error("Regression: ValleyHomeScreen station double-fired confetti (" + burstCalls + "x) on pointerup+click!");
+  if (burstCalls !== 1) {
+    throw new Error("Regression: StorybookValleyScreen station expected exactly 1 confetti burst on rapid double click, got " + burstCalls + "x!");
   }
   await advanceClock(200);
 }
@@ -1876,8 +1899,8 @@ if (!dblPrevented) {
 {
   router.navigate(ScreenId.VALLEY);
   await flushFrames(2);
-  const memStation = stage.querySelector("#station-memory");
-  if (!memStation) throw new Error("ValleyHomeScreen missing #station-memory node!");
+  const memStation = stage.querySelector("#sb-station-memory");
+  if (!memStation) throw new Error("StorybookValleyScreen missing #sb-station-memory node!");
   router.navigate(ScreenId.MEMORY);
   await flushFrames(2);
 
@@ -2048,58 +2071,27 @@ if (!dblPrevented) {
     throw new Error("Sound mute toggle did not restore unmuted='0' in localStorage!");
   }
 
-  // Перевірка експериментального перемикача «Казкова Долина» у Батьківському куточку + рендер StorybookValleyScreen
-  const valleyStyleBtn = parentModal.backdropEl.querySelector("#btn-toggle-valley-style");
-  if (!valleyStyleBtn) throw new Error("ParentDashboardModal missing #btn-toggle-valley-style!");
-  valleyStyleBtn.click();
-  if (!ValleyStylePreferences.getInstance().isStorybook() || globalThis.localStorage.getItem("paw_reading_valley_style_v1") !== "storybook") {
-    throw new Error("Valley style toggle did not persist 'storybook' to paw_reading_valley_style_v1!");
+  // Регресія: перемикач стилю Долини прибрано з Батьківського куточка, а застарілий ключ paw_reading_valley_style_v1 ігнорується
+  if (parentModal.backdropEl.querySelector("#btn-toggle-valley-style") !== null) {
+    throw new Error("Regression: ParentDashboardModal must NOT render #btn-toggle-valley-style after Classic Valley removal!");
+  }
+  if (parentModal.backdropEl.querySelector("#valley-style-mount") !== null) {
+    throw new Error("Regression: ParentDashboardModal must NOT render #valley-style-mount!");
   }
   parentModal.backdropEl.querySelector("#btn-dash-close").click();
   if (parentModal.backdropEl !== null) throw new Error("ParentDashboardModal did not close on #btn-dash-close!");
 
-  const sbRouter = new ScreenRouter(stage);
-  const sbCtx = Object.assign({}, appCtx, { navigate: (id) => sbRouter.navigate(id) });
-  sbRouter.setContext(sbCtx);
-  sbRouter.register(ScreenId.VALLEY, (c) => ValleyStylePreferences.getInstance().isStorybook() ? new StorybookValleyScreen(c) : new ValleyHomeScreen(c));
-  sbRouter.register(ScreenId.MEMORY, (c) => new MemoryGameScreen(c));
-  sbRouter.navigate(ScreenId.VALLEY);
+  globalThis.localStorage.setItem("paw_reading_valley_style_v1", "classic");
+  router.navigate(ScreenId.VALLEY);
   await flushFrames(3);
-  if (stage.querySelectorAll(".sb-station-hotspot").length !== 6 || stage.querySelectorAll(".sb-quick-pill").length !== 6) {
-    throw new Error("StorybookValleyScreen must render 6 station hotspots and 6 quickbar pills!");
+  if (stage.querySelectorAll(".sb-station-hotspot").length !== 6 || !stage.querySelector("#sb-valley-doggy")) {
+    throw new Error("StorybookValleyScreen must remain the sole VALLEY screen even if legacy paw_reading_valley_style_v1='classic' exists!");
   }
-  if (stage.querySelector("#app-version-badge") !== null) {
-    throw new Error("StorybookValleyScreen child HUD must NOT render #app-version-badge!");
-  }
-  const sbDoggy = stage.querySelector("#sb-valley-doggy");
-  if (!sbDoggy) {
-    throw new Error("Regression bug-20261218-200133: StorybookValleyScreen must render live doggy #sb-valley-doggy on the valley footpath!");
-  }
-  const sbMusicBtn = stage.querySelector("#btn-valley-music");
-  if (!sbMusicBtn) {
-    throw new Error("StorybookValleyScreen must render always-visible music toggle button #btn-valley-music!");
-  }
-  sbMusicBtn.click();
-  if (homeMusic.isEnabled() !== false || globalThis.localStorage.getItem("paw_reading_home_music_v1") !== "0") {
-    throw new Error("Clicking #btn-valley-music must disable home music and persist '0' to paw_reading_home_music_v1!");
-  }
-  sbMusicBtn.click();
-  if (homeMusic.isEnabled() !== true || globalThis.localStorage.getItem("paw_reading_home_music_v1") !== "1") {
-    throw new Error("Second click on #btn-valley-music must re-enable home music!");
-  }
-  if (stage.querySelector("#sb-doggy-bubble") !== null) {
-    throw new Error("Regression bug-20261218-202012: StorybookValleyScreen must NOT render speech bubble #sb-doggy-bubble over doggy!");
-  }
-  sbDoggy.click();
-  stage.querySelector("#btn-time-of-day").click();
-  await flushFrames(2);
   stage.querySelector("#sb-station-memory").click();
   await advanceClock(150);
-  if (sbRouter.getCurrentScreenId() !== ScreenId.MEMORY) {
+  if (router.getCurrentScreenId() !== ScreenId.MEMORY) {
     throw new Error("StorybookValleyScreen #sb-station-memory click did not navigate to MEMORY!");
   }
-  // Повертаємо дефолтний classic для подальших перевірок
-  ValleyStylePreferences.getInstance().setStyle("classic");
 }
 
 // Test G2: SoundManager visibilitychange / pagehide stop + AudioPreloadQueue batch limit (<= 6 concurrent)
@@ -2145,7 +2137,7 @@ if (!dblPrevented) {
 {
   const errRouter = new ScreenRouter(stage);
   errRouter.setContext(appCtx);
-  errRouter.register(ScreenId.VALLEY, (c) => new ValleyHomeScreen(c));
+  errRouter.register(ScreenId.VALLEY, (c) => new StorybookValleyScreen(c));
   errRouter.register(ScreenId.BRIDGE, () => ({
     mount() { throw new Error("Simulated screen crash"); },
     destroy() {},
@@ -2227,7 +2219,7 @@ if (qaLogCalls !== 0 || qaSentPayloads.length !== 0) {
 {
   const swTestRouter = new ScreenRouter(stage);
   swTestRouter.setContext(appCtx);
-  swTestRouter.register(ScreenId.VALLEY, (c) => new ValleyHomeScreen(c));
+  swTestRouter.register(ScreenId.VALLEY, (c) => new StorybookValleyScreen(c));
   swTestRouter.register(ScreenId.WORDS, (c) => new WordBuilderScreen(c));
   const listenersBefore = (swListeners["controllerchange"] || []).length;
   registerOfflineServiceWorker(swTestRouter);

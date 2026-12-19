@@ -7,7 +7,6 @@
 import { HomeMusicController } from './audio/HomeMusicController';
 import { SoundManager } from './audio/SoundManager';
 import { ProgressManager } from './data/ProgressManager';
-import { ValleyStylePreferences } from './data/ValleyStylePreferences';
 import { startActivityPing } from './engine/ActivityPing';
 import { enforceAllowedOrigin } from './engine/DomainGuard';
 import { registerTactileMicroClick } from './engine/JuicySpring';
@@ -21,7 +20,6 @@ import { StickerBookScreen } from './screens/StickerBookScreen';
 import { StorybookValleyScreen } from './screens/StorybookValleyScreen';
 import { SyllableBridgeScreen } from './screens/SyllableBridgeScreen';
 import { SyllableTrainScreen } from './screens/SyllableTrainScreen';
-import { ValleyHomeScreen } from './screens/ValleyHomeScreen';
 import { WordBuilderScreen } from './screens/WordBuilderScreen';
 import { BubblePartyOverlay } from './views/BubblePartyOverlay';
 import { ConfettiOverlay } from './views/ConfettiOverlay';
@@ -187,9 +185,9 @@ function bootstrapApp(): void {
   installChildProofSafariGuards();
 
   const win = window as unknown as { __APP_VERSION__?: string };
-  win.__APP_VERSION__ = 'v6.12';
+  win.__APP_VERSION__ = 'v6.13';
   console.log(
-    '%c🐾 Лапо-Місія v6.12 • Цуценя Тося завантажено!',
+    '%c🐾 Лапо-Місія v6.13 • Цуценя Тося завантажено!',
     'background: #0284C7; color: #FFFFFF; font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 6px;'
   );
 
@@ -197,7 +195,7 @@ function bootstrapApp(): void {
   if (!root) return;
   if (!enforceAllowedOrigin(root)) return;
 
-  startActivityPing('v6.12');
+  startActivityPing('v6.13');
 
   const soundManager = SoundManager.getInstance();
   soundManager.init();
@@ -242,11 +240,7 @@ function bootstrapApp(): void {
   };
 
   router.setContext(appCtx);
-  router.register(ScreenId.VALLEY, (ctx) =>
-    ValleyStylePreferences.getInstance().isStorybook()
-      ? new StorybookValleyScreen(ctx)
-      : new ValleyHomeScreen(ctx)
-  );
+  router.register(ScreenId.VALLEY, (ctx) => new StorybookValleyScreen(ctx));
   router.register(ScreenId.BRIDGE, (ctx) => new SyllableBridgeScreen(ctx));
   router.register(ScreenId.BALLOONS, (ctx) => new BalloonPopScreen(ctx));
   router.register(ScreenId.TRAIN, (ctx) => new SyllableTrainScreen(ctx));

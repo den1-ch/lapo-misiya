@@ -33,14 +33,11 @@ AUTOGEN_EXEMPT_FILES: Set[str] = {
 # Поточний розмір існуючих legacy-файлів (> 500 рядків) + буфер 20 рядків на точкові багфікси.
 # Додавання нових великих підсистем у ці файли заборонено — виносьте їх в окремі модулі.
 LEGACY_LINE_CAPS: Dict[str, int] = {
-    "ipad-app/src/screens/ValleyHomeScreen.ts": 1371,
     "ipad-app/src/qa/QaBridge.ts": 797,
     "ipad-app/src/screens/WordBuilderScreen.ts": 781,
-    "ipad-app/src/styles/ipad-1112x834.css": 760,
     "ipad-app/src/views/BridgeRiverCanvas.ts": 740,
     "ipad-app/src/screens/SyllableBridgeScreen.ts": 726,
     "ipad-app/src/screens/SyllableTrainScreen.ts": 674,
-    "ipad-app/src/views/AdventureValleyCanvas.ts": 545,
     "ipad-app/src/audio/SoundManager.ts": 522,
     "app/src/main/java/com/reading/pawreading/ui/WordBuilderActivity.java": 877,
     "app/src/main/java/com/reading/pawreading/ui/view/BridgeRiverView.java": 846,

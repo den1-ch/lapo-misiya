@@ -60,7 +60,7 @@ test.describe('Soak / Chaos E2E (24 швидких переходи, стабі�
 
     await page.goto('/', { waitUntil: 'load' });
     await dismissWelcomeSplash(page, true);
-    await expect(page.locator('#valleySvg')).toBeVisible();
+    await expect(page.locator('.sb-valley-viewport')).toBeVisible();
 
     // Вмикаємо режим 🌙 Вечір і перевіряємо, що він стабільно тримається через усю сесію
     const todBtn = page.locator('#btn-time-of-day');
@@ -105,7 +105,7 @@ test.describe('Soak / Chaos E2E (24 швидких переходи, стабі�
     await expect(page.locator('#btn-home svg.btn-home-icon')).toBeVisible();
     const baselineRaf = await measureRafWindow(400);
     await page.locator('#btn-home').click();
-    await expect(page.locator('#valleySvg')).toBeVisible();
+    await expect(page.locator('.sb-valley-viewport')).toBeVisible();
 
     // 24 швидкі переходи (4 повних кола по 5 іграх + 4 додаткових швидких заходи) із хаотичними кліками дитини
     const sequence: Array<(typeof STATIONS)[number]> = [];
@@ -160,38 +160,48 @@ test.describe('Soak / Chaos E2E (24 швидких переходи, стабі�
 
       // Швидкий вихід посеред раунду через 🏠
       await homeBtn.click();
-      await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('.sb-valley-viewport')).toBeVisible();
       if (step % 6 === 0) {
         await page.locator('#btn-hero-tosia').click();
       }
     }
 
-    // Після 24 переходів перевіряємо цілісність вечірньої Долини (без світлого неба і накладання сонця/місяця)
+    // Після 24 переходів перевіряємо цілісність вечірньої Казкової Долини (без світлого неба і накладання сонця/місяця)
     const valleyAfterSoak = await page.evaluate(() => {
-      const stopTop = document.querySelector('#skyStopTop');
-      const sun = document.querySelector('#sunGroup');
-      const moon = document.querySelector('#moonGroup');
-      const title = document.querySelector('#valley-title');
-      const sub = document.querySelector('#valley-sub');
+      const sun = document.querySelector('#sbSunGroup');
+      const moon = document.querySelector('#sbMoonGroup');
+      const vpEl = document.querySelector('.sb-valley-viewport');
+      const hudEl = document.querySelector('.sb-top-hud');
       return {
         todLabel: document.querySelector('#btn-time-of-day')?.textContent || '',
-        skyStopTop: stopTop?.getAttribute('stop-color'),
+        eveningBgActive: Boolean(document.querySelector('#sb-bg-evening')?.classList.contains('is-active')),
         sunDisplay: sun ? getComputedStyle(sun).display : null,
-        sunOpacity: sun ? Number(getComputedStyle(sun).opacity) : null,
         moonDisplay: moon ? getComputedStyle(moon).display : null,
-        moonOpacity: moon ? Number(getComputedStyle(moon).opacity) : null,
-        titleEvening: Boolean(title?.classList.contains('evening')),
-        subEvening: Boolean(sub?.classList.contains('evening')),
+        vpEvening: Boolean(vpEl?.classList.contains('tod-evening')),
+        hudEvening: Boolean(hudEl?.classList.contains('tod-evening')),
       };
     });
     expect(valleyAfterSoak.todLabel).toContain('Вечір');
-    expect(valleyAfterSoak.skyStopTop).toBe('#1E3A8A');
+    expect(valleyAfterSoak.eveningBgActive).toBe(true);
     expect(valleyAfterSoak.sunDisplay).toBe('none');
     expect(valleyAfterSoak.moonDisplay).not.toBe('none');
-    expect(valleyAfterSoak.moonOpacity).toBeGreaterThan(0.9);
-    expect(valleyAfterSoak.titleEvening).toBe(true);
-    expect(valleyAfterSoak.subEvening).toBe(true);
-    await assertNoBrokenImages('valley after 24 soak transitions');
+    expect(valleyAfterSoak.vpEvening).toBe(true);
+    expect(valleyAfterSoak.hudEvening).toBe(true);
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('#ipad-stage img'));
+            return imgs
+              .filter((img) => {
+                const style = getComputedStyle(img);
+                return style.display !== 'none' && style.visibility !== 'hidden' && (!img.complete || img.naturalWidth === 0);
+              })
+              .map((img) => img.getAttribute('src') || 'unknown');
+          }),
+        { timeout: 10_000, message: 'valley after 24 soak transitions: знайдено биті або недозавантажені <img>' }
+      )
+      .toEqual([]);
 
     // Фінальна перевірка швидкого повторного входу в Balloon Pop + стабільність RAF
     for (let burst = 0; burst < 2; burst++) {
@@ -199,7 +209,7 @@ test.describe('Soak / Chaos E2E (24 швидких переходи, стабі�
       await expect(page.locator('#btn-home svg.btn-home-icon')).toBeVisible();
       await page.waitForTimeout(100);
       await page.locator('#btn-home').click();
-      await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('.sb-valley-viewport')).toBeVisible();
     }
 
     await page.locator('button.quick-jump-pill[data-jump="balloons"]').click();

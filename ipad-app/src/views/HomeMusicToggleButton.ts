@@ -1,6 +1,6 @@
 /**
- * Завжди видима кнопка керування фоновою музикою Долини Пригод (Рівень 3 — views/):
- * • Використовується в обох версіях Долини (Казковій та Класичній) у верхній панелі HUD
+ * Завжди видима кнопка керування фоновою музикою «Казкової Долини Пригод» (Рівень 3 — views/):
+ * • Розміщується у верхній панелі HUD головного екрана `StorybookValleyScreen`
  * • Чітко показує стан ON (яскрава нотка) / OFF (перекреслена нотка) / глобальний Mute
  * • 100% сумісна з Kids Policy (жодних зовнішніх URL, лише локальні `assets/svg/ic_music_*.svg`)
  */
@@ -11,12 +11,8 @@ import { JuicySpring } from '../engine/JuicySpring';
 const MUSIC_ON_ICON_PATH = 'assets/svg/ic_music_on.svg';
 const MUSIC_OFF_ICON_PATH = 'assets/svg/ic_music_off.svg';
 
-export function buildHomeMusicButtonHtml(variant: 'storybook' | 'classic'): string {
-  const cls =
-    variant === 'storybook'
-      ? 'hud-pill sb-music-pill valley-music-btn'
-      : 'hud-pill valley-music-btn';
-  return `<button id="btn-valley-music" type="button" class="${cls}" aria-label="Фонова музика: увімкнена" aria-pressed="true" title="Вимкнути або увімкнути музику">
+export function buildHomeMusicButtonHtml(): string {
+  return `<button id="btn-valley-music" type="button" class="hud-pill sb-music-pill" aria-label="Фонова музика: увімкнена" aria-pressed="true" title="Вимкнути або увімкнути музику">
     <img class="valley-music-icon" src="${MUSIC_ON_ICON_PATH}" width="24" height="24" alt="" aria-hidden="true" />
   </button>`;
 }

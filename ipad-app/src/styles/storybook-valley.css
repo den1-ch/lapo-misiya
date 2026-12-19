@@ -1,27 +1,13 @@
 /* ==========================================================================
-   «Лапо-Місія» — Експериментальна «Казкова Долина Пригод» (storybook)
+   «Лапо-Місія» — «Казкова Долина Пригод» (єдиний головний екран Web/iPadOS)
    Повноекранна 16:9 панорама на landscape (Mac/Desktop/iPad) + адаптивний 4:3 центр
    на iPad Portrait (834×1112) і Телефоні Portrait (390×844) + жива Тося на стежці
    ========================================================================== */
 
-/* ==================== Перемикач стилю у Батьківському куточку ==================== */
-.parent-valley-style-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%);
-  border: 2px solid #FCD34D; border-radius: 22px; padding: 14px 18px; margin-bottom: 16px;
-}
-.parent-valley-style-title { font-size: 17px; color: #92400E; }
-.parent-valley-style-sub { font-size: 13px; color: #78350F; font-weight: 700; margin-top: 2px; }
-.parent-valley-style-btn {
-  height: 44px; padding: 0 18px; border-radius: 22px; border: 2px solid #F59E0B;
-  background: #FFFFFF; color: #92400E; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
-}
-.parent-valley-style-btn.active {
-  background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%); border-color: #B45309; color: #FFFFFF;
-}
-
 /* ==================== Безшовний фон Казкової Долини (3 пори доби) ==================== */
 .sb-valley-root { overflow: hidden; }
+.sb-valley-viewport,
+.sb-ambient-canvas { touch-action: none; }
 .sb-valley-viewport {
   position: absolute; inset: 0; width: 100%; height: 100%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -202,6 +188,7 @@
   background: rgba(241, 245, 249, 0.94);
   border-color: rgba(203, 213, 225, 0.95);
 }
+.sb-music-pill.is-global-muted { opacity: 0.68; }
 .sb-music-pill .valley-music-icon { width: clamp(20px, 2vw, 25px); height: clamp(20px, 2vw, 25px); display: block; }
 .sb-top-hud.tod-evening .sb-hud-lock,
 .sb-top-hud.tod-evening .sb-title-pill,
@@ -230,13 +217,16 @@
   border-radius: 16px; background: rgba(255, 254, 250, 0.96); border: 2px solid rgba(255, 255, 255, 0.98);
   box-shadow: 0 5px 14px rgba(59, 40, 24, 0.18), 0 2px 0 rgba(120, 86, 56, 0.16);
   color: #362518; font-size: clamp(12.5px, 1.35vw, 16px); font-weight: 800; gap: 6px;
+  white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; will-change: transform;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 .sb-valley-root .sb-quick-pill.is-hero {
   background: linear-gradient(180deg, #FFFDF0 0%, #FEF3C7 100%); border-color: #F59E0B;
   box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.42), 0 6px 16px rgba(180, 83, 9, 0.24);
 }
 .sb-valley-root .sb-quick-pill:hover,
-.sb-valley-root .sb-quick-pill.active { background: #FEF3C7; border-color: #F59E0B; }
+.sb-valley-root .sb-quick-pill.active { background: #FEF3C7; border-color: #F59E0B; transform: scale(1.04); }
 .sb-quick-icon {
   display: inline-flex; align-items: center; justify-content: center;
   width: clamp(20px, 2vw, 26px); height: clamp(18px, 1.8vw, 22px); flex-shrink: 0;

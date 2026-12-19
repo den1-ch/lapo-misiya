@@ -197,4 +197,19 @@ describe('Golden-Snapshot контракт зворотної сумісност
     expect(new FamilyPhotoStore().getPhoto('img_mom')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_mom);
     expect(loadMutedPreference()).toBe(true);
   });
+
+  it('застарілий ключ paw_reading_valley_style_v1 у localStorage не ламає й не стирає збережені дані гравця', () => {
+    seedV512ProductionLocalStorage('1');
+    localStorage.setItem('paw_reading_valley_style_v1', 'classic');
+    saveHomeMusicPreference(false);
+
+    const pm = new ProgressManager();
+    expect(pm.getStars()).toBe(23);
+    expect(pm.isWordUnlocked('ТАТО')).toBe(true);
+    expect(pm.isRoundEnabled(3)).toBe(false);
+    expect(new FamilyPhotoStore().getPhoto('img_dad')).toBe(GOLDEN_V5_12_FAMILY_PHOTOS.img_dad);
+    expect(loadMutedPreference()).toBe(true);
+    expect(loadHomeMusicPreference()).toBe(false);
+    expect(localStorage.getItem(PROGRESS_KEY)).not.toBeNull();
+  });
 });

@@ -26,12 +26,13 @@ const STATIONS = [
   { key: 'balloons', label: 'Повітряні кульки' },
   { key: 'train', label: 'Складовий потяг' },
   { key: 'words', label: 'Склади слово' },
+  { key: 'memory', label: 'Пам’ять' },
   { key: 'album', label: 'Альбом друзів' },
 ] as const;
 
-test.describe('Responsive Layout & Runtime Kids Policy (7 real viewports)', () => {
+test.describe('Responsive Layout & Runtime Kids Policy (8 real viewports)', () => {
   for (const vp of VIEWPORTS) {
-    test(`${vp.name} (${vp.width}×${vp.height}): Долина Пригод + 5 станцій`, async ({ page }) => {
+    test(`${vp.name} (${vp.width}×${vp.height}): Казкова Долина Пригод + 6 станцій`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       const errors = attachErrorCollector(page);
 
@@ -39,7 +40,7 @@ test.describe('Responsive Layout & Runtime Kids Policy (7 real viewports)', () =
       await page.goto('/?qa=1', { waitUntil: 'domcontentloaded' });
       await dismissWelcomeSplash(page, true);
 
-      await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('.sb-valley-viewport')).toBeVisible();
       await expect(page.locator('#btn-qa-bug-floating')).toHaveCount(0);
       await expect(page.locator('a[href]')).toHaveCount(0);
 
@@ -50,23 +51,29 @@ test.describe('Responsive Layout & Runtime Kids Policy (7 real viewports)', () =
       }));
       expect(valleyOverflow.scrollWidth).toBeLessThanOrEqual(valleyOverflow.innerWidth + 1);
 
-      // HUD зірочок і кнопка Батьківського куточка видимі в межах viewport без обрізання
+      // HUD зірочок, музика, замок батьків і жива Тося видимі в межах viewport без обрізання
       const starsBtn = page.locator('#btn-valley-stars');
       const parentBtn = page.locator('#btn-parent-lock');
+      const musicBtn = page.locator('#btn-valley-music');
+      const doggyBtn = page.locator('#sb-valley-doggy');
       await expect(starsBtn).toBeVisible();
       await expect(parentBtn).toBeVisible();
+      await expect(musicBtn).toBeVisible();
+      await expect(doggyBtn).toBeVisible();
       assertInsideViewport(await starsBtn.boundingBox(), vp.width, vp.height, `${vp.name} #btn-valley-stars`);
       assertInsideViewport(await parentBtn.boundingBox(), vp.width, vp.height, `${vp.name} #btn-parent-lock`);
+      assertInsideViewport(await musicBtn.boundingBox(), vp.width, vp.height, `${vp.name} #btn-valley-music`);
+      assertInsideViewport(await doggyBtn.boundingBox(), vp.width, vp.height, `${vp.name} #sb-valley-doggy`);
 
-      // Усі 5 станцій Долини Пригод видимі в межах viewport без обрізання
+      // Усі 6 станцій Казкової Долини Пригод видимі в межах viewport без обрізання
       for (const st of STATIONS) {
-        const node = page.locator(`#station-${st.key}`);
+        const node = page.locator(`#sb-station-${st.key}`);
         await expect(node).toBeVisible();
         const rect = await node.boundingBox();
-        assertInsideViewport(rect, vp.width, vp.height, `${vp.name} #station-${st.key}`, 4);
+        assertInsideViewport(rect, vp.width, vp.height, `${vp.name} #sb-station-${st.key}`, 4);
       }
 
-      // Послідовний захід у кожну з 5 станцій (bridge, balloons, train, words, stickers)
+      // Послідовний захід у кожну з 6 станцій (bridge, balloons, train, words, memory, stickers)
       for (const st of STATIONS) {
         const jumpBtn = page.locator(`button.quick-jump-pill[data-jump="${st.key}"]`);
         await jumpBtn.scrollIntoViewIfNeeded();
@@ -83,22 +90,31 @@ test.describe('Responsive Layout & Runtime Kids Policy (7 real viewports)', () =
         }));
         expect(screenOverflow.scrollWidth).toBeLessThanOrEqual(screenOverflow.innerWidth + 1);
 
-        // Активний Canvas із реальними розмірами всередині активної сцени (#ipad-stage)
-        await expect
-          .poll(
-            async () =>
-              page.evaluate(() => {
-                const canvases = Array.from(
-                  document.querySelectorAll<HTMLCanvasElement>('#ipad-stage canvas')
-                );
-                return canvases.some((c) => {
-                  const r = c.getBoundingClientRect();
-                  return c.width > 0 && c.height > 0 && r.width > 0 && r.height > 0;
-                });
-              }),
-            { message: `${vp.name} / ${st.label}: очікувався активний Canvas із width > 0 && height > 0` }
-          )
-          .toBe(true);
+        if (st.key === 'memory') {
+          // У міні-грі «Пам’ять» маскот ховається на вузьких/невисоких екранах — перевіряємо саму сітку 6 карток
+          await expect(page.locator('#memory-cards-grid')).toBeVisible();
+          const slots = page.locator('.memory-card-slot');
+          await expect(slots).toHaveCount(6);
+          const firstSlotBox = await slots.first().boundingBox();
+          expect(firstSlotBox && firstSlotBox.width > 0 && firstSlotBox.height > 0).toBe(true);
+        } else {
+          // Активний Canvas із реальними розмірами всередині активної сцени (#ipad-stage)
+          await expect
+            .poll(
+              async () =>
+                page.evaluate(() => {
+                  const canvases = Array.from(
+                    document.querySelectorAll<HTMLCanvasElement>('#ipad-stage canvas')
+                  );
+                  return canvases.some((c) => {
+                    const r = c.getBoundingClientRect();
+                    return c.width > 0 && c.height > 0 && r.width > 0 && r.height > 0;
+                  });
+                }),
+              { message: `${vp.name} / ${st.label}: очікувався активний Canvas із width > 0 && height > 0` }
+            )
+            .toBe(true);
+        }
 
         // Runtime Kids Policy: жодних посилань і жодних dev-витоків на дитячому екрані
         await expect(page.locator('a[href]')).toHaveCount(0);
@@ -106,7 +122,7 @@ test.describe('Responsive Layout & Runtime Kids Policy (7 real viewports)', () =
 
         // Повернення в Долину Пригод
         await homeBtn.click();
-        await expect(page.locator('#valleySvg')).toBeVisible();
+        await expect(page.locator('.sb-valley-viewport')).toBeVisible();
       }
 
       expect(errors, `${vp.name}: неочікувані console.error або pageerror`).toEqual([]);
@@ -129,7 +145,7 @@ test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 128
 
       await page.goto('/', { waitUntil: 'load' });
       await dismissWelcomeSplash(page, true);
-      await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('.sb-valley-viewport')).toBeVisible();
 
       const assertHudGroupsClean = async (screenLabel: string): Promise<void> => {
         const groups = page.locator('.top-hud > .hud-group');
@@ -144,51 +160,62 @@ test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 128
         }
       };
 
-      // 1. Долина: перевіряємо всі 3 пори доби (сонце й місяць взаємовиключні, контраст заголовка відповідає небу)
+      // 1. Казкова Долина: перевіряємо точну 3-станову матрицю (Ранок / День / Вечір)
       await assertHudGroupsClean('valley');
       const todBtn = page.locator('#btn-time-of-day');
-      const titleLoc = page.locator('#valley-title');
-      const subLoc = page.locator('#valley-sub');
+      const seenModes = new Set<string>();
       for (let i = 0; i < 3; i++) {
         const state = await page.evaluate(() => {
-          const btnText = document.querySelector('#btn-time-of-day')?.textContent || '';
-          const stopTop = document.querySelector('#skyStopTop')?.getAttribute('stop-color') || '';
-          const sun = document.querySelector('#sunGroup');
-          const moon = document.querySelector('#moonGroup');
-          const title = document.querySelector('#valley-title');
-          const sub = document.querySelector('#valley-sub');
+          const label = (document.querySelector('#sb-tod-label')?.textContent || '').trim();
+          const sun = document.querySelector('#sbSunGroup');
+          const moon = document.querySelector('#sbMoonGroup');
+          const vpEl = document.querySelector('.sb-valley-viewport');
+          const hudEl = document.querySelector('.sb-top-hud');
           return {
-            btnText,
-            stopTop,
+            label,
+            morningActive: Boolean(document.querySelector('#sb-bg-morning')?.classList.contains('is-active')),
+            dayActive: Boolean(document.querySelector('#sb-bg-day')?.classList.contains('is-active')),
+            eveningActive: Boolean(document.querySelector('#sb-bg-evening')?.classList.contains('is-active')),
             sunDisplay: sun ? getComputedStyle(sun).display : 'none',
             moonDisplay: moon ? getComputedStyle(moon).display : 'none',
-            titleEvening: Boolean(title?.classList.contains('evening')),
-            subEvening: Boolean(sub?.classList.contains('evening')),
+            vpMorning: Boolean(vpEl?.classList.contains('tod-morning')),
+            vpDay: Boolean(vpEl?.classList.contains('tod-day')),
+            vpEvening: Boolean(vpEl?.classList.contains('tod-evening')),
+            hudMorning: Boolean(hudEl?.classList.contains('tod-morning')),
+            hudDay: Boolean(hudEl?.classList.contains('tod-day')),
+            hudEvening: Boolean(hudEl?.classList.contains('tod-evening')),
           };
         });
-        const isEvening = state.btnText.includes('Вечір');
-        if (isEvening) {
-          expect(state.stopTop).toBe('#1E3A8A');
+        seenModes.add(state.label);
+        if (state.label === 'Ранок') {
+          expect(state.morningActive).toBe(true);
+          expect(state.dayActive).toBe(false);
+          expect(state.eveningActive).toBe(false);
+          expect(state.sunDisplay).not.toBe('none');
+          expect(state.moonDisplay).toBe('none');
+          expect(state.vpMorning && state.hudMorning).toBe(true);
+        } else if (state.label === 'День') {
+          expect(state.morningActive).toBe(false);
+          expect(state.dayActive).toBe(true);
+          expect(state.eveningActive).toBe(false);
+          expect(state.sunDisplay).toBe('none');
+          expect(state.moonDisplay).toBe('none');
+          expect(state.vpDay && state.hudDay).toBe(true);
+        } else {
+          expect(state.label).toBe('Вечір');
+          expect(state.morningActive).toBe(false);
+          expect(state.dayActive).toBe(false);
+          expect(state.eveningActive).toBe(true);
           expect(state.sunDisplay).toBe('none');
           expect(state.moonDisplay).not.toBe('none');
-          expect(state.titleEvening).toBe(true);
-          expect(state.subEvening).toBe(true);
-          // Авто-очікування завершення CSS-переходу кольору (transition: color 0.3s) без гонки на повільному WebKit CI
-          await expect(titleLoc).toHaveCSS('color', 'rgb(255, 255, 255)');
-          await expect(subLoc).toHaveCSS('color', 'rgb(240, 249, 255)');
-        } else {
-          expect(state.moonDisplay).toBe('none');
-          expect(state.sunDisplay).not.toBe('none');
-          expect(state.titleEvening).toBe(false);
-          expect(state.subEvening).toBe(false);
-          await expect(titleLoc).toHaveCSS('color', 'rgb(12, 74, 110)');
-          await expect(subLoc).toHaveCSS('color', 'rgb(7, 89, 133)');
+          expect(state.vpEvening && state.hudEvening).toBe(true);
         }
         if (i < 2) {
           await todBtn.click();
-          await expect(todBtn).not.toHaveText(state.btnText);
+          await expect(page.locator('#sb-tod-label')).not.toHaveText(state.label);
         }
       }
+      expect(seenModes).toEqual(new Set(['Ранок', 'День', 'Вечір']));
 
       // 2. Syllable Bridge (1 • Місток та 2 • Острови): ліві дошки не заходять під переднє колесо пікапа
       await page.locator('button.quick-jump-pill[data-jump="bridge"]').click();
@@ -221,7 +248,7 @@ test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 128
 
       // 3. Balloon Pop: синхронна іконка Додому + чистий HUD
       await page.locator('#btn-home').click();
-      await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('.sb-valley-viewport')).toBeVisible();
       await page.locator('button.quick-jump-pill[data-jump="balloons"]').click();
       const homeSvgBox = await page.locator('#btn-home svg.btn-home-icon').boundingBox();
       assertInsideViewport(homeSvgBox, vp.width, vp.height, `${vp.name} balloons #btn-home svg`);
@@ -230,7 +257,7 @@ test.describe('Geometry & No-Overlap Audits (boundingBox на 1112×834 та 128
 
       // 4. Sticker Book: плаваючий Тося не перекриває картки наклейок (ні вгорі, ні в нижньому ряді після скролу)
       await page.locator('#btn-home').click();
-      await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('.sb-valley-viewport')).toBeVisible();
       await page.locator('button.quick-jump-pill[data-jump="album"]').click();
       await expect(page.locator('#stickers-grid')).toBeVisible();
       await assertHudGroupsClean('stickers');

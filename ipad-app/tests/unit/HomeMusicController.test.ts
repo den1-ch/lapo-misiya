@@ -252,10 +252,12 @@ describe('HomeMusicController та кнопка музики (Рівні 2–3)'
     bgm.enterValley('day');
     await flushMicrotasks();
 
-    // Кнопка музики в HUD (Казкова та Класична розмітка)
-    expect(buildHomeMusicButtonHtml('classic')).toContain('id="btn-valley-music"');
+    // Кнопка музики в HUD Казкової Долини
+    const btnHtml = buildHomeMusicButtonHtml();
+    expect(btnHtml).toContain('id="btn-valley-music"');
+    expect(btnHtml).toContain('sb-music-pill');
     const host = document.createElement('div');
-    host.innerHTML = buildHomeMusicButtonHtml('storybook');
+    host.innerHTML = btnHtml;
     document.body.appendChild(host);
     const btn = host.querySelector('#btn-valley-music') as HTMLButtonElement;
     const afterToggle = vi.fn();

@@ -1,7 +1,7 @@
 /**
- * Експериментальний головний екран «Казкова Долина Пригод» (storybook, Рівень 4 — screens/):
+ * Головний екран «Казкова Долина Пригод» (Рівень 4 — screens/):
  * - 3 піксельно-узгоджені широкоформатні 16:9 WebP-ілюстрації (🌅 Ранок / ☀️ День / 🌙 Вечір) на весь екран
- * - Жива анімована Цуценя Тося (`#sb-valley-doggy`) на сонячній стежці в серці Долини з привітною бульбашкою
+ * - Жива анімована Цуценя Тося (`#sb-valley-doggy`) на сонячній стежці в серці Долини
  * - 6 інтерактивних станцій + нижня 6-кнопкова панель швидкого переходу (2×3 на телефонах) + 120Hz амбієнтний Canvas
  */
 
@@ -132,7 +132,7 @@ export class StorybookValleyScreen implements AppScreen {
         </div>
       </div>
       <div class="hud-group sb-hud-right">
-        ${buildHomeMusicButtonHtml('storybook')}
+        ${buildHomeMusicButtonHtml()}
         <button id="btn-time-of-day" type="button" class="hud-pill sb-tod-pill" aria-label="Змінити пору доби">
           <span id="sb-tod-icon" class="sb-pill-icon" aria-hidden="true">${initialTheme.iconSvg}</span>
           <span id="sb-tod-label">${initialTheme.label}</span>

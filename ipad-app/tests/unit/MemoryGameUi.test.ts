@@ -14,8 +14,11 @@ import { MemoryGameScreen } from '../../src/screens/MemoryGameScreen';
 import { AppContext, ScreenId } from '../../src/screens/ScreenRouter';
 import { MemoryCardView } from '../../src/views/MemoryCardView';
 import { MemorySettingsSection } from '../../src/views/MemorySettingsSection';
-import { getMemoryStationSvgMarkup, MEMORY_STATION_COPY } from '../../src/views/MemoryStationNode';
-import { VALLEY_TOD_PRESETS } from '../../src/views/ValleyTimePresets';
+import {
+  buildStorybookHotspotsHtml,
+  STORYBOOK_STATIONS,
+  STORYBOOK_TOD_THEMES,
+} from '../../src/views/StorybookValleyScene';
 
 function makeMockContext(progressManager: ProgressManager, navigateSpy = vi.fn()): AppContext {
   const soundManager = {
@@ -65,14 +68,15 @@ describe('Memory Web UI (Рівень 3 + Рівень 4)', () => {
     document.body.innerHTML = '';
   });
 
-  it('MemoryStationNode та ValleyTimePresets не містять зовнішніх URL і формують коректну станцію', () => {
-    const svg = getMemoryStationSvgMarkup();
-    expect(svg).toContain('id="station-memory"');
-    expect(svg).toContain('Пам’ять');
-    expect(svg).not.toContain('http://');
-    expect(svg).not.toContain('https://');
-    expect(MEMORY_STATION_COPY.title).toBe('Галявина пам’яті');
-    expect(Object.keys(VALLEY_TOD_PRESETS)).toEqual(['morning', 'day', 'evening']);
+  it('StorybookValleyScene містить станцію Пам’ять і 3 пори доби без зовнішніх URL (Kids Policy)', () => {
+    const hotspotsHtml = buildStorybookHotspotsHtml();
+    expect(hotspotsHtml).toContain('id="sb-station-memory"');
+    expect(hotspotsHtml).toContain('Пам’ять');
+    expect(hotspotsHtml).not.toContain('http://');
+    expect(hotspotsHtml).not.toContain('https://');
+    const memStation = STORYBOOK_STATIONS.find((s) => s.key === 'memory');
+    expect(memStation?.title).toBe('Пам’ять');
+    expect(Object.keys(STORYBOOK_TOD_THEMES)).toEqual(['morning', 'day', 'evening']);
   });
 
   it('MemorySettingsSection перемикає опцію «Озвучувати одразу»', () => {

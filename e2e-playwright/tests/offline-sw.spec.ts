@@ -94,7 +94,7 @@ test.describe('Real Offline Service Worker (Chromium + WebKit, sw.js + Cloudflar
       const homeResp = await page.reload({ waitUntil: 'domcontentloaded' });
       expect(homeResp?.status()).toBe(200);
       await dismissWelcomeSplash(page, false);
-      await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('.sb-valley-viewport')).toBeVisible();
       await expect(page.locator('#valley-stars-val')).toHaveText('12');
 
       // 3a-bis. Відкриття усіх 5 дитячих станцій в реальному офлайні без помилок мережі та битих <img>
@@ -114,7 +114,7 @@ test.describe('Real Offline Service Worker (Chromium + WebKit, sw.js + Cloudflar
           )
           .toBe(true);
         await page.locator('#btn-home').click();
-        await expect(page.locator('#valleySvg')).toBeVisible();
+        await expect(page.locator('.sb-valley-viewport')).toBeVisible();
       }
       await expect(page.locator('#valley-stars-val')).toHaveText('12');
 
@@ -135,12 +135,16 @@ test.describe('Real Offline Service Worker (Chromium + WebKit, sw.js + Cloudflar
         const cat = await fetchInfo('/assets/svg/img_cat.svg');
         const manifestResp = await fetch('/assets/audio/audio-manifest.json');
         const manifestJson = manifestResp.ok ? await manifestResp.json() : null;
+        const storybookResp = await fetch('/assets/storybook/valley_storybook_day_v3.webp');
+        const storybookBytes = (await storybookResp.arrayBuffer()).byteLength;
         return {
           mascot,
           cat,
           manifestStatus: manifestResp.status,
           hasPromptBalloon: Boolean(manifestJson && manifestJson.prompt_balloon),
           hasSndPop: Boolean(manifestJson && manifestJson.snd_pop),
+          storybookStatus: storybookResp.status,
+          storybookBytes,
         };
       });
 
@@ -151,6 +155,8 @@ test.describe('Real Offline Service Worker (Chromium + WebKit, sw.js + Cloudflar
       expect(assetChecks.manifestStatus).toBe(200);
       expect(assetChecks.hasPromptBalloon).toBe(true);
       expect(assetChecks.hasSndPop).toBe(true);
+      expect(assetChecks.storybookStatus).toBe(200);
+      expect(assetChecks.storybookBytes).toBeGreaterThan(4096);
 
       // 3c. Офлайн-відкриття /privacy та /support (і *.html аліасів) без крашу redirected: true (P0 #5)
       const privacyResp = await page.goto('/privacy', { waitUntil: 'domcontentloaded' });
@@ -171,7 +177,7 @@ test.describe('Real Offline Service Worker (Chromium + WebKit, sw.js + Cloudflar
       const backHomeResp = await page.goto('/', { waitUntil: 'domcontentloaded' });
       expect(backHomeResp?.status()).toBe(200);
       await dismissWelcomeSplash(page, false);
-      await expect(page.locator('#valleySvg')).toBeVisible();
+      await expect(page.locator('.sb-valley-viewport')).toBeVisible();
       await expect(page.locator('#valley-stars-val')).toHaveText('12');
     } finally {
       await context.setOffline(false);
