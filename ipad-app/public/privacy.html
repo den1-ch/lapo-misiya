@@ -192,10 +192,15 @@
         <li>
           <strong>Веб-версія / PWA (<code>read.orbitatomlab.com</code>):</strong> під час відкриття або повернення до вкладки
           (не частіше ніж раз на 30 хвилин, лише онлайн) надсилає один анонімний 1st-party сигнал на власний ендпоїнт
-          <code>POST /api/ping</code>. Передаються лише: режим запуску (<code>pwa</code> або <code>web</code>), версія застосунку
-          та лічильник відкриттів (<code>1..100</code>); на боці Cloudflare додатково може агрегуватися лише 2-літерний код країни.
-          <strong>Жодних cookies, збережених IP-адрес, User-Agent, <code>deviceId</code>, даних про прогрес дитини чи «Сімейні фото».</strong>
-          В офлайні у <code>localStorage</code> зберігається лише одне ціле число (<code>paw_reading_pending_opens_v1</code>) без жодних міток часу.
+          <code>POST /api/ping</code>. Передаються лише: режим запуску (<code>pwa</code> або <code>web</code>), версія застосунку,
+          лічильник відкриттів (<code>1..100</code>), анонімна ознака першого чи повторного запуску (<code>new</code> або
+          <code>existing</code>), а для першого запуску — лише одна з 4 узагальнених категорій джерела переходу
+          (<code>facebook</code>, <code>youtube</code>, <code>other</code> або <code>direct</code>), визначена локально у браузері;
+          на боці Cloudflare додатково може агрегуватися лише 2-літерний код країни.
+          <strong>Жодних cookies, збережених IP-адрес, User-Agent, <code>deviceId</code>, повних URL реферерів, параметрів відстеження,
+          даних про прогрес дитини чи «Сімейні фото».</strong>
+          Локально у <code>localStorage</code> для лічильника зберігаються лише одне ціле число (<code>paw_reading_pending_opens_v1</code>)
+          та фіксований прапорець повторного запуску (<code>paw_reading_seen_v1</code>) без жодних міток часу чи ідентифікаторів.
         </li>
       </ul>
 
@@ -282,9 +287,13 @@
           <strong>Web App / PWA (<code>read.orbitatomlab.com</code>):</strong> on app open or returning to the visible tab
           (throttled to once every 30 minutes, only when online), sends a single anonymous 1st-party request to
           <code>POST /api/ping</code> on our own domain. The payload contains only: launch mode (<code>pwa</code> or <code>web</code>),
-          app version, and open count (<code>1..100</code>); Cloudflare may also aggregate only the 2-letter country code.
-          <strong>No cookies, no stored IP addresses, no User-Agent, no <code>deviceId</code>, no child learning progress, and no Family Photos.</strong>
-          While offline, only a single integer (<code>paw_reading_pending_opens_v1</code>) is buffered locally with no timestamps or identifiers.
+          app version, open count (<code>1..100</code>), an anonymous first-time vs. returning flag (<code>new</code> or <code>existing</code>),
+          and for first-time opens only, one of 4 coarse referral buckets (<code>facebook</code>, <code>youtube</code>, <code>other</code>,
+          or <code>direct</code>) classified locally in the browser; Cloudflare may also aggregate only the 2-letter country code.
+          <strong>No cookies, no stored IP addresses, no User-Agent, no <code>deviceId</code>, no raw referrer URLs or tracking parameters,
+          no child learning progress, and no Family Photos.</strong>
+          Locally in <code>localStorage</code>, the counter stores only a single integer (<code>paw_reading_pending_opens_v1</code>) and a fixed
+          returning-visit flag (<code>paw_reading_seen_v1</code>) with no timestamps or identifiers.
         </li>
       </ul>
 

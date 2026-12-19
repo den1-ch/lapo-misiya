@@ -1,12 +1,33 @@
 /**
  * Анонімний 1st-party лічильник відкриттів Web / PWA (Рівень 2 — `engine/`):
  * - Активний ВИКЛЮЧНО на продакшн-домені `read.orbitatomlab.com` (не Capacitor, не DEV_QA, не webdriver).
- * - Відправляє лише `{ mode, version, count }` на same-origin `POST /api/ping` без cookies, ID чи прогресу.
+ * - Відправляє лише `{ mode, version, count, visitor, source? }` на same-origin `POST /api/ping`
+ *   без cookies, ID, міток часу, сирих URL чи даних прогресу.
  * - Офлайн-буфер у `localStorage` (`paw_reading_pending_opens_v1`): одне ціле число `0..100`.
+ * - Ознака попереднього запуску в `localStorage` (`paw_reading_seen_v1`): фіксований прапорець `'1'`.
  * - Тротлінг `visibilitychange` (`visible`): 30 хвилин у пам'яті вкладки.
  */
 
 import { DEV_QA } from '../ports/buildFlags';
+import {
+  ACTIVITY_PING_SEEN_STORAGE_KEY,
+  type ActivityTrafficSource,
+  type ActivityVisitorType,
+  detectTrafficSource,
+  hasExistingVisitorMarker,
+  markVisitorSeen,
+  stripAttributionQueryParams,
+} from './ActivityAttribution';
+
+export {
+  ACTIVITY_PING_SEEN_STORAGE_KEY,
+  type ActivityTrafficSource,
+  type ActivityVisitorType,
+  detectTrafficSource,
+  hasExistingVisitorMarker,
+  markVisitorSeen,
+  stripAttributionQueryParams,
+};
 
 export const ACTIVITY_PING_ENDPOINT = '/api/ping';
 export const ACTIVITY_PING_ALLOWED_HOST = 'read.orbitatomlab.com';
@@ -114,12 +135,17 @@ export function detectActivityMode(): ActivityPingMode {
   return 'web';
 }
 
-function sendActivityPingPayload(payloadJson: string, countToFlush: number): void {
+function sendActivityPingPayload(
+  payloadJson: string,
+  countToFlush: number,
+  onSuccess?: () => void
+): void {
   const nav = typeof navigator !== 'undefined' ? (navigator as unknown as ActivityPingNavGlobal) : null;
   if (nav && typeof nav.sendBeacon === 'function') {
     try {
       if (nav.sendBeacon(ACTIVITY_PING_ENDPOINT, payloadJson) === true) {
         writePendingOpens(0);
+        if (onSuccess) onSuccess();
         return;
       }
     } catch {
@@ -144,6 +170,7 @@ function sendActivityPingPayload(payloadJson: string, countToFlush: number): voi
         .then((res) => {
           if (res && res.ok) {
             writePendingOpens(0);
+            if (onSuccess) onSuccess();
           } else {
             writePendingOpens(countToFlush);
           }
@@ -166,6 +193,8 @@ export function createActivityPingController(
   const nowFn = options && typeof options.nowFn === 'function' ? options.nowFn : () => Date.now();
   let lastOpenAtMs: number | null = null;
   let disposed = false;
+  let pendingNewSource: ActivityTrafficSource | null = null;
+  let attributionCaptured = false;
 
   const recordOpen = (explicitNowMs?: number): void => {
     if (disposed || !isActivityPingAllowed(options)) return;
@@ -175,6 +204,18 @@ export function createActivityPingController(
     }
     lastOpenAtMs = nowMs;
 
+    if (!attributionCaptured) {
+      attributionCaptured = true;
+      if (!hasExistingVisitorMarker()) {
+        pendingNewSource = detectTrafficSource();
+      }
+      stripAttributionQueryParams();
+      markVisitorSeen();
+    }
+
+    const visitor: ActivityVisitorType = pendingNewSource !== null ? 'new' : 'existing';
+    const sourceForPing = pendingNewSource;
+
     const count = clampPendingOpens(1 + readPendingOpens());
     const nav = navigator as unknown as ActivityPingNavGlobal;
     if (nav.onLine === false) {
@@ -182,12 +223,27 @@ export function createActivityPingController(
       return;
     }
 
-    const body = JSON.stringify({
+    const payload: {
+      mode: ActivityPingMode;
+      version: string;
+      count: number;
+      visitor: ActivityVisitorType;
+      source?: ActivityTrafficSource;
+    } = {
       mode: detectActivityMode(),
       version,
       count,
+      visitor,
+    };
+    if (sourceForPing !== null) {
+      payload.source = sourceForPing;
+    }
+
+    sendActivityPingPayload(JSON.stringify(payload), count, () => {
+      if (sourceForPing !== null && pendingNewSource === sourceForPing) {
+        pendingNewSource = null;
+      }
     });
-    sendActivityPingPayload(body, count);
   };
 
   const onVisibilityChange = (): void => {

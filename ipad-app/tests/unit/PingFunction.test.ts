@@ -81,7 +81,7 @@ describe('Cloudflare Pages Function functions/api/ping.ts', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(writeDataPoint).toHaveBeenCalledTimes(1);
     expect(writeDataPoint).toHaveBeenCalledWith({
-      blobs: ['open', 'pwa', 'v6.5', 'UA'],
+      blobs: ['open', 'pwa', 'v6.5', 'UA', '', ''],
       doubles: [3],
       indexes: ['open'],
     });
@@ -100,7 +100,7 @@ describe('Cloudflare Pages Function functions/api/ping.ts', () => {
 
     expect(res.status).toBe(204);
     expect(writeDataPoint).toHaveBeenCalledWith({
-      blobs: ['open', 'web', 'unknown', 'XX'],
+      blobs: ['open', 'web', 'unknown', 'XX', '', ''],
       doubles: [100],
       indexes: ['open'],
     });
@@ -117,10 +117,81 @@ describe('Cloudflare Pages Function functions/api/ping.ts', () => {
 
     expect(res.status).toBe(204);
     expect(writeDataPoint).toHaveBeenCalledWith({
-      blobs: ['open', 'web', '6.5.0', 'XX'],
+      blobs: ['open', 'web', '6.5.0', 'XX', '', ''],
       doubles: [1],
       indexes: ['open'],
     });
+  });
+
+  it('записує visitor (new/existing) і source (facebook/youtube/other/direct) у blob5 та blob6', async () => {
+    const writeDataPoint = vi.fn();
+    const env: PingEnv = { ACTIVITY_AE: { writeDataPoint } };
+
+    for (const source of ['facebook', 'youtube', 'other', 'direct'] as const) {
+      const res = await onRequest({
+        request: makeRequest(
+          JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'new', source }),
+          { cfCountry: 'UA' }
+        ),
+        env,
+      });
+      expect(res.status).toBe(204);
+      expect(writeDataPoint).toHaveBeenLastCalledWith({
+        blobs: ['open', 'web', 'v6.12', 'UA', 'new', source],
+        doubles: [1],
+        indexes: ['open'],
+      });
+    }
+
+    // visitor=new без source -> фолбек у direct
+    const defaultSourceRes = await onRequest({
+      request: makeRequest(JSON.stringify({ mode: 'pwa', version: 'v6.12', count: 1, visitor: 'new' }), {
+        cfCountry: 'PL',
+      }),
+      env,
+    });
+    expect(defaultSourceRes.status).toBe(204);
+    expect(writeDataPoint).toHaveBeenLastCalledWith({
+      blobs: ['open', 'pwa', 'v6.12', 'PL', 'new', 'direct'],
+      doubles: [1],
+      indexes: ['open'],
+    });
+
+    // visitor=existing завжди очищає source (навіть якщо передано в payload)
+    const existingRes = await onRequest({
+      request: makeRequest(
+        JSON.stringify({ mode: 'pwa', version: 'v6.12', count: 2, visitor: 'existing', source: 'facebook' }),
+        { cfCountry: 'UA' }
+      ),
+      env,
+    });
+    expect(existingRes.status).toBe(204);
+    expect(writeDataPoint).toHaveBeenLastCalledWith({
+      blobs: ['open', 'pwa', 'v6.12', 'UA', 'existing', ''],
+      doubles: [2],
+      indexes: ['open'],
+    });
+  });
+
+  it('відсіює невалідні значення visitor або source для visitor=new (тихий 204)', async () => {
+    const writeDataPoint = vi.fn();
+    const env: PingEnv = { ACTIVITY_AE: { writeDataPoint } };
+    const invalidPayloads = [
+      JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'guest' }),
+      JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 123 }),
+      JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'new', source: 'https://evil.com' }),
+      JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'new', source: 'tiktok' }),
+      JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'new', source: 99 }),
+    ];
+
+    for (const body of invalidPayloads) {
+      const res = await onRequest({
+        request: makeRequest(body),
+        env,
+      });
+      expect(res.status).toBe(204);
+    }
+    expect(writeDataPoint).not.toHaveBeenCalled();
   });
 
   it('відсіює запити з чужим Origin, cross-site або без обох заголовків (тихий 204)', async () => {

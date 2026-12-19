@@ -2,14 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ACTIVITY_PING_ENDPOINT,
   ACTIVITY_PING_MAX_COUNT,
+  ACTIVITY_PING_SEEN_STORAGE_KEY,
   ACTIVITY_PING_STORAGE_KEY,
   ACTIVITY_PING_THROTTLE_MS,
   clampPendingOpens,
   createActivityPingController,
   detectActivityMode,
+  detectTrafficSource,
+  hasExistingVisitorMarker,
   isActivityPingAllowed,
+  markVisitorSeen,
   readPendingOpens,
   startActivityPing,
+  stripAttributionQueryParams,
   writePendingOpens,
 } from '../../src/engine/ActivityPing';
 
@@ -38,6 +43,13 @@ function setVisibilityState(state: 'visible' | 'hidden'): void {
   });
 }
 
+function setDocumentReferrer(referrer: string): void {
+  Object.defineProperty(document, 'referrer', {
+    configurable: true,
+    get: () => referrer,
+  });
+}
+
 describe('ActivityPing (анонімний 1st-party лічильник відкриттів Web / PWA)', () => {
   const originalSendBeacon = (navigator as unknown as { sendBeacon?: unknown }).sendBeacon;
   const originalFetch = globalThis.fetch;
@@ -54,6 +66,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
     setNavigatorProp('standalone', undefined);
     setNavigatorProp('sendBeacon', undefined);
     setVisibilityState('visible');
+    setDocumentReferrer('');
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       writable: true,
@@ -76,6 +89,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
     });
     globalThis.fetch = originalFetch;
     setVisibilityState('visible');
+    setDocumentReferrer('');
     vi.restoreAllMocks();
   });
 
@@ -197,7 +211,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
       expect(sendBeacon).toHaveBeenCalledTimes(1);
       expect(sendBeacon).toHaveBeenCalledWith(
         ACTIVITY_PING_ENDPOINT,
-        JSON.stringify({ mode: 'web', version: 'v6.5', count: 4 })
+        JSON.stringify({ mode: 'web', version: 'v6.5', count: 4, visitor: 'existing' })
       );
       expect(fetchMock).not.toHaveBeenCalled();
       expect(readPendingOpens()).toBe(0);
@@ -219,7 +233,7 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
       expect(fetchMock).toHaveBeenCalledWith(ACTIVITY_PING_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'web', version: 'v6.5', count: 3 }),
+        body: JSON.stringify({ mode: 'web', version: 'v6.5', count: 3, visitor: 'existing' }),
         keepalive: true,
       });
       expect(readPendingOpens()).toBe(0);
@@ -299,23 +313,217 @@ describe('ActivityPing (анонімний 1st-party лічильник відк
       expect(readPendingOpens()).toBe(2);
       expect(sendBeacon).not.toHaveBeenCalled();
 
-      // Через ще 30 хв онлайн — відправляє count = 3 та обнуляє pending
+      // Через ще 30 хв онлайн — відправляє count = 3 (збережений new/direct) та обнуляє pending
       setNavigatorProp('onLine', true);
       nowMs += ACTIVITY_PING_THROTTLE_MS;
       document.dispatchEvent(new Event('visibilitychange'));
       expect(sendBeacon).toHaveBeenCalledTimes(1);
       expect(sendBeacon).toHaveBeenCalledWith(
         ACTIVITY_PING_ENDPOINT,
-        JSON.stringify({ mode: 'web', version: 'v6.5', count: 3 })
+        JSON.stringify({ mode: 'web', version: 'v6.5', count: 3, visitor: 'new', source: 'direct' })
       );
       expect(readPendingOpens()).toBe(0);
+
+      // Наступне повернення через 30 хв — вже як existing без source
+      nowMs += ACTIVITY_PING_THROTTLE_MS;
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(sendBeacon).toHaveBeenCalledTimes(2);
+      expect(sendBeacon).toHaveBeenLastCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.5', count: 1, visitor: 'existing' })
+      );
 
       // Після dispose() події більше не обробляються
       ctrl.dispose();
       ctrl.dispose();
       nowMs += ACTIVITY_PING_THROTTLE_MS;
       document.dispatchEvent(new Event('visibilitychange'));
+      expect(sendBeacon).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('диференціація new vs existing та класифікація джерела переходу', () => {
+    it('визначає existing через paw_reading_seen_v1 або legacy-ключі без зміни прогресу', () => {
+      expect(hasExistingVisitorMarker()).toBe(false);
+
+      localStorage.setItem('paw_reading_progress_v3', '{"totalStars":12}');
+      expect(hasExistingVisitorMarker()).toBe(true);
+
+      localStorage.clear();
+      markVisitorSeen();
+      expect(localStorage.getItem(ACTIVITY_PING_SEEN_STORAGE_KEY)).toBe('1');
+      expect(hasExistingVisitorMarker()).toBe(true);
+    });
+
+    it('поглинає помилки localStorage у hasExistingVisitorMarker та markVisitorSeen', () => {
+      vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
+        throw new Error('denied');
+      });
+      vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+        throw new Error('denied');
+      });
+
+      expect(hasExistingVisitorMarker()).toBe(false);
+      expect(() => markVisitorSeen()).not.toThrow();
+      expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it('класифікує джерело за query-мітками, fbclid та document.referrer у 4 категорії', () => {
+      expect(detectTrafficSource('?src=fb', '')).toBe('facebook');
+      expect(detectTrafficSource('?src=facebook', '')).toBe('facebook');
+      expect(detectTrafficSource('?utm_source=facebook_ads', '')).toBe('facebook');
+      expect(detectTrafficSource('?src=fb-post', '')).toBe('facebook');
+      expect(detectTrafficSource('?fbclid=IwAR_secret_token', '')).toBe('facebook');
+
+      expect(detectTrafficSource('?src=yt', 'https://l.facebook.com/')).toBe('youtube');
+      expect(detectTrafficSource('?src=youtube', '')).toBe('youtube');
+      expect(detectTrafficSource('?utm_source=yt_shorts', '')).toBe('youtube');
+
+      expect(detectTrafficSource('?src=direct', 'https://google.com/')).toBe('direct');
+      expect(detectTrafficSource('?utm_source=telegram', '')).toBe('other');
+      expect(detectTrafficSource('?src=blog', '')).toBe('other');
+
+      expect(detectTrafficSource('', 'https://l.facebook.com/l.php?u=test')).toBe('facebook');
+      expect(detectTrafficSource('', 'https://m.facebook.com/')).toBe('facebook');
+      expect(detectTrafficSource('', 'https://fb.me/lapo')).toBe('facebook');
+      expect(detectTrafficSource('', 'https://www.messenger.com/')).toBe('facebook');
+
+      expect(detectTrafficSource('', 'https://www.youtube.com/watch?v=abc')).toBe('youtube');
+      expect(detectTrafficSource('', 'https://m.youtube.com/')).toBe('youtube');
+      expect(detectTrafficSource('', 'https://youtu.be/abc')).toBe('youtube');
+
+      expect(detectTrafficSource('', 'https://www.google.com/search?q=bukvar')).toBe('other');
+      expect(detectTrafficSource('', 'https://orbitatomlab.com/blog')).toBe('other');
+      expect(detectTrafficSource('', 'https://t.me/channel')).toBe('other');
+
+      expect(detectTrafficSource('', 'https://read.orbitatomlab.com/privacy', 'read.orbitatomlab.com')).toBe('direct');
+      expect(detectTrafficSource('', '')).toBe('direct');
+      expect(detectTrafficSource('', 'not-a-valid-url')).toBe('direct');
+    });
+
+    it('очищає лише атрибуційні параметри в URL і зберігає інші параметри та hash', () => {
+      setTestUrl('https://read.orbitatomlab.com/?lang=uk&src=yt&fbclid=secret123&utm_source=youtube#valley');
+      const replaceSpy = vi.spyOn(window.history, 'replaceState');
+
+      stripAttributionQueryParams();
+      expect(replaceSpy).toHaveBeenCalledTimes(1);
+      expect(replaceSpy).toHaveBeenCalledWith(null, '', '/?lang=uk#valley');
+
+      // Повторний виклик без атрибуційних параметрів не викликає replaceState
+      replaceSpy.mockClear();
+      stripAttributionQueryParams();
+      expect(replaceSpy).not.toHaveBeenCalled();
+
+      // Помилка replaceState безпечно поглинається
+      setTestUrl('https://read.orbitatomlab.com/?src=fb');
+      replaceSpy.mockImplementation(() => {
+        throw new Error('history locked');
+      });
+      expect(() => stripAttributionQueryParams()).not.toThrow();
+    });
+
+    it('для нового користувача відправляє visitor=new + source, чистить URL і далі шле existing', () => {
+      setTestUrl('https://read.orbitatomlab.com/?src=yt');
+      const sendBeacon = vi.fn(() => true);
+      setNavigatorProp('sendBeacon', sendBeacon);
+
+      let nowMs = 5_000;
+      const ctrl = createActivityPingController('v6.12', { nowFn: () => nowMs });
+
       expect(sendBeacon).toHaveBeenCalledTimes(1);
+      expect(sendBeacon).toHaveBeenCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'new', source: 'youtube' })
+      );
+      expect(window.location.search).toBe('');
+      expect(localStorage.getItem(ACTIVITY_PING_SEEN_STORAGE_KEY)).toBe('1');
+
+      nowMs += ACTIVITY_PING_THROTTLE_MS;
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(sendBeacon).toHaveBeenCalledTimes(2);
+      expect(sendBeacon).toHaveBeenLastCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'existing' })
+      );
+      ctrl.dispose();
+    });
+
+    it('визначає нового користувача з document.referrer (Facebook) та у режимі PWA', () => {
+      setDocumentReferrer('https://l.facebook.com/');
+      const sendBeacon = vi.fn(() => true);
+      setNavigatorProp('sendBeacon', sendBeacon);
+
+      const ctrl1 = createActivityPingController('v6.12', { nowFn: () => 1_000 });
+      expect(sendBeacon).toHaveBeenCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'new', source: 'facebook' })
+      );
+      ctrl1.dispose();
+
+      // Нова ізольована PWA-установка (чистий localStorage, standalone=true, без реферера)
+      localStorage.clear();
+      setDocumentReferrer('');
+      setNavigatorProp('standalone', true);
+      sendBeacon.mockClear();
+
+      const ctrl2 = createActivityPingController('v6.12', { nowFn: () => 2_000 });
+      expect(sendBeacon).toHaveBeenCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'pwa', version: 'v6.12', count: 1, visitor: 'new', source: 'direct' })
+      );
+      ctrl2.dispose();
+    });
+
+    it('для існуючого гравця з прогресом відправляє existing без source, але чистить ?fbclid', () => {
+      localStorage.setItem('paw_reading_progress_v3', '{"totalStars":25}');
+      setTestUrl('https://read.orbitatomlab.com/?fbclid=IwAR_test');
+      const sendBeacon = vi.fn(() => true);
+      setNavigatorProp('sendBeacon', sendBeacon);
+
+      const ctrl = createActivityPingController('v6.12', { nowFn: () => 1_000 });
+      expect(sendBeacon).toHaveBeenCalledWith(
+        ACTIVITY_PING_ENDPOINT,
+        JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'existing' })
+      );
+      expect(window.location.search).toBe('');
+      expect(localStorage.getItem('paw_reading_progress_v3')).toBe('{"totalStars":25}');
+      ctrl.dispose();
+    });
+
+    it('зберігає new/source у памʼяті при невдалому fetch і очищає після успішного повтору', async () => {
+      setTestUrl('https://read.orbitatomlab.com/?src=fb');
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 503 } as Response)
+        .mockResolvedValueOnce({ ok: true, status: 204 } as Response);
+      globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+      let nowMs = 10_000;
+      const ctrl = createActivityPingController('v6.12', { nowFn: () => nowMs });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(readPendingOpens()).toBe(1);
+      expect(fetchMock).toHaveBeenNthCalledWith(1, ACTIVITY_PING_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'web', version: 'v6.12', count: 1, visitor: 'new', source: 'facebook' }),
+        keepalive: true,
+      });
+
+      nowMs += ACTIVITY_PING_THROTTLE_MS;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(readPendingOpens()).toBe(0);
+      expect(fetchMock).toHaveBeenNthCalledWith(2, ACTIVITY_PING_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'web', version: 'v6.12', count: 2, visitor: 'new', source: 'facebook' }),
+        keepalive: true,
+      });
+      ctrl.dispose();
     });
   });
 });

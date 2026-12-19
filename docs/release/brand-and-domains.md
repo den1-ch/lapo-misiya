@@ -70,9 +70,17 @@
 | `index1` | `'open'` | Семплування / індекс події |
 | `blob1` | `'open'` | Тип події |
 | `blob2` | `'pwa'` \| `'web'` | Режим запуску (встановлена PWA чи вкладка браузера) |
-| `blob3` | `version` (напр. `v6.5`) | Санітизована версія застосунку (`^[A-Za-z0-9._-]{1,16}$`) |
+| `blob3` | `version` (напр. `v6.12`) | Санітизована версія застосунку (`^[A-Za-z0-9._-]{1,16}$`) |
 | `blob4` | `country` (напр. `UA`, `XX`) | 2-літерний код країни з `request.cf.country` |
+| `blob5` | `'new'` \| `'existing'` \| `''` | Перше чи повторне відкриття на пристрої (`''` для старих клієнтів `< v6.12`) |
+| `blob6` | `'facebook'` \| `'youtube'` \| `'other'` \| `'direct'` \| `''` | Узагальнене джерело переходу **лише для `blob5 = 'new'`** (для `existing` — `''`) |
 | `double1` | `count` (`1..100`) | Кількість відкриттів (включно з офлайн-буфером `paw_reading_pending_opens_v1`) |
+
+### Посилання для соцмереж (щоб мобільні застосунки не губили реферер)
+
+- **Facebook:** `https://read.orbitatomlab.com/?src=fb` *(також автоматично розпізнається `fbclid` і реферери `facebook.com` / `fb.com` / `fb.me` / `messenger.com`)*
+- **YouTube:** `https://read.orbitatomlab.com/?src=yt` *(рекомендовано в описах відео, оскільки мобільний застосунок YouTube часто приховує `document.referrer`; веб-переходи з `youtube.com` / `youtu.be` розпізнаються автоматично)*
+- Параметри `src`, `fbclid` та `utm_*` одразу очищаються з адресного рядка через `history.replaceState` і ніколи не передаються на сервер.
 
 ### Готові SQL-запити для Cloudflare Workers Analytics Engine
 
@@ -112,4 +120,33 @@
    GROUP BY version, country
    ORDER BY opens DESC
    LIMIT 50
+   ```
+
+4. **Нові vs повторні (`new` / `existing`) у розрізі `pwa` / `web` (останні 30 днів):**
+   ```sql
+   SELECT
+     blob2 AS mode,
+     blob5 AS visitor,
+     SUM(_sample_interval) AS events,
+     SUM(_sample_interval * double1) AS opens
+   FROM lapo_misiya_activity
+   WHERE blob1 = 'open'
+     AND blob5 != ''
+     AND timestamp >= NOW() - INTERVAL '30' DAY
+   GROUP BY mode, visitor
+   ORDER BY mode, visitor
+   ```
+
+5. **Джерела нових користувачів (`facebook` / `youtube` / `other` / `direct`, останні 30 днів):**
+   ```sql
+   SELECT
+     blob6 AS source,
+     blob2 AS mode,
+     SUM(_sample_interval) AS new_opens
+   FROM lapo_misiya_activity
+   WHERE blob1 = 'open'
+     AND blob5 = 'new'
+     AND timestamp >= NOW() - INTERVAL '30' DAY
+   GROUP BY source, mode
+   ORDER BY new_opens DESC
    ```

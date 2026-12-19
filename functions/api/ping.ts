@@ -14,8 +14,11 @@ const MIN_COUNT = 1;
 const MAX_COUNT = 100;
 const VERSION_RE = /^[A-Za-z0-9._-]{1,16}$/;
 const COUNTRY_RE = /^[A-Za-z]{2}$/;
+const ALLOWED_SOURCES = new Set<string>(['facebook', 'youtube', 'other', 'direct']);
 
 type ActivityMode = 'pwa' | 'web';
+type ActivityVisitor = 'new' | 'existing' | '';
+type ActivitySource = 'facebook' | 'youtube' | 'other' | 'direct' | '';
 
 interface AnalyticsEngineDataPoint {
   blobs?: string[];
@@ -46,6 +49,8 @@ interface ParsedPingPayload {
   mode: ActivityMode;
   version: string;
   count: number;
+  visitor: ActivityVisitor;
+  source: ActivitySource;
 }
 
 function noContent(): Response {
@@ -166,10 +171,33 @@ function parsePingPayload(rawText: string): ParsedPingPayload | null {
   const rawVersion = typeof record.version === 'string' ? record.version.trim() : '';
   const version = VERSION_RE.test(rawVersion) ? rawVersion : 'unknown';
 
+  let visitor: ActivityVisitor = '';
+  const rawVisitor = record.visitor;
+  if (rawVisitor !== undefined) {
+    if (rawVisitor !== 'new' && rawVisitor !== 'existing') {
+      return null;
+    }
+    visitor = rawVisitor;
+  }
+
+  let source: ActivitySource = '';
+  if (visitor === 'new') {
+    const rawSource = record.source;
+    if (rawSource === undefined) {
+      source = 'direct';
+    } else if (typeof rawSource === 'string' && ALLOWED_SOURCES.has(rawSource)) {
+      source = rawSource as ActivitySource;
+    } else {
+      return null;
+    }
+  }
+
   return {
     mode: rawMode,
     version,
     count: clampedCount,
+    visitor,
+    source,
   };
 }
 
@@ -205,7 +233,14 @@ export async function onRequest(context: PingContext): Promise<Response> {
   if (dataset && typeof dataset.writeDataPoint === 'function') {
     try {
       dataset.writeDataPoint({
-        blobs: ['open', payload.mode, payload.version, resolveCountryCode(request)],
+        blobs: [
+          'open',
+          payload.mode,
+          payload.version,
+          resolveCountryCode(request),
+          payload.visitor,
+          payload.source,
+        ],
         doubles: [payload.count],
         indexes: ['open'],
       });
